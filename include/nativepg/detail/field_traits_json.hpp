@@ -40,7 +40,7 @@ namespace nativepg {
 template <>
 struct parse_field_traits<boost::json::value>
 {
-    static inline std::error_code is_compatible(std::int32_t type_oid, [[maybe_unused]] context* ctx)
+    static inline std::error_code is_compatible(std::int32_t type_oid, [[maybe_unused]] const context& ctx)
     {
         return (type_oid == detail::json_oid || type_oid == detail::jsonb_oid)
                    ? std::error_code()
@@ -52,7 +52,7 @@ struct parse_field_traits<boost::json::value>
         std::int32_t type_oid,
         protocol::format_code code,
         boost::json::value& to,
-        [[maybe_unused]] context* ctx
+        [[maybe_unused]] const context& ctx
     )
     {
         if (from.is_null())

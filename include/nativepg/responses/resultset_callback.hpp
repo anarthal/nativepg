@@ -71,7 +71,7 @@ class resultset_callback_t
     std::vector<field_view> random_access_data_;
     Callback cb_;
     command_info* info_{};
-    context* ctx_{};
+    const context* ctx_{};
 
     // Metadata
     void on_row_description(const protocol::row_description& msg, extended_error& out_err)
@@ -94,7 +94,7 @@ class resultset_callback_t
         std::error_code ec;
         boost::mp11::mp_for_each<type_identities>([&idx, &ec, &pos_map = pos_map_, this](auto type_identity) {
             using FieldType = typename decltype(type_identity)::type;
-            auto ec2 = field_is_compatible<FieldType>(pos_map[idx++].type_oid, ctx_);
+            auto ec2 = field_is_compatible<FieldType>(pos_map[idx++].type_oid, *ctx_);
             if (!ec)
                 ec = ec2;
         });
@@ -130,7 +130,7 @@ class resultset_callback_t
         detail::for_each_member(row, [&ec, &idx, this](auto& member) {
             const detail::pos_map_entry& ent = pos_map_[idx++];
             const field_view fv = random_access_data_.at(ent.db_index);
-            std::error_code ec2 = field_parse(fv, ent.type_oid, ent.fmt_code, member, ctx_);
+            std::error_code ec2 = field_parse(fv, ent.type_oid, ent.fmt_code, member, *ctx_);
             if (!ec)
                 ec = ec2;
         });
@@ -176,10 +176,10 @@ class resultset_callback_t
         state_ = state_t::done;
     }
 
-    handler_setup_result setup_impl(const request& req, std::size_t offset, context* ctx)
+    handler_setup_result setup_impl(const request& req, std::size_t offset, const context& ctx)
     {
         state_ = state_t::parsing_meta;
-        ctx_ = ctx;
+        ctx_ = &ctx;
 
         if (info_)
             detail::reset_info(*info_);
@@ -193,7 +193,7 @@ public:
     {
     }
 
-    handler_setup_result setup(const request& req, std::size_t offset, context* ctx = nullptr)
+    handler_setup_result setup(const request& req, std::size_t offset, const context& ctx)
     {
         return setup_impl(req, offset, ctx);
     }

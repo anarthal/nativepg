@@ -265,7 +265,7 @@ struct detail::co_connection_impl
     )
     {
         // Perform request setup
-        if (auto ec = protocol::detail::setup_request(req, handler, &ctx))
+        if (auto ec = protocol::detail::setup_request(req, handler, ctx))
             return ec;
 
         // Set the state up. This cleans up any leftover from previous operations

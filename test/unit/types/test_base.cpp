@@ -29,6 +29,10 @@
 #include "test_utils/test_range_eq.hpp"
 
 using namespace nativepg;
+
+namespace {
+const context test_ctx;
+}
 using std::error_code;
 
 namespace {
@@ -615,13 +619,13 @@ void test_parse_binary_text_success(const T& in_val)
 //
 void test_field_is_compatible_bool_success()
 {
-    BOOST_TEST_EQ(field_is_compatible<bool>(detail::bool_oid), std::error_code());
+    BOOST_TEST_EQ(field_is_compatible<bool>(detail::bool_oid, test_ctx), std::error_code());
 }
 
 void test_field_is_compatible_bool_incompatible_error()
 {
     BOOST_TEST_EQ(
-        field_is_compatible<bool>(detail::int4_oid),
+        field_is_compatible<bool>(detail::int4_oid, test_ctx),
         error_code(client_errc::incompatible_field_type)
     );
 }
@@ -629,53 +633,53 @@ void test_field_is_compatible_bool_incompatible_error()
 void test_field_is_compatible_int_widening_success()
 {
     // A smaller wire type is compatible with a wider C++ type
-    BOOST_TEST_EQ(field_is_compatible<std::int32_t>(detail::int2_oid), std::error_code());
-    BOOST_TEST_EQ(field_is_compatible<std::int64_t>(detail::int4_oid), std::error_code());
+    BOOST_TEST_EQ(field_is_compatible<std::int32_t>(detail::int2_oid, test_ctx), std::error_code());
+    BOOST_TEST_EQ(field_is_compatible<std::int64_t>(detail::int4_oid, test_ctx), std::error_code());
 }
 
 void test_field_is_compatible_int_narrowing_error()
 {
     // A wider wire type is not compatible with a narrower C++ type
     BOOST_TEST_EQ(
-        field_is_compatible<std::int16_t>(detail::int4_oid),
+        field_is_compatible<std::int16_t>(detail::int4_oid, test_ctx),
         error_code(client_errc::incompatible_field_type)
     );
     BOOST_TEST_EQ(
-        field_is_compatible<std::int32_t>(detail::int8_oid),
+        field_is_compatible<std::int32_t>(detail::int8_oid, test_ctx),
         error_code(client_errc::incompatible_field_type)
     );
 }
 
 void test_field_is_compatible_string_success()
 {
-    BOOST_TEST_EQ(field_is_compatible<std::string>(detail::text_oid), std::error_code());
-    BOOST_TEST_EQ(field_is_compatible<std::string>(detail::varchar_oid), std::error_code());
-    BOOST_TEST_EQ(field_is_compatible<std::string>(detail::name_oid), std::error_code());
-    BOOST_TEST_EQ(field_is_compatible<std::string>(detail::bpchar_oid), std::error_code());
+    BOOST_TEST_EQ(field_is_compatible<std::string>(detail::text_oid, test_ctx), std::error_code());
+    BOOST_TEST_EQ(field_is_compatible<std::string>(detail::varchar_oid, test_ctx), std::error_code());
+    BOOST_TEST_EQ(field_is_compatible<std::string>(detail::name_oid, test_ctx), std::error_code());
+    BOOST_TEST_EQ(field_is_compatible<std::string>(detail::bpchar_oid, test_ctx), std::error_code());
 }
 
 void test_field_is_compatible_char_success()
 {
-    BOOST_TEST_EQ(field_is_compatible<char>(detail::char_oid), std::error_code());
+    BOOST_TEST_EQ(field_is_compatible<char>(detail::char_oid, test_ctx), std::error_code());
 }
 
 void test_field_is_compatible_char_incompatible_error()
 {
     BOOST_TEST_EQ(
-        field_is_compatible<char>(detail::text_oid),
+        field_is_compatible<char>(detail::text_oid, test_ctx),
         error_code(client_errc::incompatible_field_type)
     );
 }
 
 void test_field_is_compatible_oid_success()
 {
-    BOOST_TEST_EQ(field_is_compatible<std::uint32_t>(detail::oid_oid), std::error_code());
+    BOOST_TEST_EQ(field_is_compatible<std::uint32_t>(detail::oid_oid, test_ctx), std::error_code());
 }
 
 void test_field_is_compatible_oid_incompatible_error()
 {
     BOOST_TEST_EQ(
-        field_is_compatible<std::uint32_t>(detail::int4_oid),
+        field_is_compatible<std::uint32_t>(detail::int4_oid, test_ctx),
         error_code(client_errc::incompatible_field_type)
     );
 }
@@ -687,7 +691,7 @@ void test_field_parse_text_unexpected_null_error()
     field_view fv;  // NULL
 
     // Act
-    auto err = field_parse(fv, detail::bool_oid, protocol::format_code::text, b);
+    auto err = field_parse(fv, detail::bool_oid, protocol::format_code::text, b, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, error_code(client_errc::unexpected_null));
@@ -700,7 +704,7 @@ void test_field_parse_binary_unexpected_null_error()
     field_view fv;  // NULL
 
     // Act
-    auto err = field_parse(fv, detail::bool_oid, protocol::format_code::binary, b);
+    auto err = field_parse(fv, detail::bool_oid, protocol::format_code::binary, b, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, error_code(client_errc::unexpected_null));
@@ -715,7 +719,7 @@ void test_field_parse_text_bool_success()
     field_view fv{data};
 
     // Act
-    auto err = field_parse(fv, detail::bool_oid, protocol::format_code::text, b);
+    auto err = field_parse(fv, detail::bool_oid, protocol::format_code::text, b, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code());
@@ -731,7 +735,7 @@ void test_field_parse_text_char_success()
     field_view fv{data};
 
     // Act
-    auto err = field_parse(fv, detail::char_oid, protocol::format_code::text, c);
+    auto err = field_parse(fv, detail::char_oid, protocol::format_code::text, c, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code());
@@ -745,7 +749,7 @@ void test_field_parse_text_char_unexpected_null_error()
     field_view fv;  // NULL
 
     // Act
-    auto err = field_parse(fv, detail::char_oid, protocol::format_code::text, c);
+    auto err = field_parse(fv, detail::char_oid, protocol::format_code::text, c, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, error_code(client_errc::unexpected_null));
@@ -760,7 +764,7 @@ void test_field_parse_text_oid_success()
     field_view fv{data};
 
     // Act
-    auto err = field_parse(fv, detail::oid_oid, protocol::format_code::text, o);
+    auto err = field_parse(fv, detail::oid_oid, protocol::format_code::text, o, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code());
@@ -774,7 +778,7 @@ void test_field_parse_text_oid_unexpected_null_error()
     field_view fv;  // NULL
 
     // Act
-    auto err = field_parse(fv, detail::oid_oid, protocol::format_code::text, o);
+    auto err = field_parse(fv, detail::oid_oid, protocol::format_code::text, o, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, error_code(client_errc::unexpected_null));
@@ -789,7 +793,7 @@ void test_field_parse_binary_int32_from_int2_wire_success()
     field_view fv{data};
 
     // Act
-    auto err = field_parse(fv, detail::int2_oid, protocol::format_code::binary, out_val);
+    auto err = field_parse(fv, detail::int2_oid, protocol::format_code::binary, out_val, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code());
@@ -802,9 +806,9 @@ void test_field_parse_binary_int32_from_int2_wire_success()
 void test_field_is_compatible_optional_delegates_to_value_type()
 {
     // An optional is compatible with whatever its value type is compatible with
-    BOOST_TEST_EQ(field_is_compatible<std::optional<std::int32_t>>(detail::int2_oid), error_code());
+    BOOST_TEST_EQ(field_is_compatible<std::optional<std::int32_t>>(detail::int2_oid, test_ctx), error_code());
     BOOST_TEST_EQ(
-        field_is_compatible<std::optional<std::int32_t>>(detail::text_oid),
+        field_is_compatible<std::optional<std::int32_t>>(detail::text_oid, test_ctx),
         error_code(client_errc::incompatible_field_type)
     );
 }
@@ -816,7 +820,7 @@ void test_field_parse_text_optional_null_success()
     field_view fv;  // NULL
 
     // Act
-    auto err = field_parse(fv, detail::int4_oid, protocol::format_code::text, out_val);
+    auto err = field_parse(fv, detail::int4_oid, protocol::format_code::text, out_val, test_ctx);
 
     // Assert: a NULL field yields an empty optional, rather than an error
     BOOST_TEST_EQ(err, std::error_code());
@@ -830,7 +834,7 @@ void test_field_parse_binary_optional_null_success()
     field_view fv;  // NULL
 
     // Act
-    auto err = field_parse(fv, detail::int4_oid, protocol::format_code::binary, out_val);
+    auto err = field_parse(fv, detail::int4_oid, protocol::format_code::binary, out_val, test_ctx);
 
     // Assert: a NULL field yields an empty optional, rather than an error
     BOOST_TEST_EQ(err, std::error_code());
@@ -846,7 +850,7 @@ void test_field_parse_text_optional_non_null_success()
     field_view fv{data};
 
     // Act
-    auto err = field_parse(fv, detail::int4_oid, protocol::format_code::text, out_val);
+    auto err = field_parse(fv, detail::int4_oid, protocol::format_code::text, out_val, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code());
@@ -916,7 +920,7 @@ void check_serialize(
     std::vector<unsigned char> to(std::begin(prefix), std::end(prefix));
 
     // Act
-    auto err = field_serialize(value, code, to);
+    auto err = field_serialize(value, code, to, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code());
@@ -998,7 +1002,7 @@ void test_field_serialize_optional_null()
         std::vector<unsigned char> to{0xde, 0xad};
 
         // Act
-        auto err = field_serialize(value, code, to);
+        auto err = field_serialize(value, code, to, test_ctx);
 
         // Assert: the sentinel is reported, and nothing is appended
         BOOST_TEST_EQ(err, error_code(client_errc::serialize_null));

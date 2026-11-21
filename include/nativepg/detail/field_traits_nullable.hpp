@@ -50,7 +50,7 @@ struct parse_field_traits<std::optional<T>>
         "Nested std::optional (e.g. std::optional<std::optional<T>>) is not supported"
     );
 
-    static std::error_code is_compatible(std::int32_t type_oid, context* ctx)
+    static std::error_code is_compatible(std::int32_t type_oid, const context& ctx)
     {
         return field_is_compatible<T>(type_oid, ctx);
     }
@@ -60,7 +60,7 @@ struct parse_field_traits<std::optional<T>>
         std::int32_t type_oid,
         protocol::format_code code,
         std::optional<T>& to,
-        context* ctx
+        const context& ctx
     )
     {
         if (from.is_null())
@@ -88,7 +88,7 @@ struct serialize_field_traits<std::optional<T>>
         const std::optional<T>& value,
         protocol::format_code code,
         std::vector<unsigned char>& to,
-        context* ctx
+        const context& ctx
     )
     {
         // serialize_null indicates that a NULL value should be serialized (not an error)

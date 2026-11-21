@@ -35,7 +35,7 @@ public:
     {
     }
 
-    handler_setup_result setup(const request& req, std::size_t offset, context* ctx = nullptr)
+    handler_setup_result setup(const request& req, std::size_t offset, const context& ctx)
     {
         *err_ptr_ = {};
         return detail::setup_response_handler(inner_, req, offset, ctx);

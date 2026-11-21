@@ -29,6 +29,10 @@
 #include "test_utils/test_range_eq.hpp"
 
 using namespace nativepg;
+
+namespace {
+const context test_ctx;
+}
 using namespace nativepg::test;
 using kind = any_request_message::kind;
 
@@ -58,7 +62,7 @@ void test_two_handlers()
     extended_error err;
 
     // Handler setup
-    BOOST_TEST_EQ(res.setup(req, 0u), handler_setup_result(5u));
+    BOOST_TEST_EQ(res.setup(req, 0u, test_ctx), handler_setup_result(5u));
 
     // The 1st handler manages the first 2 request messages, the 2nd the other ones
     BOOST_TEST_EQ(feed(res, protocol::parse_complete{}, 0u), extended_error{});
@@ -86,11 +90,11 @@ void test_two_handlers()
 
 struct context_handler
 {
-    context* ctx_seen{};
+    const context* ctx_seen{};
 
-    handler_setup_result setup(const request&, std::size_t offset, context* ctx = nullptr)
+    handler_setup_result setup(const request&, std::size_t offset, const context& ctx)
     {
-        ctx_seen = ctx;
+        ctx_seen = &ctx;
         return {offset + 1u};
     }
     void on_message(const any_request_message&, std::size_t, extended_error&) {}
@@ -107,7 +111,7 @@ void test_context_setup()
     };
     response_handler_ref handler{&res};
 
-    BOOST_TEST_EQ(protocol::detail::setup_request(req, handler, &ctx), std::error_code());
+    BOOST_TEST_EQ(protocol::detail::setup_request(req, handler, ctx), std::error_code());
     BOOST_TEST(std::get<0>(res.handlers()).handler().ctx_seen == &ctx);
 }
 
@@ -121,7 +125,7 @@ void test_errors()
     response res{mock_handler<1>{}, mock_handler<1>{}, mock_handler<1>{}, mock_handler<1>{}};
     std::get<1>(res.handlers()).err_to_return = first_error;
     std::get<2>(res.handlers()).err_to_return = second_error;
-    BOOST_TEST_EQ(res.setup(req, 0u), 4u);
+    BOOST_TEST_EQ(res.setup(req, 0u, test_ctx), 4u);
 
     // Call the handler
     BOOST_TEST_EQ(feed(res, protocol::parse_complete{}, 0u), extended_error{});

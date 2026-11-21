@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "nativepg/client_errc.hpp"
+#include "nativepg/context.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/protocol/command_complete.hpp"
 #include "nativepg/protocol/data_row.hpp"
@@ -28,6 +29,10 @@
 #include "test_utils/test_range_eq.hpp"
 
 using namespace nativepg;
+
+namespace {
+const context test_ctx;
+}
 using namespace nativepg::test;
 using kind = any_request_message::kind;
 
@@ -149,7 +154,7 @@ void test_copy_ctor()
 
     // The copy drives the inner handler and still reports to the same output error
     request req;
-    BOOST_TEST_EQ(copy.setup(req, 0u), handler_setup_result(1u));
+    BOOST_TEST_EQ(copy.setup(req, 0u, test_ctx), handler_setup_result(1u));
     st.errors = {first_error()};
     BOOST_TEST_EQ(feed(copy, protocol::data_row{}, 42u), first_error());
     BOOST_TEST_EQ(err, first_error());
@@ -176,7 +181,7 @@ void test_move_ctor()
     BOOST_TEST_EQ(st.moves, 2);
 
     request req;
-    BOOST_TEST_EQ(moved.setup(req, 0u), handler_setup_result(1u));
+    BOOST_TEST_EQ(moved.setup(req, 0u, test_ctx), handler_setup_result(1u));
     st.errors = {first_error()};
     BOOST_TEST_EQ(feed(moved, protocol::data_row{}, 42u), first_error());
     BOOST_TEST_EQ(out, first_error());
@@ -284,7 +289,7 @@ void test_output_error_cleared_on_setup()
     request req;
 
     // setup() clears the output error and delegates to the inner handler
-    BOOST_TEST_EQ(wrapper.setup(req, 2u), handler_setup_result(3u));
+    BOOST_TEST_EQ(wrapper.setup(req, 2u, test_ctx), handler_setup_result(3u));
     BOOST_TEST_EQ(err, extended_error{});
 }
 

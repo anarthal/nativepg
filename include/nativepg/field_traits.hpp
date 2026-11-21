@@ -39,7 +39,7 @@ struct is_unspecialized
  *    here, as this function is invoked only once, while parsing
  *    is invoked once per row. Signature:
  *
- *    static std::error_code is_compatible(std::int32_t type_oid, context* ctx);
+ *    static std::error_code is_compatible(std::int32_t type_oid, const context& ctx);
  *
  *  - parse: performs the actual parsing. Returns an error if the value can't be
  *    represented in your type. type_oid is the OID that is_compatible accepted, and is
@@ -48,7 +48,7 @@ struct is_unspecialized
  *    can represent database NULLs - remember to check for these. Signature:
  *
  *    static std::error_code parse(
- *        field_view, std::int32_t type_oid, protocol::format_code code, T&, context* ctx)
+ *        field_view, std::int32_t type_oid, protocol::format_code code, T&, const context& ctx)
  *
  */
 template <class T>
@@ -73,7 +73,7 @@ struct parse_field_traits : detail::is_unspecialized
  *    can be returned. Signature:
  *
  *    static std::error_code serialize(
- *        const T& value, protocol::format_code code, std::vector<unsigned char>& buffer, context* ctx)
+ *        const T& value, protocol::format_code code, std::vector<unsigned char>& buffer, const context& ctx)
  *
  *    To express that the value is a SQL NULL, return client_errc::serialize_null
  *    without appending anything to the buffer.
@@ -97,7 +97,7 @@ concept parsable_field =
         // your is_compatible function in the parse_field_traits specialization
         // for your type is missing or has an incorrect shape.
         {
-            parse_field_traits<T>::is_compatible(std::int32_t{}, static_cast<context*>(nullptr))
+            parse_field_traits<T>::is_compatible(std::int32_t{}, std::declval<const context&>())
         } -> std::convertible_to<std::error_code>;
 
         // If you are seeing an error message pointing to this expression,
@@ -109,7 +109,7 @@ concept parsable_field =
                 std::int32_t{},
                 protocol::format_code{},
                 value,
-                static_cast<context*>(nullptr)
+                std::declval<const context&>()
             )
         } -> std::convertible_to<std::error_code>;
     };
@@ -135,7 +135,7 @@ concept serializable_field =
                 value,
                 protocol::format_code{},
                 to,
-                static_cast<context*>(nullptr)
+                std::declval<const context&>()
             )
         } -> std::convertible_to<std::error_code>;
     };
@@ -144,7 +144,7 @@ concept serializable_field =
 // But if you need to call the functionality here, don't invoke the traits structs directly,
 // but use these functions, as they invoke concept checking.
 template <parsable_field T>
-std::error_code field_is_compatible(std::int32_t type_oid, context* ctx = nullptr)
+std::error_code field_is_compatible(std::int32_t type_oid, const context& ctx)
 {
     return parse_field_traits<T>::is_compatible(type_oid, ctx);
 }
@@ -155,7 +155,7 @@ std::error_code field_parse(
     std::int32_t type_oid,
     protocol::format_code code,
     T& to,
-    context* ctx = nullptr
+    const context& ctx
 )
 {
     return parse_field_traits<T>::parse(from, type_oid, code, to, ctx);
@@ -169,7 +169,7 @@ std::error_code field_serialize(
     const T& value,
     protocol::format_code code,
     std::vector<unsigned char>& to,
-    context* ctx = nullptr
+    const context& ctx
 )
 {
     return serialize_field_traits<T>::serialize(value, code, to, ctx);

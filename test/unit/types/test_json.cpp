@@ -22,6 +22,10 @@
 using namespace nativepg;
 
 namespace {
+const context test_ctx;
+}
+
+namespace {
 
 field_view make_field_view(const std::string_view& str)
 {
@@ -186,18 +190,18 @@ void test_parse_binary_jsonb_version_only_is_noop()
 //
 void test_field_is_compatible_json_success()
 {
-    BOOST_TEST_EQ(field_is_compatible<boost::json::value>(detail::json_oid), std::error_code{});
+    BOOST_TEST_EQ(field_is_compatible<boost::json::value>(detail::json_oid, test_ctx), std::error_code{});
 }
 
 void test_field_is_compatible_jsonb_success()
 {
-    BOOST_TEST_EQ(field_is_compatible<boost::json::value>(detail::jsonb_oid), std::error_code{});
+    BOOST_TEST_EQ(field_is_compatible<boost::json::value>(detail::jsonb_oid, test_ctx), std::error_code{});
 }
 
 void test_field_is_compatible_incompatible_error()
 {
     BOOST_TEST_EQ(
-        field_is_compatible<boost::json::value>(23 /* int4 oid */),
+        field_is_compatible<boost::json::value>(23 /* int4 oid */, test_ctx),
         std::error_code(client_errc::incompatible_field_type)
     );
 }
@@ -209,7 +213,7 @@ void test_field_parse_text_unexpected_null_error()
     field_view fv;  // NULL
 
     // Act
-    auto err = field_parse(fv, detail::json_oid, protocol::format_code::text, out_val);
+    auto err = field_parse(fv, detail::json_oid, protocol::format_code::text, out_val, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code(client_errc::unexpected_null));
@@ -222,7 +226,7 @@ void test_field_parse_binary_unexpected_null_error()
     field_view fv;  // NULL
 
     // Act
-    auto err = field_parse(fv, detail::jsonb_oid, protocol::format_code::binary, out_val);
+    auto err = field_parse(fv, detail::jsonb_oid, protocol::format_code::binary, out_val, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code(client_errc::unexpected_null));
@@ -236,7 +240,7 @@ void test_field_parse_text_json_success()
     const auto fv = make_field_view(str);
 
     // Act
-    auto err = field_parse(fv, detail::json_oid, protocol::format_code::text, out_val);
+    auto err = field_parse(fv, detail::json_oid, protocol::format_code::text, out_val, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code{});
@@ -251,7 +255,7 @@ void test_field_parse_binary_json_success()
     const auto fv = make_field_view(str);
 
     // Act
-    auto err = field_parse(fv, detail::json_oid, protocol::format_code::binary, out_val);
+    auto err = field_parse(fv, detail::json_oid, protocol::format_code::binary, out_val, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code{});
@@ -266,7 +270,7 @@ void test_field_parse_text_jsonb_success()
     const auto fv = make_field_view(str);
 
     // Act
-    auto err = field_parse(fv, detail::jsonb_oid, protocol::format_code::text, out_val);
+    auto err = field_parse(fv, detail::jsonb_oid, protocol::format_code::text, out_val, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code{});
@@ -284,7 +288,7 @@ void test_field_parse_binary_jsonb_success()
     const auto fv = make_field_view(wire);
 
     // Act
-    auto err = field_parse(fv, detail::jsonb_oid, protocol::format_code::binary, out_val);
+    auto err = field_parse(fv, detail::jsonb_oid, protocol::format_code::binary, out_val, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code{});

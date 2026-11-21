@@ -19,6 +19,7 @@
 #include <type_traits>
 #include <vector>
 
+#include "nativepg/context.hpp"
 #include "nativepg/field_traits.hpp"
 #include "nativepg/protocol/close.hpp"
 #include "nativepg/protocol/flush.hpp"
@@ -63,7 +64,7 @@ std::error_code serialize_parameter(
     std::vector<unsigned char>& to
 )
 {
-    return field_serialize(value, code, to);
+    return field_serialize(value, code, to, context{});
 }
 
 }  // namespace detail

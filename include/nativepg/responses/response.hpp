@@ -28,7 +28,7 @@ handler_setup_result response_setup(
     const request& req,
     std::size_t initial_offset,
     std::size_t* out_offsets,
-    context* ctx,
+    const context& ctx,
     H0& h0,
     HRest&... hrest
 )
@@ -73,20 +73,10 @@ public:
     {
     }
 
-    handler_setup_result setup(const request& req, std::size_t offset)
+    handler_setup_result setup(const request& req, std::size_t offset, const context& ctx)
     {
         return std::apply(
-            [this, &req, offset](auto&... h) {
-                return detail::response_setup(req, offset, offsets_.data(), nullptr, h...);
-            },
-            handlers_
-        );
-    }
-
-    handler_setup_result setup(const request& req, std::size_t offset, context* ctx)
-    {
-        return std::apply(
-            [this, &req, offset, ctx](auto&... h) {
+            [this, &req, offset, &ctx](auto&... h) {
                 return detail::response_setup(req, offset, offsets_.data(), ctx, h...);
             },
             handlers_

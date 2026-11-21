@@ -44,7 +44,7 @@ concept response_handler = requires(
     { handler.on_message(msg, offset, err) };
 } &&
      (
-         requires(T& handler, const request& req, std::size_t offset, context* ctx) {
+         requires(T& handler, const request& req, std::size_t offset, const context& ctx) {
              { handler.setup(req, offset, ctx) } -> std::convertible_to<handler_setup_result>;
          } ||
          requires(T& handler, const request& req, std::size_t offset) {
@@ -60,16 +60,12 @@ handler_setup_result setup_response_handler(
     Handler& handler,
     const request& req,
     std::size_t offset,
-    context* ctx
+    const context& ctx
 )
 {
-    if (ctx)
-    {
-        if constexpr (requires { handler.setup(req, offset, ctx); })
-            return handler.setup(req, offset, ctx);
-    }
-
-    if constexpr (requires { handler.setup(req, offset); })
+    if constexpr (requires { handler.setup(req, offset, ctx); })
+        return handler.setup(req, offset, ctx);
+    else if constexpr (requires { handler.setup(req, offset); })
         return handler.setup(req, offset);
     else
         return handler_setup_result{make_error_code(client_errc::invalid_state)};
@@ -80,7 +76,7 @@ handler_setup_result setup_response_handler(
 // Type-erased reference to a response handler
 class response_handler_ref
 {
-    using setup_fn = handler_setup_result (*)(void*, const request&, std::size_t, context*);
+    using setup_fn = handler_setup_result (*)(void*, const request&, std::size_t, const context&);
     using on_message_fn = void (*)(void*, const any_request_message&, std::size_t, extended_error&);
 
     void* obj_;
@@ -88,7 +84,7 @@ class response_handler_ref
     on_message_fn on_message_;
 
     template <class T>
-    static handler_setup_result do_setup(void* obj, const request& req, std::size_t offset, context* ctx)
+    static handler_setup_result do_setup(void* obj, const request& req, std::size_t offset, const context& ctx)
     {
         return detail::setup_response_handler(*static_cast<T*>(obj), req, offset, ctx);
     }
@@ -110,7 +106,7 @@ public:
     {
     }
 
-    handler_setup_result setup(const request& req, std::size_t offset, context* ctx = nullptr)
+    handler_setup_result setup(const request& req, std::size_t offset, const context& ctx)
     {
         return setup_(obj_, req, offset, ctx);
     }

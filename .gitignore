@@ -4,3 +4,5 @@ private/
 /.claude/
 /CLAUDE.md
 .venv/
+.idea/
+cmake-build**/

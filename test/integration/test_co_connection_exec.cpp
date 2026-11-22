@@ -73,7 +73,7 @@ capy::task<> test_success()
     auto conn = co_await establish_connection();
 
     // Request and response
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 + $2 AS value", 42, 10);
     req.add_query("SELECT $1 AS value", "abcd");
     std::vector<row_int> ints;
@@ -95,7 +95,7 @@ capy::task<> test_gucs()
     auto conn = co_await establish_connection();
 
     // Change a GUC
-    request req;
+    request req = conn.make_request();
     req.add_simple_query("SET client_encoding TO 'LATIN1'");
     if (!co_await checked_exec(conn, req))
         co_return;
@@ -124,11 +124,11 @@ capy::task<> test_multiplexing_2()
 
     // Two requests with distinct result types, so a misrouted message can't
     // pass unnoticed
-    request req1;
+    request req1 = conn.make_request();
     req1.add_query("SELECT $1 + $2 AS value", 42, 10);
     std::vector<row_int> ints;
 
-    request req2;
+    request req2 = conn.make_request();
     req2.add_query("SELECT $1 AS value", "abcd");
     std::vector<row_string> strings;
 
@@ -151,18 +151,18 @@ capy::task<> test_multiplexing_3()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req1;
+    request req1 = conn.make_request();
     req1.add_query("SELECT $1 + $2 AS value", 42, 10);
     std::vector<row_int> ints1;
 
     // Two queries in a single request
-    request req2;
+    request req2 = conn.make_request();
     req2.add_query("SELECT $1 AS value", 7);
     req2.add_query("SELECT $1 AS value", "hello");
     std::vector<row_int> ints2;
     std::vector<row_string> strings2;
 
-    request req3;
+    request req3 = conn.make_request();
     req3.add_query("SELECT $1 AS value", "world!");
     std::vector<row_string> strings3;
 
@@ -202,7 +202,7 @@ capy::task<> test_handler_error()
     auto conn = co_await establish_connection();
 
     // The query itself is valid: the error comes from the handler
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     diagnostics exec_diag;
     auto [ec] = co_await conn.exec(req, failing_handler(), &exec_diag);
@@ -223,7 +223,7 @@ capy::task<> test_setup_request_error()
     auto conn = co_await establish_connection();
 
     // The request produces two resultsets, but the handler only consumes one
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     req.add_query("SELECT $1 AS value", 10);
     std::vector<row_int> ints;
@@ -249,7 +249,7 @@ capy::task<> test_cancel_single()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
 
     // Run a request that gets cancelled immediately
@@ -278,12 +278,12 @@ capy::task<> test_cancel_partial_response()
     auto conn = co_await establish_connection(), conn_lock = co_await establish_connection();
 
     // Acquire the lock. Note: different tests should use different IDs
-    request req_lock;
+    request req_lock = conn_lock.make_request();
     req_lock.add_query("SELECT pg_advisory_lock($1)", 1);
     if (!co_await checked_exec(conn_lock, req_lock))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     req.add_query("SELECT pg_advisory_lock($1)", 1);
     req.add_query("SELECT $1 AS value", 50);
@@ -330,10 +330,10 @@ capy::task<> test_cancel_single_with_queued()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req1;
+    request req1 = conn.make_request();
     req1.add_query("SELECT $1 AS value", 42);
 
-    request req2;
+    request req2 = conn.make_request();
     req2.add_query("SELECT $1 AS value", "abcd");
 
     std::stop_source stop_src;
@@ -374,19 +374,19 @@ capy::task<> test_cancel_partial_response_with_queued()
     auto conn = co_await establish_connection(), conn_lock = co_await establish_connection();
 
     // Acquire the lock. Note: different tests should use different IDs
-    request req_lock;
+    request req_lock = conn_lock.make_request();
     req_lock.add_query("SELECT pg_advisory_lock($1)", 2);
     if (!co_await checked_exec(conn_lock, req_lock))
         co_return;
 
     // The cancellation arrives while this one waits for the lock, with the
     // first query's response already read
-    request req1;
+    request req1 = conn.make_request();
     req1.add_query("SELECT $1 AS value", 42);
     req1.add_query("SELECT pg_advisory_lock($1)", 2);
 
     // Queued behind req1, and should succeed
-    request req2;
+    request req2 = conn.make_request();
     req2.add_query("SELECT $1 AS value", "abcd");
     std::vector<row_string> strings2;
 
@@ -446,16 +446,16 @@ capy::task<> test_cancel_while_waiting()
     auto conn = co_await establish_connection(), conn_lock = co_await establish_connection();
 
     // Acquire the lock. Note: different tests should use different IDs
-    request req_lock;
+    request req_lock = conn_lock.make_request();
     req_lock.add_query("SELECT pg_advisory_lock($1)", 3);
     if (!co_await checked_exec(conn_lock, req_lock))
         co_return;
 
-    request req1;
+    request req1 = conn.make_request();
     req1.add_query("SELECT $1 AS value", 42);
     req1.add_query("SELECT pg_advisory_lock($1)", 3);
 
-    request req2;
+    request req2 = conn.make_request();
     req2.add_query("SELECT $1 AS value", "abcd");
 
     capy::async_event select_finished;
@@ -517,22 +517,22 @@ capy::task<> test_cancel_while_waiting_middle()
     auto conn = co_await establish_connection(), conn_lock = co_await establish_connection();
 
     // Acquire the lock. Note: different tests should use different IDs
-    request req_lock;
+    request req_lock = conn_lock.make_request();
     req_lock.add_query("SELECT pg_advisory_lock($1)", 4);
     if (!co_await checked_exec(conn_lock, req_lock))
         co_return;
 
     // Holds the reader while blocked on the lock, and should succeed
-    request req1;
+    request req1 = conn.make_request();
     req1.add_query("SELECT $1 AS value", 42);
     req1.add_query("SELECT pg_advisory_lock($1)", 4);
 
     // The middle one, cancelled while waiting for its turn to read
-    request req2;
+    request req2 = conn.make_request();
     req2.add_query("SELECT $1 AS value", "middle");
 
     // Queued behind the cancelled one, should succeed
-    request req3;
+    request req3 = conn.make_request();
     req3.add_query("SELECT $1 AS value", "third");
 
     // Response
@@ -602,7 +602,7 @@ capy::task<> test_not_connected()
     co_connection conn{co_await capy::this_coro::executor};
     BOOST_TEST_NOT(conn.is_connected());
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     std::vector<row_int> ints;
 
@@ -621,7 +621,7 @@ capy::task<> test_shutdown_interrupts_exec()
     auto conn = co_await establish_connection();
 
     // A request that can't complete by its own
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT pg_sleep(9999)");
 
     // Recall that when_all launches things in order
@@ -651,7 +651,7 @@ capy::task<> test_shutdown_interrupts_several_execs()
     auto conn = co_await establish_connection();
 
     // A request that can't complete by its own
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT pg_sleep(9999)");
 
     // None of the requests will complete until shutdown() arrives

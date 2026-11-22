@@ -117,7 +117,9 @@ public:
         co_return co_await exec(req, response_handler_ref(&handler), diag);
     }
 
-
+    /// [Optional] Load dynamic types into the connection's type registry.
+    /// This is required if you want to use the into() response handler with dynamic types.
+    /// If the connection is already established, this function can be called at any time.
     boost::capy::task<boost::capy::results<>> load_dynamic_types(diagnostics* diag = nullptr);
 
 
@@ -430,6 +432,7 @@ public:
 
     context* ctx() noexcept { return ctx_.get(); }
 
+    request make_request(bool autosync = true) { return request{*ctx_, autosync}; }
 
 private:
     boost::capy::task<boost::capy::results<std::size_t>> write_some_copy_data_impl(

@@ -959,18 +959,18 @@ capy::task<capy::results<>> co_connection::exec(
 capy::task<capy::results<>> co_connection::load_dynamic_types(diagnostics* diag)
 {
     std::vector<type_info> vec;
-    extended_error err1, err2;
-    request req;
+    request req = make_request();
 
     req.add_query(types_registry::load_sql());
 
     auto [ec] = co_await exec(
         req,
-        response{error_into(into(vec), err2)},
+        response{into(vec)},
         diag
     );
 
-    ctx_->types_ = std::make_unique<types_registry>(vec);
+    if (!ec)
+        ctx_->types_ = std::make_unique<types_registry>(vec);
 
     co_return {ec};
 }

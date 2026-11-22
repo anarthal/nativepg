@@ -58,7 +58,7 @@ static asio::awaitable<void> numeric_text_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query(
         R"sql(
 select *
@@ -116,7 +116,7 @@ static asio::awaitable<void> execute_and_print_binary_response(
 )
 {
     // Use the prepared statement
-    request req{false};
+    request req = conn.make_request(false);
     req.add_execute(
         stmt_name,
         params,
@@ -152,7 +152,7 @@ static asio::awaitable<void> numeric_binary_example(connection& conn)
     constexpr std::string_view select_stmt_name = "numeric_bintest";
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_prepare(
         R"sql(
         SELECT  $1 as title,
@@ -204,11 +204,11 @@ static asio::awaitable<void> numeric_binary_example(connection& conn)
 
     std::cout << " (in " << duration << ")" << std::endl;
 
-    req = request{};  // TODO: replace by clear when we have it
-    req.add_close_statement(select_stmt_name);
+    request close_req = conn.make_request();
+    close_req.add_close_statement(select_stmt_name);
 
     response res_close{check_close()};
-    auto [err_cleanup] = co_await conn.async_exec(req, res_close, asio::as_tuple);
+    auto [err_cleanup] = co_await conn.async_exec(close_req, res_close, asio::as_tuple);
     if (err_cleanup.code)
     {
         print_err("Error closing", err_cleanup.code, diag);

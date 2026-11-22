@@ -49,6 +49,12 @@ using namespace std::string_view_literals;
 
 namespace {
 
+request make_request(bool autosync = true)
+{
+    return request(context{}, autosync);
+}
+
+
 struct owning_row_description
 {
     std::vector<unsigned char> data;
@@ -169,7 +175,7 @@ void test_simple_query()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
 
     // Handler setup
@@ -198,7 +204,7 @@ void test_query()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_query("SELECT $1", 42);
 
     // Handler setup
@@ -232,7 +238,7 @@ void test_field_match_by_name()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("yet_another", 50, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
     BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
@@ -260,7 +266,7 @@ void test_binary()
         make_field_descr("id", 23, format_code::binary),
         make_field_descr("name", 25, format_code::binary),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
     BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
@@ -286,7 +292,7 @@ void test_type_conversions()
         make_field_descr("id", 21, format_code::binary),  // int2
         make_field_descr("name", 25, format_code::binary),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
     BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
@@ -314,7 +320,7 @@ void test_command_info_affected_rows()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
     BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
@@ -345,7 +351,7 @@ void test_command_info_no_affected_rows()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
     BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
@@ -374,7 +380,7 @@ void test_command_info_invalid_tag()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
     BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
@@ -402,7 +408,7 @@ void test_command_info_portal_suspended()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_query("SELECT $1", 42);
     BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(5u));
 
@@ -432,7 +438,7 @@ void test_null_info_command_complete()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
     BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
@@ -457,7 +463,7 @@ void test_null_info_portal_suspended()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_query("SELECT $1", 42);
     BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(5u));
 
@@ -484,7 +490,7 @@ void test_callback()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
 
     // Handler setup
@@ -514,7 +520,7 @@ void test_callback_info()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
 
     // Handler setup
@@ -552,7 +558,7 @@ void test_error_field_not_present()
     owning_row_description descrs({
         make_field_descr("id", 23, format_code::text),  // name is missing
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
     BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
@@ -573,7 +579,7 @@ void test_error_incompatible_field_type()
         make_field_descr("id", 25, format_code::text),  // should be a number rather than text
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
     BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 

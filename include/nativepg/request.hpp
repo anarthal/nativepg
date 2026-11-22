@@ -57,14 +57,17 @@ namespace detail {
 template <serializable_field... Params>
 inline constexpr std::array<std::int32_t, sizeof...(Params)> type_oids_for{{field_serialize_oid<Params>...}};
 
+// The context is supplied at serialization time, since function_ref
+// can only bind the value
 template <serializable_field T>
 std::error_code serialize_parameter(
     const T& value,
     protocol::format_code code,
-    std::vector<unsigned char>& to
+    std::vector<unsigned char>& to,
+    const context& ctx
 )
 {
-    return field_serialize(value, code, to, context{});
+    return field_serialize(value, code, to, ctx);
 }
 
 }  // namespace detail
@@ -95,6 +98,7 @@ class request
     std::vector<unsigned char> buffer_;
     std::vector<request_message_type> types_;
     bool autosync_;
+    const context& ctx_;
 
     void check(std::error_code ec)
     {
@@ -108,7 +112,10 @@ class request
     request& add_advanced_impl(const T& value, request_message_type type)
     {
         types_.reserve(types_.size() + 1u);  // strong guarantee
-        check(protocol::serialize(value, buffer_));
+        if constexpr (std::is_same_v<T, protocol::bind>)
+            check(protocol::serialize(value, buffer_, ctx_));
+        else
+            check(protocol::serialize(value, buffer_));
         types_.push_back(type);
         return *this;
     }
@@ -124,7 +131,7 @@ public:
     // You may disable autosync and add syncs manually to achieve certain
     // pipeline patterns. This is an advanced feature, don't use it if you
     // don't know what a sync message is.
-    explicit request(bool autosync = true) noexcept : autosync_(autosync) {}
+    explicit request(const context& ctx, bool autosync = true) noexcept : autosync_(autosync), ctx_(ctx) {}
 
     bool autosync() const { return autosync_; }
     void set_autosync(bool value) { autosync_ = value; }

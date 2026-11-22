@@ -83,7 +83,7 @@ capy::task<capy::results<>> dedicated_session(bench_state& st, std::int64_t sess
 {
     // Serializing the request once and reusing it keeps request composition
     // out of the measurement.
-    request req;
+    request req = st.conn.make_request();
     req.add_query(query, session_id);
 
     for (int i = 0; i < nqueries; ++i)
@@ -112,7 +112,7 @@ capy::task<capy::results<>> dedicated_session(bench_state& st, std::int64_t sess
 // connection are well-defined, and get pipelined.
 capy::task<capy::results<>> multiplexed_session(bench_state& st, std::int64_t session_id)
 {
-    request req;
+    request req = st.conn.make_request();
     req.add_query(query, session_id);
 
     for (int i = 0; i < nqueries; ++i)
@@ -142,7 +142,7 @@ capy::task<> run_case(const connect_params& params, const char* name, session_fn
         die("connect", ec);
 
     // Discard one query, so that first-query costs don't land in the measurement
-    request warmup;
+    request warmup = st.conn.make_request();
     warmup.add_query(query, static_cast<std::int64_t>(-1));
     if (auto [ec] = co_await st.conn.exec(warmup, check_execute()); ec)
         die("warmup", ec);

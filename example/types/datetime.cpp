@@ -75,7 +75,7 @@ static asio::awaitable<void> date_text_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT DATE '1977-06-21' as d");
 
     // Structures to parse the response into
@@ -102,7 +102,7 @@ static asio::awaitable<void> date_binary_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query(
         "SELECT $1::text::date as d",
         {.param_format = protocol::format_code::text, .result_format = protocol::format_code::binary},
@@ -134,7 +134,7 @@ static asio::awaitable<void> time_text_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT TIME '12:32:06.342156' as t");
 
     // Structures to parse the response into
@@ -162,7 +162,7 @@ static asio::awaitable<void> time_binary_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query(
         "SELECT $1::text::time as t",
         {.param_format = protocol::format_code::text, .result_format = protocol::format_code::binary},
@@ -194,7 +194,7 @@ static asio::awaitable<void> timetz_text_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT TIMETZ '12:32:06.3421+01:00' as tz");
 
     // Structures to parse the response into
@@ -223,7 +223,7 @@ static asio::awaitable<void> timetz_binary_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query(
         "SELECT $1::text::timetz as tz",
         {.param_format = protocol::format_code::text, .result_format = protocol::format_code::binary},
@@ -258,7 +258,7 @@ static asio::awaitable<void> timestamp_text_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT CURRENT_TIMESTAMP::timestamp as ts");
 
     // Structures to parse the response into
@@ -285,7 +285,7 @@ static asio::awaitable<void> timestamp_binary_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query(
         "SELECT $1::text::timestamp as ts",
         {.param_format = protocol::format_code::text, .result_format = protocol::format_code::binary},
@@ -317,7 +317,7 @@ static asio::awaitable<void> timestamptz_text_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT CURRENT_TIMESTAMP as tsz");
 
     // Structures to parse the response into
@@ -345,7 +345,7 @@ static asio::awaitable<void> timestamptz_binary_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query(
         "SELECT $1::text::timestamptz as tsz",
         {.param_format = protocol::format_code::text, .result_format = protocol::format_code::binary},
@@ -378,7 +378,7 @@ static asio::awaitable<void> interval_text_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT INTERVAL '5Years 1Months 3Days 7Hours 4Minutes 10seconds' as iv");
 
     // Structures to parse the response into
@@ -407,7 +407,7 @@ static asio::awaitable<void> interval_binary_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query(
         "SELECT $1::text::interval as iv",
         {.param_format = protocol::format_code::text, .result_format = protocol::format_code::binary},

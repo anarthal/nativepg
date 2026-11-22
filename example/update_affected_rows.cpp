@@ -48,7 +48,7 @@ static capy::task<> co_main()
     std::cout << "Startup complete\n";
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query("UPDATE myt SET f3 = f3 + 1 WHERE f1 <> $1", "hehe");
 
     // Structures to parse the response into

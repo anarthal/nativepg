@@ -55,6 +55,12 @@ std::ostream& operator<<(std::ostream& os, read_response_fsm::result_type v)
 
 namespace {
 
+request make_request(bool autosync = true)
+{
+    return request(context{}, autosync);
+}
+
+
 const read_response_fsm::result_type needs_more{client_errc::needs_more, 0u};
 const read_response_fsm::result_type done{{}, 0u};
 
@@ -89,7 +95,7 @@ struct mock_handler
 
 struct fixture
 {
-    request req;
+    request req = make_request();
     mock_handler handler;
     read_response_fsm fsm{&req, &handler};
 

@@ -46,7 +46,7 @@ capy::task<> test_fatal_error()
     // Ask the server to kill the backend serving us. It answers with a FATAL
     // error and closes the connection, so our reader never sees a ReadyForQuery.
     // There is a follow-up query that will receive no response
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT pg_terminate_backend(pg_backend_pid())");
     req.add_query("SELECT pg_sleep(999)");
 
@@ -65,7 +65,7 @@ capy::task<> test_exec_state_linked()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
 
@@ -97,7 +97,7 @@ capy::task<> test_exec_state_pending_read()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
 

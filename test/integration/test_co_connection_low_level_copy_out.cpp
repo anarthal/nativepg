@@ -49,7 +49,7 @@ capy::task<> test_success()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_out_test (id INT, name TEXT)");
     req_setup.add_query("INSERT INTO copy_out_test VALUES (1, 'one'), (2, 'two'), (3, 'three')");
 
@@ -57,7 +57,7 @@ capy::task<> test_success()
         co_return;
 
     // Copy the table out
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_out_test TO STDOUT");
 
     std::string data;
@@ -91,7 +91,7 @@ capy::task<> test_copy_out_error()
 
     // The table doesn't exist, so the server answers with an error rather than
     // with a CopyOutResponse
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_out_does_not_exist TO STDOUT");
 
     std::string data;

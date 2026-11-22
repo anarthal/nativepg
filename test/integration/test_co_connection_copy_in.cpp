@@ -71,7 +71,7 @@ capy::task<> check_copy_rows(
 )
 {
     std::vector<row_copy> actual;
-    request req_check;
+    request req_check = conn.make_request();
     req_check.add_query("SELECT id, name FROM copy_in_test ORDER BY id");
     if (!co_await checked_exec(conn, req_check, into(actual), loc))
         co_return;
@@ -89,7 +89,7 @@ capy::task<> test_success()
         co_return;
 
     // Run the copy
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
 
     capy::test::buffer_source source{{}, 8u};  // max 8 bytes per pull
@@ -124,7 +124,7 @@ capy::task<> test_success_no_data()
         co_return;
 
     // Run the copy
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
 
     capy::test::buffer_source source;
@@ -150,7 +150,7 @@ capy::task<> test_server_rejects_copy()
     auto conn = co_await establish_connection();
 
     // The target table doesn't exist
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_nonexistent FROM STDIN");
 
     capy::test::buffer_source source;
@@ -213,7 +213,7 @@ capy::task<> test_server_error_mid_copy()
     if (!co_await checked_exec(conn, "CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)"))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     infinite_source source;
 
@@ -238,7 +238,7 @@ capy::task<> test_request_cannot_copy()
     auto conn = co_await establish_connection();
 
     // Only Execute and Query messages can trigger a copy
-    request req;
+    request req = conn.make_request();
     req.add_prepare("SELECT 1", "stmt_copy_in");
 
     capy::test::buffer_source source;
@@ -261,7 +261,7 @@ capy::task<> test_request_without_copies()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT 1");
 
     capy::test::buffer_source source;
@@ -288,7 +288,7 @@ capy::task<> test_request_with_two_copies()
     if (!co_await checked_exec(conn, "CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)"))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_simple_query(
         "COPY copy_in_test FROM STDIN;"
         "COPY copy_in_test FROM STDIN"
@@ -335,7 +335,7 @@ capy::task<> test_source_error()
     if (!co_await checked_exec(conn, "CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)"))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
 
     // The first pull succeeds, the second one fails

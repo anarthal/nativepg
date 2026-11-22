@@ -87,7 +87,7 @@ static capy::task<capy::results<std::string>> get_employee_details(
         co_return {ec_get, {}};
 
     // Build the query. Positional parameters in PostgreSQL use $N.
-    request req;
+    request req = pconn->make_request();
     req.add_query("SELECT first_name, last_name FROM employee WHERE id = $1", employee_id);
 
     std::vector<employee> rows;

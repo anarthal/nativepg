@@ -38,6 +38,12 @@ using kind = any_request_message::kind;
 
 namespace {
 
+request make_request(bool autosync = true)
+{
+    return request(context{}, autosync);
+}
+
+
 // Templating on num_msgs tests that we support heterogeneous types
 template <std::size_t num_msgs>
 struct mock_handler
@@ -56,7 +62,7 @@ struct mock_handler
 void test_two_handlers()
 {
     // Test setup
-    request req;
+    request req = make_request();
     req.add_query("SELECT 1", {});
     response res{mock_handler<2>{}, mock_handler<3>{}};
     extended_error err;
@@ -102,7 +108,7 @@ struct context_handler
 
 void test_context_setup()
 {
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
     context ctx;
     extended_error err;
@@ -121,7 +127,7 @@ void test_errors()
     // Setup
     const extended_error first_error{client_errc::field_not_found, std::string("error")};
     const extended_error second_error{client_errc::incompatible_field_type, std::string("other")};
-    request req;
+    request req = make_request();
     response res{mock_handler<1>{}, mock_handler<1>{}, mock_handler<1>{}, mock_handler<1>{}};
     std::get<1>(res.handlers()).err_to_return = first_error;
     std::get<2>(res.handlers()).err_to_return = second_error;

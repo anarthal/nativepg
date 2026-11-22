@@ -71,13 +71,13 @@ capy::task<> test_success()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query(create_table_sql);
     req_setup.add_query(insert_rows_sql);
     if (!co_await checked_exec(conn, req_setup))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_out_test TO STDOUT");
 
     capy::test::write_sink sink;
@@ -105,7 +105,7 @@ capy::task<> test_no_data()
     if (!co_await checked_exec(conn, create_table_sql))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_out_test TO STDOUT");
 
     capy::test::write_sink sink;
@@ -132,7 +132,7 @@ capy::task<> test_big_data()
 
     // Big enough that the response spans several reads, so that failing on the
     // first write leaves part unread
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY (SELECT i, repeat('x', 100) FROM generate_series(1, 5000) i) TO STDOUT");
 
     capy::test::write_sink sink;
@@ -163,14 +163,14 @@ capy::task<> test_request_with_other_commands()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query(create_table_sql);
     req_setup.add_query(insert_rows_sql);
     if (!co_await checked_exec(conn, req_setup))
         co_return;
 
     // The copy is pipelined between two statements that produce regular resultsets
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT 'before' AS value");
     req.add_query("COPY copy_out_test TO STDOUT");
     req.add_query("SELECT 'after' AS value");
@@ -236,7 +236,7 @@ capy::task<> test_multiplexing()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query(create_table_sql);
     req_setup.add_query(insert_rows_sql);
     if (!co_await checked_exec(conn, req_setup))
@@ -246,7 +246,7 @@ capy::task<> test_multiplexing()
     static_cast<void>(co_await capy::when_all(
         // Run the Copy-out
         [&]() -> capy::task<capy::results<>> {
-            request req;
+            request req = conn.make_request();
             req.add_query("COPY copy_out_test TO STDOUT");
 
             yielding_sink sink;
@@ -272,7 +272,7 @@ capy::task<> test_multiplexing()
             // A single row far bigger than the read buffer, so that reading it
             // reallocates the buffer rather than reusing it
             constexpr std::size_t big_value_size = 4096u * 8u;
-            request req;
+            request req = conn.make_request();
             req.add_query("SELECT repeat('x', $1::int) AS value", static_cast<int>(big_value_size));
 
             std::vector<row_string> strings;
@@ -297,7 +297,7 @@ capy::task<> test_server_error()
     auto conn = co_await establish_connection();
 
     // The table doesn't exist
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_out_does_not_exist TO STDOUT");
 
     capy::test::write_sink sink;
@@ -326,7 +326,7 @@ capy::task<> test_server_error_mid_copy()
     auto conn = co_await establish_connection();
 
     // Fails after generating lots of rows
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY (SELECT repeat('x', 100), 0 / (1000 - i) FROM generate_series(1, 5000) i) TO STDOUT");
 
     capy::test::write_sink sink;
@@ -355,7 +355,7 @@ capy::task<> test_zero_copies()
     auto conn = co_await establish_connection();
 
     // A plain query produces a regular resultset, rather than a copy
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT 'value' AS value");
 
     capy::test::write_sink sink;
@@ -382,14 +382,14 @@ capy::task<> test_two_copies()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query(create_table_sql);
     req_setup.add_query(insert_rows_sql);
     if (!co_await checked_exec(conn, req_setup))
         co_return;
 
     // A single simple query may contain several statements
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_out_test TO STDOUT");
     req.add_query("COPY copy_out_test TO STDOUT");
 
@@ -451,7 +451,7 @@ capy::task<> test_sink_error()
 
     // Big enough that the response spans several reads, so that failing on the
     // first write leaves part unread
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY (SELECT i, repeat('x', 100) FROM generate_series(1, 5000) i) TO STDOUT");
 
     failing_sink sink;

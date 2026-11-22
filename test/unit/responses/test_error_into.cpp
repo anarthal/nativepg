@@ -38,6 +38,12 @@ using kind = any_request_message::kind;
 
 namespace {
 
+request make_request(bool autosync = true)
+{
+    return request(context{}, autosync);
+}
+
+
 // State referenced by the mock handler in these tests.
 // Keeps track of what the mocks do.
 struct mock_state
@@ -153,7 +159,7 @@ void test_copy_ctor()
     BOOST_TEST_EQ(st.moves, 1);
 
     // The copy drives the inner handler and still reports to the same output error
-    request req;
+    request req = make_request();
     BOOST_TEST_EQ(copy.setup(req, 0u, test_ctx), handler_setup_result(1u));
     st.errors = {first_error()};
     BOOST_TEST_EQ(feed(copy, protocol::data_row{}, 42u), first_error());
@@ -180,7 +186,7 @@ void test_move_ctor()
     BOOST_TEST_EQ(st.copies, 0);
     BOOST_TEST_EQ(st.moves, 2);
 
-    request req;
+    request req = make_request();
     BOOST_TEST_EQ(moved.setup(req, 0u, test_ctx), handler_setup_result(1u));
     st.errors = {first_error()};
     BOOST_TEST_EQ(feed(moved, protocol::data_row{}, 42u), first_error());
@@ -286,7 +292,7 @@ void test_output_error_cleared_on_setup()
     extended_error err = first_error();  // left over from a previous run
     error_into wrapper{mock_handler{st}, err};
 
-    request req;
+    request req = make_request();
 
     // setup() clears the output error and delegates to the inner handler
     BOOST_TEST_EQ(wrapper.setup(req, 2u, test_ctx), handler_setup_result(3u));

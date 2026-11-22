@@ -19,11 +19,15 @@
 #include "nativepg/protocol/format_codes.hpp"
 
 namespace nativepg {
+
+class context;
+
 namespace protocol {
 
 // A type-erased reference to a bind parameter value.
+// The context is supplied by whoever serializes the bind message, and is forwarded to field_serialize.
 using serializable_ref = boost::compat::function_ref<
-    std::error_code(format_code, std::vector<unsigned char>&)>;
+    std::error_code(format_code, std::vector<unsigned char>&, const context&)>;
 
 struct bind
 {
@@ -43,7 +47,7 @@ struct bind
     // The result-column format codes.
     format_codes result_fmt_codes;
 };
-std::error_code serialize(const bind& msg, std::vector<unsigned char>& to);
+std::error_code serialize(const bind& msg, std::vector<unsigned char>& to, const context& ctx);
 
 struct bind_complete
 {

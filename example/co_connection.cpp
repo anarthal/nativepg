@@ -73,9 +73,9 @@ static capy::task<> co_main()
     std::cout << "Loading dynamic types complete\n";
 
     // Compose our request
-    request req;
-    req.add_query("INSERT INTO myt (f1, f3) VALUES ($1, $2)", "hehe", 42);
-    req.add_query("SELECT * FROM myt WHERE f1 <> 'abc'");
+    request req = conn.make_request()
+        .add_query("INSERT INTO myt (f1, f3) VALUES ($1, $2)", "hehe", 42)
+        .add_query("SELECT * FROM myt WHERE f1 <> 'abc'");
 
     // Structures to parse the response into
     std::vector<myrow> vec;

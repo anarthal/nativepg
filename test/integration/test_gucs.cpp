@@ -47,7 +47,7 @@ capy::task<> test_standard_conforming_strings()
     test_opt_eq(conn.standard_conforming_strings(), true);
 
     // Changing the value is picked up
-    request req;
+    request req = conn.make_request();
     req.add_simple_query("SET standard_conforming_strings TO off");
     if (!check_success(co_await conn.exec(req, check(), &diag), diag))
         co_return;
@@ -75,7 +75,7 @@ capy::task<> test_client_encoding()
 
     // Changing the value is picked up.
     // LATIN1 is chosen because the server can convert to it from UTF8.
-    request req;
+    request req = conn.make_request();
     req.add_simple_query("SET client_encoding TO 'LATIN1'");
     if (!check_success(co_await conn.exec(req, check(), &diag), diag))
         co_return;

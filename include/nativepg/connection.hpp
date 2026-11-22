@@ -174,6 +174,9 @@ public:
 
     boost::asio::any_io_executor get_executor() { return impl_->sock.get_executor(); }
 
+
+    request make_request(bool autosync = true) { return request{*ctx_, autosync}; }
+
     template <
         boost::asio::completion_token_for<void(extended_error)> CompletionToken = boost::asio::deferred_t>
     auto async_connect(const connect_params& params, CompletionToken&& token = {})
@@ -221,13 +224,13 @@ public:
     auto async_load_dynamic_types(CompletionToken&& token = {})
     {
         return boost::asio::async_compose<CompletionToken, void(extended_error)>(
-            load_types_op{this},
+            load_types_op{this, std::make_unique<load_types_state>(*ctx_)},
             token,
             impl_->sock
         );
     }
 
-    context* ctx() noexcept { return ctx_.get(); }
+    [[nodiscard]] context* ctx() const noexcept { return ctx_.get(); }
 
 private:
     struct load_types_state
@@ -236,25 +239,23 @@ private:
         std::vector<type_info> vec;
         response<decltype(into(std::declval<std::vector<type_info>&>()))> handler;
 
-        load_types_state() : handler(into(vec)) { req.add_query(types_registry::load_sql(), {}); }
+        load_types_state(const context& ctx) : handler(into(vec)), req(ctx) { req.add_query(types_registry::load_sql(), {}); }
     };
 
     struct load_types_op
     {
         connection* conn;
-        std::unique_ptr<load_types_state> st{};
+        std::unique_ptr<load_types_state> st;
+
+        bool started{false};
 
         template <class Self>
         void operator()(Self& self, extended_error result = {})
         {
-            if (!st)
+            if (!started)
             {
-                st = std::make_unique<load_types_state>();
-                conn->async_exec(
-                    st->req,
-                    response_handler_ref{&st->handler},
-                    boost::asio::consign(std::move(self))
-                );
+                started = true;
+                conn->async_exec(st->req, response_handler_ref{&st->handler}, std::move(self));
                 return;
             }
             if (!result.code)

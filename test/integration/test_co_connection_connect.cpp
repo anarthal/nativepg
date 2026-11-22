@@ -155,7 +155,7 @@ capy::task<> test_connect_removes_leftovers()
     auto conn = co_await establish_connection();
 
     // Write a request and abandon it without reading its response
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
 
@@ -205,7 +205,7 @@ capy::task<> test_connect_while_connected_cancels_ops()
     const auto pid = conn.state().backend_process_id;
 
     // A request that won't finish by itself
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT pg_sleep(9999)");
 
     static_cast<void>(co_await capy::when_all(

@@ -149,7 +149,7 @@ capy::task<> test_notification_during_exec()
         co_return;
 
     // Raise the notification. Make sure it arrives during exec
-    request req_notify;
+    request req_notify = conn.make_request();
     req_notify.add_query("NOTIFY test_during_exec, 'during exec'");
     req_notify.add_query("SELECT 1");
     if (!co_await checked_exec(conn, req_notify))
@@ -183,7 +183,7 @@ capy::task<> test_batch_notifications()
         co_return;
 
     // Raise the notifications. Payloads must differ because Postgres deduplicates
-    request req_notify{false};
+    request req_notify = notifier.make_request();
     req_notify.add_query("NOTIFY test_batch, 'first'");
     req_notify.add_query("NOTIFY test_batch, 'second'");
     req_notify.add_sync();
@@ -261,7 +261,7 @@ capy::task<> test_receive_during_exec_handover()
 
     // Acquire the lock
     constexpr std::int64_t lock_id = 10;
-    if (!co_await checked_exec(locker, request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
+    if (!co_await checked_exec(locker, conn.make_request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
         co_return;
 
     // Listen
@@ -269,7 +269,7 @@ capy::task<> test_receive_during_exec_handover()
         co_return;
 
     // Blocks on the lock, keeping the reader busy
-    request req_exec;
+    request req_exec = conn.make_request();
     req_exec.add_query("SELECT $1 AS value", 42);
     req_exec.add_query("SELECT pg_advisory_lock($1)", lock_id);
 
@@ -335,7 +335,7 @@ capy::task<> test_receive_during_exec_gets_notifications()
 
     // Acquire the lock
     constexpr std::int64_t lock_id = 11;
-    if (!co_await checked_exec(locker, request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
+    if (!co_await checked_exec(locker, conn.make_request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
         co_return;
 
     // Listen
@@ -346,7 +346,7 @@ capy::task<> test_receive_during_exec_gets_notifications()
     // then notifies and blocks, to check that receive() completed before the exec().
     // Receive may actually start before the exec() starts reading, but would
     // eventually yield to exec and hit the case we want
-    request req_exec;
+    request req_exec = conn.make_request();
     req_exec.add_query("SELECT 42");  // give time to
     req_exec.add_query("NOTIFY test_receive_during_exec_notif, 'my payload'");
     req_exec.add_query("SELECT pg_advisory_lock($1)", lock_id);
@@ -394,7 +394,7 @@ capy::task<> test_exec_starts_during_receive()
         co_return;
 
     // Blocks on the lock, so the exec stays in flight while we set things up
-    request req_exec;
+    request req_exec = conn.make_request();
     req_exec.add_query("SELECT $1 AS value", 42);
     req_exec.add_query("SELECT pg_advisory_lock($1)", 12);
 
@@ -488,7 +488,7 @@ capy::task<> test_receive_reads_exec_leftovers()
 
     // Acquire the lock
     constexpr std::int64_t lock_id = 13;
-    if (!co_await checked_exec(locker, request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
+    if (!co_await checked_exec(locker, conn.make_request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
         co_return;
 
     // Listen
@@ -497,7 +497,7 @@ capy::task<> test_receive_reads_exec_leftovers()
 
     // Blocks on the lock. Cancelling it with part of its response already read
     // leaves the rest owed by the server
-    request req_exec;
+    request req_exec = conn.make_request();
     req_exec.add_query("SELECT $1 AS value", 42);
     req_exec.add_query("SELECT pg_advisory_lock($1)", lock_id);
 
@@ -572,7 +572,7 @@ capy::task<> test_gucs()
 
     // Write a request that changes a GUC and then raises a notification, and abandon it
     // without reading anything
-    request req;
+    request req = conn.make_request();
     req.add_simple_query("SET client_encoding TO 'LATIN1'");
     req.add_simple_query("NOTIFY test_receive_leftover_gucs, 'after gucs'");
     check handler;
@@ -699,7 +699,7 @@ capy::task<> test_reconnect_clears_cached_notifications()
     diagnostics diag;
 
     // Receive a notification that won't be delivered
-    request req_notify;
+    request req_notify = conn.make_request();
     req_notify.add_query("LISTEN \"test_receive_reconnect\"");
     req_notify.add_query("NOTIFY test_receive_reconnect, 'old session'");
     req_notify.add_query("SELECT 1");
@@ -713,7 +713,7 @@ capy::task<> test_reconnect_clears_cached_notifications()
         co_return;
 
     // Deliver another notification. This one will get read
-    request req_notify2;
+    request req_notify2 = conn.make_request();
     req_notify2.add_query("LISTEN \"test_receive_reconnect\"");
     req_notify2.add_query("NOTIFY test_receive_reconnect, 'new session'");
     req_notify2.add_query("SELECT 1");

@@ -52,7 +52,7 @@ static capy::task<> co_main()
     std::cout << "Startup complete\n";
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY myt TO STDOUT");
 
     // Response

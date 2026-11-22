@@ -104,9 +104,9 @@ struct dedicated_pool_shared_state
 class dedicated_pool_node : public boost::intrusive::list_base_hook<>
 {
     const pool_params* params_;
-    request ping_req_;
     dedicated_pool_shared_state* shared_st_;
     co_connection conn_;
+    request ping_req_;
     check check_handler;
 
     // A collection_state represents the possibility that a connection
@@ -207,7 +207,7 @@ class dedicated_pool_node : public boost::intrusive::list_base_hook<>
         // Compose the reset request.
         // DISCARD ALL can't be used in a transaction block, so the rollback must be before it.
         // ROLLBACK without an open transaction block issues a notice
-        request reset_req;
+        request reset_req = conn_.make_request();
         if (conn_.txn_status() != protocol::transaction_status::idle)
             reset_req.add_simple_query("ROLLBACK");
         reset_req.add_simple_query("DISCARD ALL");
@@ -221,11 +221,13 @@ public:
         const pool_params* params,
         dedicated_pool_shared_state& shared_st
     )
-        : params_(params), shared_st_(&shared_st), conn_(ctx)
+        : params_(params),
+          shared_st_(&shared_st),
+          conn_(ctx),
+          // There is no explicit PING command, but sending a sync will cause
+          // the server to answer with ready_for_query
+          ping_req_(conn_.make_request().add_sync())
     {
-        // There is no explicit PING command, but sending a sync will cause
-        // the server to answer with ready_for_query
-        ping_req_.add_sync();
     }
 
     void mark_as_in_use() noexcept

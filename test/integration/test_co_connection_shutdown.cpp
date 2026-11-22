@@ -39,7 +39,7 @@ capy::task<> test_shutdown()
         co_return;
 
     // The connection works
-    request req;
+    request req = conn.make_request();
     req.add_simple_query("SELECT 1");
     if (!check_success(co_await conn.exec(req, check(), &diag), diag))
         co_return;

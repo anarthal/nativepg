@@ -73,7 +73,7 @@ static capy::task<capy::results<>> run_listener()
     // Create a connection
     co_connection conn{co_await capy::this_coro::executor};
 
-    request req;
+    request req = conn.make_request();
     req.add_simple_query("LISTEN \"mychannel\"");
 
     connect_params conn_params{

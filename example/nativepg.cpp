@@ -72,9 +72,9 @@ static asio::awaitable<void> co_main()
     */
 
     // Compose our request
-    request req;
-    req.add_query("SELECT * FROM myt' WHERE f1 <> $1", "abc");
-    req.add_query("SELECT * FROM myt WHERE f1 <> 'abc'");
+    request req = conn.make_request()
+        .add_query("SELECT * FROM myt' WHERE f1 <> $1", "abc")
+        .add_query("SELECT * FROM myt WHERE f1 <> 'abc'");
 
     // Structures to parse the response into
     std::vector<myrow> vec1, vec2;
@@ -87,7 +87,7 @@ static asio::awaitable<void> co_main()
     for (const auto& r : vec2)
         std::cout << "Got row (2): " << r.f1 << ", " << r.f3 << std::endl;
 
-    request req2;
+    request req2 = conn.make_request();
     req2.add_simple_query("SELECT 1");
     co_await conn.async_exec(req2, check());
 

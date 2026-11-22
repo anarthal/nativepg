@@ -88,7 +88,7 @@ capy::task<capy::results<>> multiplexed_session(bench_state& st, std::int64_t se
 
     // Serializing the request once and reusing it keeps request composition
     // out of the measurement.
-    request req;
+    request req = conn.make_request();
     req.add_query(query, session_id);
 
     for (int i = 0; i < nqueries; ++i)
@@ -112,7 +112,7 @@ capy::task<> run_case(const connect_params& params, std::size_t nconns)
     bench_state st{co_await capy::this_coro::executor, nconns};
 
     // Establishing the connections is not part of the measurement
-    request warmup;
+    request warmup = st.conns[0].make_request();
     warmup.add_query(query, static_cast<std::int64_t>(-1));
     for (auto& conn : st.conns)
     {

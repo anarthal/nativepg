@@ -771,8 +771,7 @@ static format_code format_code_for(format_codes codes, std::size_t idx)
 void serialize_params(
     std::span<const serializable_ref> params,
     format_codes codes,
-    detail::serialization_context& ctx,
-    const nativepg::context& user_ctx
+    detail::serialization_context& ctx
 )
 {
     // Number of parameters
@@ -793,7 +792,7 @@ void serialize_params(
         ctx.add_bytes(std::array<unsigned char, 4>{});
 
         // Serialize the value
-        if (auto ec = params[i](format_code_for(codes, i), buffer, user_ctx))
+        if (auto ec = params[i](format_code_for(codes, i), buffer))
         {
             // This is not a failure, but the parameter stating that it's a SQL NULL.
             // Discard anything it may have written and encode it as a -1 size
@@ -823,11 +822,7 @@ void serialize_params(
 
 }  // namespace
 
-std::error_code nativepg::protocol::serialize(
-    const bind& msg,
-    std::vector<unsigned char>& to,
-    const nativepg::context& user_ctx
-)
+std::error_code nativepg::protocol::serialize(const bind& msg, std::vector<unsigned char>& to)
 {
     // Are the passed format codes compatible with the parameters?
     if (msg.parameter_fmt_codes.type() == format_codes::kind::list &&
@@ -849,7 +844,7 @@ std::error_code nativepg::protocol::serialize(
     serialize_fmt_codes(msg.parameter_fmt_codes, ctx);
 
     // Serialize the parameters
-    serialize_params(msg.parameters, msg.parameter_fmt_codes, ctx, user_ctx);
+    serialize_params(msg.parameters, msg.parameter_fmt_codes, ctx);
 
     // Result format codes
     serialize_fmt_codes(msg.result_fmt_codes, ctx);

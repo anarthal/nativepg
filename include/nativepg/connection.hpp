@@ -162,12 +162,11 @@ struct exec_op
 class connection
 {
     std::unique_ptr<detail::connection_impl> impl_;
-    std::unique_ptr<context> ctx_;
+    context ctx_;
 
 public:
     explicit connection(boost::asio::any_io_executor ex) :
-        impl_(new detail::connection_impl{std::move(ex)}),
-        ctx_(std::make_unique<context>())
+        impl_(new detail::connection_impl{std::move(ex)})
     {
     }
     // TODO: ctor from execution context
@@ -175,7 +174,7 @@ public:
     boost::asio::any_io_executor get_executor() { return impl_->sock.get_executor(); }
 
 
-    request make_request(bool autosync = true) { return request{*ctx_, autosync}; }
+    request make_request(bool autosync = true) { return request{ctx_, autosync}; }
 
     template <
         boost::asio::completion_token_for<void(extended_error)> CompletionToken = boost::asio::deferred_t>
@@ -196,7 +195,7 @@ public:
             detail::exec_op{
                 *impl_,
                 protocol::detail::exec_fsm{
-                    &req, handler, *ctx_
+                    &req, handler, ctx_
                 }
             },
             token,
@@ -224,22 +223,22 @@ public:
     auto async_load_dynamic_types(CompletionToken&& token = {})
     {
         return boost::asio::async_compose<CompletionToken, void(extended_error)>(
-            load_types_op{this, std::make_unique<load_types_state>(*ctx_)},
+            load_types_op{this, std::make_unique<load_types_state>(ctx_)},
             token,
             impl_->sock
         );
     }
 
-    [[nodiscard]] context* ctx() const noexcept { return ctx_.get(); }
+    const context& ctx() const noexcept { return ctx_; }
 
 private:
     struct load_types_state
     {
         request req;
-        std::vector<type_info> vec;
-        response<decltype(into(std::declval<std::vector<type_info>&>()))> handler;
+        std::vector<registries::type_info> vec;
+        response<decltype(into(std::declval<std::vector<registries::type_info>&>()))> handler;
 
-        load_types_state(const context& ctx) : handler(into(vec)), req(ctx) { req.add_query(types_registry::load_sql(), {}); }
+        load_types_state(const context& ctx) : handler(into(vec)), req(ctx) { req.add_query(registries::types_registry::load_sql(), {}); }
     };
 
     struct load_types_op
@@ -259,7 +258,7 @@ private:
                 return;
             }
             if (!result.code)
-                conn->ctx_->types_ = std::make_unique<types_registry>(st->vec);
+                conn->ctx_.types_ = std::make_unique<registries::types_registry>(st->vec);
             self.complete(std::move(result));
         }
     };

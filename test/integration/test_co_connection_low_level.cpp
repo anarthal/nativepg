@@ -194,7 +194,7 @@ capy::task<> test_handler_error()
     // A response handler that reports a well-known error
     struct failing_handler
     {
-        handler_setup_result setup(const request& req, std::size_t) { return req.messages().size(); }
+        handler_setup_result setup(const request& req, std::size_t, const context& ) { return req.messages().size(); }
 
         void on_message(const any_request_message&, std::size_t, extended_error& err)
         {

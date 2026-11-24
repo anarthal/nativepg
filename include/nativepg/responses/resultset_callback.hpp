@@ -92,9 +92,9 @@ class resultset_callback_t
         using type_identities = boost::mp11::mp_transform<std::type_identity, detail::row_field_types_t<T>>;
         std::size_t idx = 0u;
         std::error_code ec;
-        boost::mp11::mp_for_each<type_identities>([&idx, &ec, &pos_map = pos_map_, this](auto type_identity) {
+        boost::mp11::mp_for_each<type_identities>([&idx, &ec, &pos_map = pos_map_, ctx = ctx_](auto type_identity) {
             using FieldType = typename decltype(type_identity)::type;
-            auto ec2 = field_is_compatible<FieldType>(pos_map[idx++].type_oid, *ctx_);
+            auto ec2 = field_is_compatible<FieldType>(pos_map[idx++].type_oid, *ctx);
             if (!ec)
                 ec = ec2;
         });
@@ -183,7 +183,7 @@ class resultset_callback_t
 
         if (info_)
             detail::reset_info(*info_);
-        return detail::resultset_setup(req, offset);
+        return detail::resultset_setup(req, offset, ctx);
     }
 
 public:

@@ -269,7 +269,7 @@ struct detail::co_connection_impl
             return ec;
 
         // Set the state up. This cleans up any leftover from previous operations
-        detail::exec_state_access::get_impl(exec_st).setup(*this, req, handler, excl);
+        detail::exec_state_access::get_impl(exec_st).setup(*this, req, handler, excl, ctx);
         return std::error_code();
     }
 
@@ -872,7 +872,7 @@ struct detail::co_connection_impl
 };
 
 co_connection::co_connection(capy::execution_context& ctx)
-    : impl_(std::make_unique<detail::co_connection_impl>(ctx)), ctx_(std::make_unique<context>())
+    : impl_(std::make_unique<detail::co_connection_impl>(ctx))
 {
 }
 
@@ -903,7 +903,7 @@ std::error_code co_connection::prepare_request(
     exclusivity excl
 )
 {
-    return impl_->prepare_request(exec_st, req, handler, excl, *ctx_);
+    return impl_->prepare_request(exec_st, req, handler, excl, ctx_);
 }
 
 capy::task<capy::results<>> co_connection::write_request(exec_state& st)
@@ -958,10 +958,10 @@ capy::task<capy::results<>> co_connection::exec(
 
 capy::task<capy::results<>> co_connection::load_dynamic_types(diagnostics* diag)
 {
-    std::vector<type_info> vec;
+    std::vector<registries::type_info> vec;
     request req = make_request();
 
-    req.add_query(types_registry::load_sql());
+    req.add_query(registries::types_registry::load_sql());
 
     auto [ec] = co_await exec(
         req,
@@ -970,7 +970,7 @@ capy::task<capy::results<>> co_connection::load_dynamic_types(diagnostics* diag)
     );
 
     if (!ec)
-        ctx_->types_ = std::make_unique<types_registry>(vec);
+        ctx_.types_ = std::make_unique<registries::types_registry>(vec);
 
     co_return {ec};
 }
@@ -1083,7 +1083,8 @@ void detail::exec_state_impl::setup(
     co_connection_impl& conn_ref,
     const request& req,
     response_handler_ref handler,
-    exclusivity new_excl
+    exclusivity new_excl,
+    const context& ctx
 )
 {
     // Clean up any leftover from previous operations
@@ -1091,7 +1092,7 @@ void detail::exec_state_impl::setup(
 
     conn = &conn_ref;
     excl = new_excl;
-    fsm.emplace(&req, handler);
+    fsm.emplace(&req, handler, ctx);
 }
 
 }  // namespace nativepg

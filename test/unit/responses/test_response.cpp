@@ -51,7 +51,7 @@ struct mock_handler
     std::vector<on_msg_args> msgs;
     extended_error err_to_return;  // will be reported by on_message
 
-    handler_setup_result setup(const request&, std::size_t offset) { return {offset + num_msgs}; }
+    handler_setup_result setup(const request&, std::size_t offset, const context& ) { return {offset + num_msgs}; }
     void on_message(const any_request_message& msg, std::size_t offset, extended_error& err)
     {
         msgs.push_back({msg.type(), offset});

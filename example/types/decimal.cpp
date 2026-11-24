@@ -108,10 +108,11 @@ SELECT
     }
 }
 
+template <class Params>
 static asio::awaitable<void> execute_and_print_binary_response(
     connection& conn,
     std::string_view stmt_name,
-    std::span<const protocol::serializable_ref> params
+    Params params
 )
 {
     // Use the prepared statement
@@ -172,12 +173,13 @@ static asio::awaitable<void> decimal_binary_example(connection& conn)
     co_await execute_and_print_binary_response(
         conn,
         select_stmt_name,
-        make_serializable_refs("Test values", "11.21", "11.21", "11.21")
+        make_serializable_refs(conn.ctx(), "Test values", "11.21", "11.21", "11.21")
     );
     co_await execute_and_print_binary_response(
         conn,
         select_stmt_name,
         make_serializable_refs(
+            conn.ctx(),
             "Minimum values",
             "-9999.99",
             "-9999999999999.99",
@@ -188,6 +190,7 @@ static asio::awaitable<void> decimal_binary_example(connection& conn)
         conn,
         select_stmt_name,
         make_serializable_refs(
+            conn.ctx(),
             "Maximum values",
             "9999.99",
             "9999999999999.99",

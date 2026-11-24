@@ -19,14 +19,18 @@ class co_connection;
 
 class context
 {
-    std::unique_ptr<types_registry> types_;
+    std::unique_ptr<registries::types_registry> types_;
 
     friend class connection;
     friend class co_connection;
 
 public:
+    context() = default;
+    context(context&&) = default;
+    context& operator=(context&&) = default;
+    ~context() = default;
 
-    const std::unique_ptr<types_registry>& types() const    {
+    const std::unique_ptr<registries::types_registry>& types() const    {
         return types_;
     }
 };

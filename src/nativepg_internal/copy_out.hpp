@@ -52,7 +52,7 @@ class copy_out_handler
 public:
     explicit copy_out_handler(copy_out_buffers& buffs) noexcept : buffs_(&buffs) {}
 
-    handler_setup_result setup(const request& req, std::size_t)
+    handler_setup_result setup(const request& req, std::size_t, const context& ctx)
     {
         // The request should contain at least one Query/Execute
         const bool may_copy = std::ranges::any_of(req.messages(), [](request_message_type type) {

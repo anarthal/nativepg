@@ -71,7 +71,7 @@ struct mock_handler
     mock_handler& operator=(mock_handler&&) = delete;
     ~mock_handler() = default;
 
-    handler_setup_result setup(const request&, std::size_t offset) { return {offset + 1u}; }
+    handler_setup_result setup(const request&, std::size_t offset, const context&) { return {offset + 1u}; }
 
     void on_message(const any_request_message& msg, std::size_t offset, extended_error& err)
     {

@@ -26,11 +26,34 @@ using namespace nativepg;
 using namespace nativepg::test;
 
 namespace nativepg {
-request make_request(bool autosync = true)
+const context& test_context()
 {
-    return request(context{}, autosync);
+    static const context ctx;
+    return ctx;
 }
 
+request make_request(bool autosync = true) { return request(test_context(), autosync); }
+
+struct context_parameter
+{
+};
+
+template <>
+struct serialize_field_traits<context_parameter>
+{
+    static constexpr std::int32_t oid = 0;
+
+    static std::error_code serialize(
+        const context_parameter&,
+        protocol::format_code,
+        std::vector<unsigned char>& to,
+        const context& ctx
+    )
+    {
+        to.push_back(static_cast<unsigned char>(&ctx == &test_context() ? 0x2a : 0u));
+        return {};
+    }
+};
 
 std::ostream& operator<<(std::ostream& os, request_message_type type)
 {
@@ -217,7 +240,7 @@ void test_execute_untyped()
     request req = make_request();
     req.add_execute(
         "myname",
-        make_serializable_refs(42, "value"),
+        make_serializable_refs(test_context(), 42, "value"),
         {.param_format = protocol::format_code::text}
     );
 
@@ -251,13 +274,38 @@ void test_execute_untyped()
     );
 }
 
+void test_bind_context_capture()
+{
+    const context_parameter param;
+    auto params = make_serializable_refs(test_context(), param);
+    protocol::bind msg{
+        .portal_name = "",
+        .statement_name = "",
+        .parameter_fmt_codes = protocol::format_code::binary,
+        .parameters = params,
+        .result_fmt_codes = protocol::format_code::text,
+    };
+    std::vector<unsigned char> payload;
+    BOOST_TEST(!protocol::serialize(msg, payload));
+
+    std::initializer_list<unsigned char> expected{
+        0x42, 0x00, 0x00, 0x00, 0x13, 0x00, 0x00, 0x00, 0x01, 0x00,
+        0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x2a, 0x00, 0x00,
+    };
+    test_range_eq(payload, expected);
+
+    request req = make_request(false);
+    req.add_execute(statement<context_parameter>{"s"}, context_parameter{});
+    BOOST_TEST_EQ(req.payload()[18], 0x2a);
+}
+
 // NULL parameters. An empty optional is encoded as a -1 length, followed by no value bytes
 void test_execute_null_text()
 {
     request req = make_request();
     req.add_execute(
         "myname",
-        make_serializable_refs(std::optional<std::int32_t>(), "value"),
+        make_serializable_refs(test_context(), std::optional<std::int32_t>(), "value"),
         {.param_format = protocol::format_code::text}
     );
 
@@ -299,6 +347,7 @@ void test_execute_null_binary_mixed()
     req.add_execute(
         "s",
         make_serializable_refs(
+            test_context(),
             std::int32_t(1),
             std::optional<std::int32_t>(),
             std::optional<std::int32_t>(7)
@@ -346,7 +395,7 @@ void test_execute_format_code_list()
     request req = make_request();
     req.add_execute(
         "myname",
-        make_serializable_refs(std::int32_t(42), std::int32_t(42)),
+        make_serializable_refs(test_context(), std::int32_t(42), std::int32_t(42)),
         {.param_format = std::span<const protocol::format_code>(codes)}
     );
 
@@ -627,6 +676,7 @@ int main()
     test_prepare_typed();
 
     test_execute_untyped();
+    test_bind_context_capture();
     test_execute_null_text();
     test_execute_null_binary_mixed();
     test_execute_format_code_list();

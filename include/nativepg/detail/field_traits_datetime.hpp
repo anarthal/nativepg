@@ -46,7 +46,7 @@ namespace nativepg {
 template <>
 struct parse_field_traits<std::chrono::sys_days>
 {
-    static std::error_code is_compatible(std::int32_t type_oid, [[maybe_unused]] const context& ctx)
+    static std::error_code is_compatible(std::int32_t type_oid,  const context&)
     {
         return type_oid == detail::date_oid ? std::error_code() : client_errc::incompatible_field_type;
     }
@@ -56,7 +56,7 @@ struct parse_field_traits<std::chrono::sys_days>
         [[maybe_unused]] std::int32_t type_oid,
         protocol::format_code code,
         std::chrono::sys_days& to,
-        [[maybe_unused]] const context& ctx
+         const context&
     )
     {
         if (from.is_null())
@@ -71,7 +71,7 @@ struct parse_field_traits<std::chrono::sys_days>
 template <>
 struct parse_field_traits<std::chrono::microseconds>
 {
-    static std::error_code is_compatible(std::int32_t type_oid, [[maybe_unused]] const context& ctx)
+    static std::error_code is_compatible(std::int32_t type_oid,  const context&)
     {
         return type_oid == detail::time_oid ? std::error_code() : client_errc::incompatible_field_type;
     }
@@ -81,7 +81,7 @@ struct parse_field_traits<std::chrono::microseconds>
         [[maybe_unused]] std::int32_t type_oid,
         protocol::format_code code,
         std::chrono::microseconds& to,
-        [[maybe_unused]] const context& ctx
+         const context&
     )
     {
         if (from.is_null())
@@ -96,7 +96,7 @@ struct parse_field_traits<std::chrono::microseconds>
 template <>
 struct parse_field_traits<types::pg_timetz>
 {
-    static std::error_code is_compatible(std::int32_t type_oid, [[maybe_unused]] const context& ctx)
+    static std::error_code is_compatible(std::int32_t type_oid,  const context&)
     {
         return type_oid == detail::timetz_oid ? std::error_code() : client_errc::incompatible_field_type;
     }
@@ -106,7 +106,7 @@ struct parse_field_traits<types::pg_timetz>
         [[maybe_unused]] std::int32_t type_oid,
         protocol::format_code code,
         types::pg_timetz& to,
-        [[maybe_unused]] const context& ctx
+         const context&
     )
     {
         if (from.is_null())
@@ -121,7 +121,7 @@ struct parse_field_traits<types::pg_timetz>
 template <>
 struct parse_field_traits<types::pg_timestamp>
 {
-    static std::error_code is_compatible(std::int32_t type_oid, [[maybe_unused]] const context& ctx)
+    static std::error_code is_compatible(std::int32_t type_oid,  const context&)
     {
         return type_oid == detail::timestamp_oid ? std::error_code() : client_errc::incompatible_field_type;
     }
@@ -131,7 +131,7 @@ struct parse_field_traits<types::pg_timestamp>
         [[maybe_unused]] std::int32_t type_oid,
         protocol::format_code code,
         types::pg_timestamp& to,
-        [[maybe_unused]] const context& ctx
+         const context&
     )
     {
         if (from.is_null())
@@ -146,7 +146,7 @@ struct parse_field_traits<types::pg_timestamp>
 template <>
 struct parse_field_traits<types::pg_timestamptz>
 {
-    static std::error_code is_compatible(std::int32_t type_oid, [[maybe_unused]] const context& ctx)
+    static std::error_code is_compatible(std::int32_t type_oid,  const context&)
     {
         return type_oid == detail::timestamptz_oid ? std::error_code() : client_errc::incompatible_field_type;
     }
@@ -156,7 +156,7 @@ struct parse_field_traits<types::pg_timestamptz>
         [[maybe_unused]] std::int32_t type_oid,
         protocol::format_code code,
         types::pg_timestamptz& to,
-        [[maybe_unused]] const context& ctx
+         const context&
     )
     {
         if (from.is_null())
@@ -171,7 +171,7 @@ struct parse_field_traits<types::pg_timestamptz>
 template <>
 struct parse_field_traits<types::pg_interval>
 {
-    static std::error_code is_compatible(std::int32_t type_oid, [[maybe_unused]] const context& ctx)
+    static std::error_code is_compatible(std::int32_t type_oid,  const context&)
     {
         return type_oid == detail::interval_oid ? std::error_code() : client_errc::incompatible_field_type;
     }
@@ -181,7 +181,7 @@ struct parse_field_traits<types::pg_interval>
         [[maybe_unused]] std::int32_t type_oid,
         protocol::format_code code,
         types::pg_interval& to,
-        [[maybe_unused]] const context& ctx
+         const context&
     )
     {
         if (from.is_null())

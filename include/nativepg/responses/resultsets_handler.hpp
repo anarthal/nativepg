@@ -39,7 +39,7 @@ class resultsets_handler
 public:
     resultsets_handler(resultsets& r) noexcept : obj_(&r) {}
 
-    handler_setup_result setup(const request& req, std::size_t offset);
+    handler_setup_result setup(const request& req, std::size_t offset, const context& ctx);
     void on_message(const any_request_message& msg, std::size_t, extended_error& err);
 };
 

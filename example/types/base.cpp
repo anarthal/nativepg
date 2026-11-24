@@ -196,10 +196,11 @@ SELECT
     }
 }
 
+template <class Params>
 static asio::awaitable<void> execute_and_print_binary_response(
     connection& conn,
     std::string_view stmt_name,
-    std::span<const protocol::serializable_ref> params
+    Params params
 )
 {
     // Use the prepared statement
@@ -279,6 +280,7 @@ static asio::awaitable<void> base_binary_example(connection& conn)
         conn,
         select_stmt_name,
         make_serializable_refs(
+            conn.ctx(),
             "Test values",
             "true",
             "\x21\x06\x77",
@@ -306,6 +308,7 @@ static asio::awaitable<void> base_binary_example(connection& conn)
         conn,
         select_stmt_name,
         make_serializable_refs(
+            conn.ctx(),
             "Minimum values",
             "false",
             "",
@@ -333,6 +336,7 @@ static asio::awaitable<void> base_binary_example(connection& conn)
         conn,
         select_stmt_name,
         make_serializable_refs(
+            conn.ctx(),
             "Maximum values",
             "true",
             "\x0F",

@@ -102,7 +102,7 @@ class copy_in_handler
 public:
     explicit copy_in_handler(copy_in_channel& ch) noexcept : ch_(ch) {}
 
-    handler_setup_result setup(const request& req, std::size_t)
+    handler_setup_result setup(const request& req, std::size_t, const context& ctx)
     {
         // The request should contain at least one Query/Execute
         const bool may_copy = std::ranges::any_of(req.messages(), [](request_message_type type) {

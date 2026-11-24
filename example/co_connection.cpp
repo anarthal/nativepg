@@ -68,7 +68,7 @@ static capy::task<> co_main()
         print_err("Error loading dynamic types", ec_types, diag);
         co_return;
     }
-    for (const auto& t : (*conn.ctx()->types()))
+    for (const auto& t : (*conn.ctx().types()))
         std::cout << "Type: " << t.schema_name << "." << t.type_name << " (OID: " << t.type_oid << ")\n";
     std::cout << "Loading dynamic types complete\n";
 

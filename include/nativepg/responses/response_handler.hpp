@@ -39,20 +39,17 @@ concept response_handler = requires(
     T& handler,
     const any_request_message& msg,
     extended_error& err,
-    std::size_t offset
+    std::size_t offset,
+    const context& ctx
 ) {
     { handler.on_message(msg, offset, err) };
 } &&
      (
          requires(T& handler, const request& req, std::size_t offset, const context& ctx) {
              { handler.setup(req, offset, ctx) } -> std::convertible_to<handler_setup_result>;
-         } ||
-         requires(T& handler, const request& req, std::size_t offset) {
-             { handler.setup(req, offset) } -> std::convertible_to<handler_setup_result>;
          }
      );
 
-// Handlers can use the legacy setup signature or accept the connection context.
 namespace detail {
 
 template <class Handler>

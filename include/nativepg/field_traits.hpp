@@ -92,25 +92,17 @@ concept parsable_field =
     // parse_field_traits specialization. It is currently not supported for parsing.
     !std::derived_from<parse_field_traits<T>, detail::is_unspecialized> &&
 
-    requires(T& value) {
+    requires(T& value, const context& ctx) {
         // If you are seeing an error message pointing to this expression,
         // your is_compatible function in the parse_field_traits specialization
         // for your type is missing or has an incorrect shape.
-        {
-            parse_field_traits<T>::is_compatible(std::int32_t{}, std::declval<const context&>())
-        } -> std::convertible_to<std::error_code>;
+        { parse_field_traits<T>::is_compatible(std::int32_t{}, ctx) } -> std::convertible_to<std::error_code>;
 
         // If you are seeing an error message pointing to this expression,
         // your parse function in the parse_field_traits specialization
         // for your type is missing or has an incorrect shape.
         {
-            parse_field_traits<T>::parse(
-                field_view{},
-                std::int32_t{},
-                protocol::format_code{},
-                value,
-                std::declval<const context&>()
-            )
+            parse_field_traits<T>::parse(field_view{}, std::int32_t{}, protocol::format_code{}, value, ctx)
         } -> std::convertible_to<std::error_code>;
     };
 
@@ -121,7 +113,7 @@ concept serializable_field =
     // being serialized as a SQL parameter.
     !std::derived_from<serialize_field_traits<T>, detail::is_unspecialized> &&
 
-    requires(const T& value, std::vector<unsigned char>& to) {
+    requires(const T& value, std::vector<unsigned char>& to, const context& ctx) {
         // If you are seeing an error message pointing to this expression,
         // your serialize_field_traits specialization is missing an oid static member,
         // or it has the wrong type.
@@ -131,12 +123,7 @@ concept serializable_field =
         // your serialize function in the serialize_field_traits specialization
         // for your type is missing or has an incorrect shape.
         {
-            serialize_field_traits<T>::serialize(
-                value,
-                protocol::format_code{},
-                to,
-                std::declval<const context&>()
-            )
+            serialize_field_traits<T>::serialize(value, protocol::format_code{}, to, ctx)
         } -> std::convertible_to<std::error_code>;
     };
 

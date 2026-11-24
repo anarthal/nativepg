@@ -41,7 +41,7 @@ struct read_response_fsm_impl
 class read_response_fsm
 {
 public:
-    read_response_fsm(const request* req, response_handler_ref handler) noexcept : impl_{req, handler}
+    read_response_fsm(const request* req, response_handler_ref handler, const context& ) noexcept : impl_{req, handler}
     {
         BOOST_ASSERT(req != nullptr);
     }

@@ -49,7 +49,7 @@ struct co_connection_impl;
 class co_connection
 {
     std::unique_ptr<detail::co_connection_impl> impl_;
-    std::unique_ptr<context> ctx_;
+    context ctx_;
 
 public:
     explicit co_connection(boost::capy::execution_context& ctx);
@@ -430,9 +430,9 @@ public:
     //   Remove once we have accessors for backend PID
     protocol::connection_state& state();
 
-    context* ctx() noexcept { return ctx_.get(); }
+    const context& ctx() const noexcept { return ctx_; }
 
-    request make_request(bool autosync = true) { return request{*ctx_, autosync}; }
+    request make_request(bool autosync = true) { return request{ctx_, autosync}; }
 
 private:
     boost::capy::task<boost::capy::results<std::size_t>> write_some_copy_data_impl(

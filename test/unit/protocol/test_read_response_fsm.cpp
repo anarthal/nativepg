@@ -80,7 +80,7 @@ struct mock_handler
     // A missing entry means "no error"
     std::vector<extended_error> errors;
 
-    handler_setup_result setup(const request&, std::size_t offset) { return {offset}; }
+    handler_setup_result setup(const request&, std::size_t offset, const context& ) { return {offset}; }
     void on_message(const any_request_message& msg, std::size_t offset, extended_error& err)
     {
         // Regression check: the passed error is always clean
@@ -97,7 +97,8 @@ struct fixture
 {
     request req = make_request();
     mock_handler handler;
-    read_response_fsm fsm{&req, &handler};
+    const context ctx{};
+    read_response_fsm fsm{&req, &handler, ctx};
 
     void check(
         std::initializer_list<on_msg_args> expected,

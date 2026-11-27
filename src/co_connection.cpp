@@ -33,6 +33,7 @@
 #include "nativepg/client_errc.hpp"
 #include "nativepg/co_connection.hpp"
 #include "nativepg/connect_params.hpp"
+#include "nativepg/context.hpp"
 #include "nativepg/detail/exec_state_impl.hpp"
 #include "nativepg/encoding.hpp"
 #include "nativepg/exclusivity.hpp"
@@ -47,6 +48,8 @@
 #include "nativepg/protocol/sync.hpp"
 #include "nativepg/protocol/terminate.hpp"
 #include "nativepg/request.hpp"
+#include "nativepg/responses/into.hpp"
+#include "nativepg/responses/response.hpp"
 #include "nativepg/responses/response_handler.hpp"
 #include "nativepg/write_status.hpp"
 #include "nativepg_internal/check_request.hpp"
@@ -55,6 +58,7 @@
 #include "nativepg_internal/multiplexer.hpp"
 #include "nativepg_internal/op_counter.hpp"
 #include "nativepg_internal/pg_stream.hpp"
+#include "nativepg/registries/types_registry.hpp"
 
 namespace capy = boost::capy;
 namespace container = boost::container;
@@ -254,15 +258,16 @@ struct detail::co_connection_impl
         exec_state& exec_st,
         const request& req,
         response_handler_ref handler,
-        exclusivity excl
+        exclusivity excl,
+        context& ctx
     )
     {
         // Perform request setup
-        if (auto ec = protocol::detail::setup_request(req, handler))
+        if (auto ec = protocol::detail::setup_request(req, handler, ctx))
             return ec;
 
         // Set the state up. This cleans up any leftover from previous operations
-        detail::exec_state_access::get_impl(exec_st).setup(*this, req, handler, excl);
+        detail::exec_state_access::get_impl(exec_st).setup(*this, req, handler, excl, ctx);
         return std::error_code();
     }
 
@@ -896,7 +901,7 @@ std::error_code co_connection::prepare_request(
     exclusivity excl
 )
 {
-    return impl_->prepare_request(exec_st, req, handler, excl);
+    return impl_->prepare_request(exec_st, req, handler, excl, ctx_);
 }
 
 capy::task<capy::results<>> co_connection::write_request(exec_state& st)
@@ -947,6 +952,25 @@ capy::task<capy::results<>> co_connection::exec(
     );
 
     co_return {final_ec};
+}
+
+capy::task<capy::results<>> co_connection::load_dynamic_types(diagnostics* diag)
+{
+    std::vector<registries::type_info> vec;
+    request req = make_request();
+
+    req.add_query(registries::types_registry::get_sql());
+
+    auto [ec] = co_await exec(
+        req,
+        response{into(vec)},
+        diag
+    );
+
+    if (!ec)
+        ctx_.types_ = std::make_unique<registries::types_registry>(vec);
+
+    co_return {ec};
 }
 
 capy::task<capy::results<std::uint64_t>> co_connection::copy_in(
@@ -1057,7 +1081,8 @@ void detail::exec_state_impl::setup(
     co_connection_impl& conn_ref,
     const request& req,
     response_handler_ref handler,
-    exclusivity new_excl
+    exclusivity new_excl,
+    const context& ctx
 )
 {
     // Clean up any leftover from previous operations
@@ -1065,7 +1090,7 @@ void detail::exec_state_impl::setup(
 
     conn = &conn_ref;
     excl = new_excl;
-    fsm.emplace(&req, handler);
+    fsm.emplace(&req, handler, ctx);
 }
 
 }  // namespace nativepg

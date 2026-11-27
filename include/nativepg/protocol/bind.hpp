@@ -19,6 +19,7 @@
 #include "nativepg/protocol/format_codes.hpp"
 
 namespace nativepg {
+
 namespace protocol {
 
 // A type-erased reference to a bind parameter value.

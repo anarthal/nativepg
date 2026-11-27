@@ -142,7 +142,7 @@ capy::task<> test_all_status()
     BOOST_TEST_EQ(conn.txn_status(), transaction_status::in_transaction);
 
     // A statement that the server rejects poisons the block
-    request req_bad;
+    request req_bad = conn.make_request();
     req_bad.add_query("SELECT * FROM nativepg_nonexistent_table");
     auto [ec] = co_await conn.exec(req_bad, check());
     test_cond_eq(ec, sqlstate_cond::undefined_table);
@@ -150,7 +150,7 @@ capy::task<> test_all_status()
 
     // Statements are rejected until the block is closed, and the status
     // stays as it was
-    request req_select;
+    request req_select = conn.make_request();
     req_select.add_query("SELECT 42");
     auto [ec2] = co_await conn.exec(req_select, check());
     test_cond_eq(ec2, sqlstate_cond::in_failed_sql_transaction);
@@ -172,7 +172,7 @@ capy::task<> test_exec_reads_leftovers()
 
     // Write a request that opens a transaction block, and abandon it
     // without reading any of its response
-    request req_begin;
+    request req_begin = conn.make_request();
     req_begin.add_query("BEGIN");
     check begin_handler;
     exec_state st;
@@ -191,7 +191,7 @@ capy::task<> test_exec_reads_leftovers()
     auto observed = transaction_status::idle;
     auto cb = [&](row_int) { observed = conn.txn_status(); };
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     if (!co_await checked_exec(conn, req, resultset_callback<row_int>(cb)))
         co_return;
@@ -210,7 +210,7 @@ capy::task<> test_receive_reads_leftovers()
     auto conn = co_await establish_connection();
 
     // Listen and open a txn block. Needs to be outside any transaction block
-    request req1;
+    request req1 = conn.make_request();
     req1.add_query("LISTEN test_txn_status_leftovers");
     req1.add_query("BEGIN");
     if (!co_await checked_exec(conn, req1))
@@ -219,7 +219,7 @@ capy::task<> test_receive_reads_leftovers()
 
     // Write a request that closes the block and raises a notification,
     // and abandon it without reading any of its response
-    request req2;
+    request req2 = conn.make_request();
     req2.add_query("ROLLBACK");
     req2.add_query("NOTIFY test_txn_status_leftovers, 'after rollback'");
     check handler;

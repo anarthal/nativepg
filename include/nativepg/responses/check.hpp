@@ -19,7 +19,7 @@ class check
 {
 public:
     check() = default;
-    handler_setup_result setup(const request& req, std::size_t) { return req.messages().size(); }
+    handler_setup_result setup(const request& req, std::size_t,  const context&) { return req.messages().size(); }
     void on_message(const any_request_message& msg, std::size_t, extended_error& err)
     {
         detail::maybe_store_error(msg, err);
@@ -37,11 +37,11 @@ public:
     check_execute() = default;
     check_execute(command_info& info) noexcept : info_(&info) {}
 
-    handler_setup_result setup(const request& req, std::size_t offset)
+    handler_setup_result setup(const request& req, std::size_t offset, const context& ctx)
     {
         if (info_)
             detail::reset_info(*info_);
-        return detail::resultset_setup(req, offset);
+        return detail::resultset_setup(req, offset, ctx);
     }
     void on_message(const any_request_message& msg, std::size_t, extended_error& err);
 };
@@ -53,7 +53,7 @@ class check_parse
 public:
     check_parse() = default;
 
-    handler_setup_result setup(const request& req, std::size_t offset);
+    handler_setup_result setup(const request& req, std::size_t , const context& ) { return req.messages().size(); }
     void on_message(const any_request_message& msg, std::size_t, extended_error& err)
     {
         detail::maybe_store_error(msg, err);
@@ -66,7 +66,7 @@ class check_close
 public:
     check_close() = default;
 
-    handler_setup_result setup(const request& req, std::size_t offset);
+    handler_setup_result setup(const request& req, std::size_t , const context& ) { return req.messages().size(); }
     void on_message(const any_request_message& msg, std::size_t, extended_error& err)
     {
         detail::maybe_store_error(msg, err);

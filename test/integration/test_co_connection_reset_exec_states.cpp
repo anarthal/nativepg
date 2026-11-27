@@ -54,7 +54,7 @@ capy::task<> test_state_not_written()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
 
@@ -86,7 +86,7 @@ capy::task<> test_state_finished()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
 
@@ -115,7 +115,7 @@ capy::task<> test_one_state()
 {
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
 
@@ -141,7 +141,7 @@ capy::task<> test_several_states()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler1, handler2;
 
@@ -173,7 +173,7 @@ capy::task<> test_idempotent()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
 

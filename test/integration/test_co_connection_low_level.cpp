@@ -80,7 +80,7 @@ capy::task<> test_success()
 {
     // Setup
     auto conn = co_await establish_connection();
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 + $2 AS value", 42, 10);
     req.add_query("SELECT 90 AS value");
     std::vector<row_int> rows1, rows2;
@@ -123,7 +123,7 @@ capy::task<> test_success_exclusive()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     std::vector<row_int> rows;
     auto handler = into(rows);
@@ -142,7 +142,7 @@ capy::task<> test_success_exclusive()
     );
 
     // A second request has to queue behind us
-    request req2;
+    request req2 = conn.make_request();
     req2.add_query("SELECT $1 AS value", "abcd");
     std::vector<row_string> rows2;
     auto handler2 = into(rows2);
@@ -194,7 +194,7 @@ capy::task<> test_handler_error()
     // A response handler that reports a well-known error
     struct failing_handler
     {
-        handler_setup_result setup(const request& req, std::size_t) { return req.messages().size(); }
+        handler_setup_result setup(const request& req, std::size_t, const context& ) { return req.messages().size(); }
 
         void on_message(const any_request_message&, std::size_t, extended_error& err)
         {
@@ -207,7 +207,7 @@ capy::task<> test_handler_error()
     auto conn = co_await establish_connection();
 
     // The query itself is valid: the error comes from the handler
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     failing_handler handler;
 
@@ -242,7 +242,7 @@ capy::task<> test_prepare_request_error()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     req.add_query("SELECT $1 AS value", 50);
     check_execute handler;  // incompatible
@@ -268,7 +268,7 @@ capy::task<> test_gucs()
     BOOST_TEST(conn.client_encoding() != encoding::latin1);
 
     // Changing the parameter makes the server report it back as part of the response
-    request req;
+    request req = conn.make_request();
     req.add_query("SET SESSION client_encoding TO 'LATIN1'");
     check handler;
 
@@ -299,7 +299,7 @@ capy::task<> test_gucs_leftovers()
     // Write a request that changes the parameter, and abandon it without reading.
     // The ParameterStatus it produces is now owed to whoever reads next
     {
-        request req;
+        request req = conn.make_request();
         req.add_query("SET SESSION client_encoding TO 'LATIN1'");
         check handler;
 
@@ -312,7 +312,7 @@ capy::task<> test_gucs_leftovers()
 
     // This one has to skip the abandoned response before reading its own,
     // and applies the parameter it finds on the way
-    request req2;
+    request req2 = conn.make_request();
     req2.add_query("SELECT $1 AS value", "abcd");
     std::vector<row_string> rows;
     auto handler2 = into(rows);
@@ -350,11 +350,11 @@ capy::task<> test_partial_read()
     // Take the lock, so the second query in our request can't complete.
     // Note: different tests should use different IDs
     constexpr std::int64_t lock_id = 21;
-    if (!co_await checked_exec(locker, request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
+    if (!co_await checked_exec(locker, locker.make_request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
         co_return;
 
     // The first query answers right away, the second one blocks on the lock
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     req.add_query("SELECT pg_advisory_lock($1)", lock_id);
     std::vector<row_int> rows;
@@ -400,7 +400,7 @@ capy::task<> test_read_before_write()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     std::vector<row_int> rows;
     auto handler = into(rows);
@@ -452,7 +452,7 @@ capy::task<> test_retry_write()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     std::vector<row_int> rows;
     auto handler = into(rows);
@@ -498,10 +498,10 @@ capy::task<> test_retry_read_after_cancel()
     // Take the lock, so the second query can't answer until we say so.
     // Note: different tests should use different IDs
     constexpr std::int64_t lock_id = 25;
-    if (!co_await checked_exec(locker, request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
+    if (!co_await checked_exec(locker, locker.make_request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     req.add_query("SELECT pg_advisory_lock($1)", lock_id);
     std::vector<row_int> rows;
@@ -565,17 +565,17 @@ capy::task<> test_exec_before()
     // Take the lock, so the exec() below can't finish.
     // Note: different tests should use different IDs
     constexpr std::int64_t lock_id = 22;
-    if (!co_await checked_exec(locker, request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
+    if (!co_await checked_exec(locker, locker.make_request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
         co_return;
 
     // Runs through exec(), and blocks on the lock after its first resultset
-    request req_exec;
+    request req_exec = conn.make_request();
     req_exec.add_query("SELECT $1 AS value", 42);
     req_exec.add_query("SELECT pg_advisory_lock($1)", lock_id);
     std::vector<row_int> exec_rows;
 
     // Runs through the low-level API, and has to queue behind the exec().
-    request req_ll;
+    request req_ll = conn.make_request();
     req_ll.add_query("SELECT $1 AS value", "abcd");
     std::vector<row_string> ll_rows;  // detect mis-routed responses (!= type)
     auto ll_handler = into(ll_rows);
@@ -631,11 +631,11 @@ capy::task<> test_exec_after()
 
     // Note: different tests should use different IDs
     constexpr std::int64_t lock_id = 23;
-    if (!co_await checked_exec(locker, request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
+    if (!co_await checked_exec(locker, locker.make_request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
         co_return;
 
     // Runs through the low-level API, and blocks on the lock after its first resultset
-    request req_ll;
+    request req_ll = conn.make_request();
     req_ll.add_query("SELECT $1 AS value", 42);
     req_ll.add_query("SELECT pg_advisory_lock($1)", lock_id);
     std::vector<row_int> ll_rows;
@@ -643,7 +643,7 @@ capy::task<> test_exec_after()
     exec_state st;
 
     // Queues behind it
-    request req_exec;
+    request req_exec = conn.make_request();
     req_exec.add_query("SELECT $1 AS value", "abcd");
     std::vector<row_string> exec_rows;
 
@@ -703,7 +703,7 @@ capy::task<> test_receive_before()
         co_return;
 
     // Runs through the low-level API, once the receive() is the current reader
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", "abcd");
     std::vector<row_string> rows;
     auto ll_handler = into(rows);
@@ -767,11 +767,11 @@ capy::task<> test_receive_after()
 
     // Note: different tests should use different IDs
     constexpr std::int64_t lock_id = 24;
-    if (!co_await checked_exec(locker, request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
+    if (!co_await checked_exec(locker, locker.make_request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
         co_return;
 
     // Blocks on the lock after its first resultset, so it keeps the read side
-    request req_ll;
+    request req_ll = conn.make_request();
     req_ll.add_query("SELECT $1 AS value", 42);
     req_ll.add_query("SELECT pg_advisory_lock($1)", lock_id);
     std::vector<row_int> ll_rows;
@@ -862,7 +862,7 @@ capy::task<> test_reset_prepared()
     auto conn = co_await establish_connection();
 
     // Setting a session-scoped variable leaves a trace we can look for
-    request req;
+    request req = conn.make_request();
     req.add_query(set_session_var_query("yes"));
     check handler;
 
@@ -885,7 +885,7 @@ capy::task<> test_reset_after_write()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", "abcd");
     std::vector<row_int> rows;
     auto handler = into(rows);
@@ -914,10 +914,10 @@ capy::task<> test_reset_after_partial_read()
     // Take the lock, so the second query can't answer while we hold it.
     // Note: different tests should use different IDs
     constexpr std::int64_t lock_id = 26;
-    if (!co_await checked_exec(locker, request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
+    if (!co_await checked_exec(locker, locker.make_request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", "abcd");
     req.add_query("SELECT pg_advisory_lock($1)", lock_id);
     std::vector<row_string> rows;
@@ -955,7 +955,7 @@ capy::task<> test_reset_waiting_for_reader()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
 
@@ -984,7 +984,7 @@ capy::task<> test_destructor_abandons()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", "abcd");
     std::vector<row_string> rows;
     auto handler = into(rows);
@@ -1013,7 +1013,7 @@ capy::task<> test_reuse_state()
     exec_state st;
 
     // First round: write a request and abandon it without reading
-    request req1;
+    request req1 = conn.make_request();
     req1.add_query("SELECT $1 AS value", 42);
     check handler1;
     if (!BOOST_TEST_EQ(conn.prepare_request(st, req1, &handler1), std::error_code()))
@@ -1024,7 +1024,7 @@ capy::task<> test_reuse_state()
 
     // Second round on the same state. A distinct row type makes it obvious
     // if we end up reading the response the first round left behind
-    request req2;
+    request req2 = conn.make_request();
     req2.add_query("SELECT $1 AS value", "abcd");
     std::vector<row_string> rows;
     auto handler2 = into(rows);
@@ -1070,7 +1070,7 @@ capy::task<> test_write_already_running()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
     exec_state st;
@@ -1105,7 +1105,7 @@ capy::task<> test_write_already_done()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
 
@@ -1133,7 +1133,7 @@ capy::task<> test_write_copy_data()
         co_return;
 
     // A COPY ... FROM STDIN leaves the writer waiting for the server to ask for data
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY test_write_copy_data FROM STDIN");
     check handler;
 
@@ -1191,10 +1191,10 @@ capy::task<> test_read_already_running()
     // Take the lock, so our reader parks after the first resultset.
     // Note: different tests should use different IDs
     constexpr std::int64_t lock_id = 27;
-    if (!co_await checked_exec(locker, request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
+    if (!co_await checked_exec(locker, locker.make_request().add_query("SELECT pg_advisory_lock($1)", lock_id)))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     req.add_query("SELECT pg_advisory_lock($1)", lock_id);
 
@@ -1254,7 +1254,7 @@ capy::task<> test_read_already_done()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     std::vector<row_int> rows;
     auto handler = into(rows);
@@ -1284,7 +1284,7 @@ capy::task<> test_write_not_connected()
     co_connection conn{co_await capy::this_coro::executor};
 
     // Prepare
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
 
@@ -1305,7 +1305,7 @@ capy::task<> test_read_not_connected()
     co_connection conn{co_await capy::this_coro::executor};
 
     // Prepare
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
 
@@ -1325,7 +1325,7 @@ capy::task<> test_read_abandoned()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
 

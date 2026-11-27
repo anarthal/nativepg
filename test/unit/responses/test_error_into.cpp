@@ -14,12 +14,14 @@
 #include <vector>
 
 #include "nativepg/client_errc.hpp"
+#include "nativepg/context.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/protocol/command_complete.hpp"
 #include "nativepg/protocol/data_row.hpp"
 #include "nativepg/protocol/notice_error.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/any_request_message.hpp"
+#include "nativepg/responses/check.hpp"
 #include "nativepg/responses/error_into.hpp"
 #include "nativepg/responses/response_handler.hpp"
 #include "test_utils/printing.hpp"
@@ -27,10 +29,20 @@
 #include "test_utils/test_range_eq.hpp"
 
 using namespace nativepg;
+
+namespace {
+const context test_ctx;
+}
 using namespace nativepg::test;
 using kind = any_request_message::kind;
 
 namespace {
+
+request make_request(bool autosync = true)
+{
+    return request(context{}, autosync);
+}
+
 
 // State referenced by the mock handler in these tests.
 // Keeps track of what the mocks do.
@@ -59,7 +71,7 @@ struct mock_handler
     mock_handler& operator=(mock_handler&&) = delete;
     ~mock_handler() = default;
 
-    handler_setup_result setup(const request&, std::size_t offset) { return {offset + 1u}; }
+    handler_setup_result setup(const request&, std::size_t offset, const context&) { return {offset + 1u}; }
 
     void on_message(const any_request_message& msg, std::size_t offset, extended_error& err)
     {
@@ -73,6 +85,8 @@ struct mock_handler
 // error_into is a valid handler
 static_assert(response_handler<mock_handler>);
 static_assert(response_handler<error_into<mock_handler>>);
+static_assert(response_handler<check_execute>);
+static_assert(response_handler<error_into<check_execute>>);
 
 // Some distinct errors to hand out
 extended_error first_error() { return {client_errc::field_not_found, diagnostics(std::string("first"))}; }
@@ -145,8 +159,8 @@ void test_copy_ctor()
     BOOST_TEST_EQ(st.moves, 1);
 
     // The copy drives the inner handler and still reports to the same output error
-    request req;
-    BOOST_TEST_EQ(copy.setup(req, 0u), handler_setup_result(1u));
+    request req = make_request();
+    BOOST_TEST_EQ(copy.setup(req, 0u, test_ctx), handler_setup_result(1u));
     st.errors = {first_error()};
     BOOST_TEST_EQ(feed(copy, protocol::data_row{}, 42u), first_error());
     BOOST_TEST_EQ(err, first_error());
@@ -172,8 +186,8 @@ void test_move_ctor()
     BOOST_TEST_EQ(st.copies, 0);
     BOOST_TEST_EQ(st.moves, 2);
 
-    request req;
-    BOOST_TEST_EQ(moved.setup(req, 0u), handler_setup_result(1u));
+    request req = make_request();
+    BOOST_TEST_EQ(moved.setup(req, 0u, test_ctx), handler_setup_result(1u));
     st.errors = {first_error()};
     BOOST_TEST_EQ(feed(moved, protocol::data_row{}, 42u), first_error());
     BOOST_TEST_EQ(out, first_error());
@@ -278,10 +292,10 @@ void test_output_error_cleared_on_setup()
     extended_error err = first_error();  // left over from a previous run
     error_into wrapper{mock_handler{st}, err};
 
-    request req;
+    request req = make_request();
 
     // setup() clears the output error and delegates to the inner handler
-    BOOST_TEST_EQ(wrapper.setup(req, 2u), handler_setup_result(3u));
+    BOOST_TEST_EQ(wrapper.setup(req, 2u, test_ctx), handler_setup_result(3u));
     BOOST_TEST_EQ(err, extended_error{});
 }
 

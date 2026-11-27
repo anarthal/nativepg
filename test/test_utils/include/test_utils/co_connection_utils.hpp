@@ -64,7 +64,7 @@ inline boost::capy::task<bool> checked_exec(
     boost::source_location loc = BOOST_CURRENT_LOCATION
 )
 {
-    request req;
+    request req = conn.make_request();
     req.add_query(sql);
     co_return co_await checked_exec(conn, req, check(), loc);
 }

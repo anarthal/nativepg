@@ -37,6 +37,7 @@ add_library(nativepg
     src/responses.cpp
     src/sqlstate.cpp
     src/escape.cpp
+    src/registries/types_registry.cpp
 )
 target_link_libraries(nativepg PUBLIC Boost::headers OpenSSL::SSL OpenSSL::Crypto)
 target_include_directories(nativepg PUBLIC include)
@@ -46,7 +47,7 @@ target_include_directories(nativepg PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 if (NATIVEPG_COROSIO_API)
     add_library(nativepg_corosio
         src/co_connection.cpp
-        src/co_connection_pool.cpp 
+        src/co_connection_pool.cpp
     )
     target_link_libraries(nativepg_corosio PUBLIC
         nativepg

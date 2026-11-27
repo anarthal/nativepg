@@ -20,6 +20,10 @@
 #include "nativepg/types/decimal.hpp"
 
 using namespace nativepg;
+
+namespace {
+const context test_ctx;
+}
 namespace bd = boost::decimal;
 
 namespace {
@@ -132,13 +136,13 @@ void test_parse_binary_decimal_error(std::span<const unsigned char> wire, std::e
 //
 void test_field_is_compatible_decimal_success()
 {
-    BOOST_TEST_EQ(field_is_compatible<bd::decimal64_t>(detail::decimal_oid), std::error_code{});
+    BOOST_TEST_EQ(field_is_compatible<bd::decimal64_t>(detail::decimal_oid, test_ctx), std::error_code{});
 }
 
 void test_field_is_compatible_decimal_incompatible_error()
 {
     BOOST_TEST_EQ(
-        field_is_compatible<bd::decimal64_t>(23 /* int4 oid */),
+        field_is_compatible<bd::decimal64_t>(23 /* int4 oid */, test_ctx),
         std::error_code(client_errc::incompatible_field_type)
     );
 }
@@ -150,7 +154,7 @@ void test_field_parse_text_decimal_unexpected_null_error()
     field_view fv;  // NULL
 
     // Act
-    auto err = field_parse(fv, detail::decimal_oid, protocol::format_code::text, out_val);
+    auto err = field_parse(fv, detail::decimal_oid, protocol::format_code::text, out_val, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code(client_errc::unexpected_null));
@@ -163,7 +167,7 @@ void test_field_parse_binary_decimal_unexpected_null_error()
     field_view fv;  // NULL
 
     // Act
-    auto err = field_parse(fv, detail::decimal_oid, protocol::format_code::binary, out_val);
+    auto err = field_parse(fv, detail::decimal_oid, protocol::format_code::binary, out_val, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code(client_errc::unexpected_null));
@@ -178,7 +182,7 @@ void test_field_parse_text_decimal_success()
     field_view fv{data};
 
     // Act
-    auto err = field_parse(fv, detail::decimal_oid, protocol::format_code::text, out_val);
+    auto err = field_parse(fv, detail::decimal_oid, protocol::format_code::text, out_val, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code{});
@@ -195,7 +199,7 @@ void test_field_parse_binary_decimal_success()
     field_view fv{pg_num_1234_5678};
 
     // Act
-    auto err = field_parse(fv, detail::decimal_oid, protocol::format_code::binary, out_val);
+    auto err = field_parse(fv, detail::decimal_oid, protocol::format_code::binary, out_val, test_ctx);
 
     // Assert
     BOOST_TEST_EQ(err, std::error_code{});

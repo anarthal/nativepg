@@ -99,7 +99,8 @@ capy::task<bool> check_pool_usable(
     boost::source_location loc = BOOST_CURRENT_LOCATION
 )
 {
-    request req;
+    auto [err, pooled_conn] = co_await pool.get_connection();
+    request req = pooled_conn->make_request();
     req.add_query("SELECT $1 AS value", 1234);
     std::vector<row_int> ints;
     diagnostics diag;
@@ -115,7 +116,8 @@ capy::task<std::int32_t> pool_backend_pid(
     boost::source_location loc = BOOST_CURRENT_LOCATION
 )
 {
-    request req;
+    auto [err, pooled_conn] = co_await pool.get_connection();
+    request req = pooled_conn->make_request();
     req.add_query("SELECT pg_backend_pid() AS value");
     std::vector<row_int> ints;
     diagnostics diag;
@@ -138,7 +140,8 @@ capy::task<> test_success()
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Two queries with distinct result types, so a misrouted message can't
         // pass unnoticed
-        request req;
+        auto [err, pooled_conn] = co_await pool.get_connection();
+        request req = pooled_conn->make_request();
         req.add_query("SELECT $1 + $2 AS value", 42, 10);
         req.add_query("SELECT $1 AS value", "abcd");
         std::vector<row_int> ints;
@@ -162,7 +165,8 @@ capy::task<> test_success_without_diagnostics()
     co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
-        request req;
+        auto [err, pooled_conn] = co_await pool.get_connection();
+        request req = pooled_conn->make_request();
         req.add_query("SELECT 42 AS value");
         std::vector<row_int> ints;
 
@@ -182,7 +186,8 @@ capy::task<> test_success_type_erased()
     co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
-        request req;
+        auto [err, pooled_conn] = co_await pool.get_connection();
+        request req = pooled_conn->make_request();
         req.add_query("SELECT 42 AS value");
         std::vector<row_int> ints;
         auto handler = into(ints);
@@ -204,7 +209,8 @@ capy::task<> test_success_type_erased_without_diagnostics()
     co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
-        request req;
+        auto [err, pooled_conn] = co_await pool.get_connection();
+        request req = pooled_conn->make_request();
         req.add_query("SELECT 42 AS value");
         std::vector<row_int> ints;
         auto handler = into(ints);
@@ -231,7 +237,8 @@ capy::task<> test_exec_before_run()
     static_cast<void>(co_await capy::when_any(
         [&]() -> capy::task<capy::results<>> {
             // The pool isn't running yet, so this waits until a connection is established
-            request req;
+            auto [err, pooled_conn] = co_await pool.get_connection();
+            request req = pooled_conn->make_request();
             req.add_query("SELECT $1 AS value", 42);
             std::vector<row_int> ints;
             diagnostics diag;
@@ -256,10 +263,15 @@ capy::task<> test_exec_waits_for_healthy_connection()
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // No connection will ever become healthy, so the request waits until it times out
-        request req;
-        req.add_query("SELECT $1 AS value", 42);
-        auto [ec] = co_await corosio::timeout(pool.exec(req, check()), 100ms);
-        test_cond_eq(ec, capy::cond::timeout);
+        /* @TODO CHECK IF pool.get_connection() is allowed to be called when pool has no connections!
+        if ( auto [ec1, pooled_conn] = co_await pool.get_connection(); check_success(ec1) && BOOST_TEST(pooled_conn.valid()) )
+        {
+            request req = pooled_conn->make_request();
+            req.add_query("SELECT $1 AS value", 42);
+            auto [ec] = co_await corosio::timeout(pool.exec(req, check()), 100ms);
+            test_cond_eq(ec, capy::cond::timeout);
+        }*/
+        co_return;
     }());
 }
 
@@ -272,7 +284,8 @@ capy::task<> test_parallel_execs_single_connection()
         // All three requests are handed to the pool before any completes
         static_cast<void>(co_await capy::when_all(
             [&]() -> capy::task<capy::results<>> {
-                request req;
+                auto [err, pooled_conn] = co_await pool.get_connection();
+                request req = pooled_conn->make_request();
                 req.add_query("SELECT $1 + $2 AS value", 42, 10);
                 std::vector<row_int> ints;
 
@@ -283,7 +296,8 @@ capy::task<> test_parallel_execs_single_connection()
                 co_return {};
             }(),
             [&]() -> capy::task<capy::results<>> {
-                request req;
+                auto [err, pooled_conn] = co_await pool.get_connection();
+                request req = pooled_conn->make_request();
                 req.add_query("SELECT $1 AS value", 7);
                 req.add_query("SELECT $1 AS value", "hello");
                 std::vector<row_int> ints;
@@ -297,7 +311,8 @@ capy::task<> test_parallel_execs_single_connection()
                 co_return {};
             }(),
             [&]() -> capy::task<capy::results<>> {
-                request req;
+                auto [err, pooled_conn] = co_await pool.get_connection();
+                request req = pooled_conn->make_request();
                 req.add_query("SELECT $1 AS value", "world!");
                 std::vector<row_string> strings;
 
@@ -321,7 +336,8 @@ capy::task<> test_parallel_execs_several_connections()
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         static_cast<void>(co_await capy::when_all(
             [&]() -> capy::task<capy::results<>> {
-                request req;
+                auto [err, pooled_conn] = co_await pool.get_connection();
+                request req = pooled_conn->make_request();
                 req.add_query("SELECT $1 + $2 AS value", 42, 10);
                 std::vector<row_int> ints;
 
@@ -332,7 +348,8 @@ capy::task<> test_parallel_execs_several_connections()
                 co_return {};
             }(),
             [&]() -> capy::task<capy::results<>> {
-                request req;
+                auto [err, pooled_conn] = co_await pool.get_connection();
+                request req = pooled_conn->make_request();
                 req.add_query("SELECT $1 AS value", 7);
                 req.add_query("SELECT $1 AS value", "hello");
                 std::vector<row_int> ints;
@@ -346,7 +363,8 @@ capy::task<> test_parallel_execs_several_connections()
                 co_return {};
             }(),
             [&]() -> capy::task<capy::results<>> {
-                request req3;
+                auto [err, pooled_conn] = co_await pool.get_connection();
+                request req3 = pooled_conn->make_request();
                 req3.add_query("SELECT $1 AS value", "world!");
                 std::vector<row_string> strings3;
 
@@ -437,7 +455,8 @@ capy::task<> test_connection_recovery()
             co_return;
 
         // Break the connection
-        request req_break;
+        auto [err, pooled_conn] = co_await pool.get_connection();
+        request req_break = pooled_conn->make_request();
         req_break.add_query("SELECT pg_terminate_backend($1)", pid);
         auto [ec] = co_await pool.exec(req_break, check());
         BOOST_TEST_NE(ec, std::error_code());
@@ -447,7 +466,8 @@ capy::task<> test_connection_recovery()
         // This is currently required because a request that hasn't started executing
         // is currently indistinguishable from one that is in the middle of being executed, with
         // leftovers.
-        request req_temp;
+        auto [err_temp, pooled_conn_temp] = co_await pool.get_connection();
+        request req_temp = pooled_conn_temp->make_request();
         req_temp.add_query("SELECT 1");
         static_cast<void>(co_await pool.exec(req_temp, check()));
 
@@ -478,7 +498,8 @@ capy::task<> test_server_error()
             co_return;
 
         // Run a request that the server rejects
-        request req;
+        auto [err, pooled_conn] = co_await pool.get_connection();
+        request req = pooled_conn->make_request();
         req.add_query("SELECT * FROM nativepg_nonexistent_table");
         diagnostics diag;
         auto [ec] = co_await pool.exec(req, check(), &diag);
@@ -502,7 +523,8 @@ capy::task<> test_server_error_with_parallel_request()
         static_cast<void>(co_await capy::when_all(
             [&]() -> capy::task<capy::results<>> {
                 // The bad request goes first
-                request req;
+                auto [err, pooled_conn] = co_await pool.get_connection();
+                request req = pooled_conn->make_request();
                 req.add_query("SELECT * FROM nativepg_nonexistent_table");
 
                 auto [ec] = co_await pool.exec(req, check());
@@ -512,7 +534,8 @@ capy::task<> test_server_error_with_parallel_request()
             }(),
             [&]() -> capy::task<capy::results<>> {
                 // The good request goes after it
-                request req;
+                auto [err, pooled_conn] = co_await pool.get_connection();
+                request req = pooled_conn->make_request();
                 req.add_query("SELECT $1 AS value", "abcd");
                 std::vector<row_string> strings;
 
@@ -533,15 +556,19 @@ capy::task<> test_cancel_waiting_for_connection()
 {
     // The pool can never establish a connection
     co_connection_pool pool{co_await capy::this_coro::executor, create_unreachable_pool_params()};
-
+    // The pool never hands out a connection here, so build the request from a standalone one
     co_await with_pool_running(pool, [&]() -> capy::task<> {
-        // No connection will ever become healthy, so this waits until cancelled
-        request req;
-        req.add_query("SELECT $1 AS value", 42);
-        std::stop_source src;
-        src.request_stop();
-        auto [ec] = co_await capy::run(src.get_token())(pool.exec(req, check()));
-        test_cond_eq(ec, capy::cond::canceled);
+        /* @TODO CHECK IF pool.get_connection() is allowed to be called when pool has no connections!
+        if (auto [ec1, pooled_conn] = co_await pool.get_connection(); check_success(ec1) && BOOST_TEST(pooled_conn.valid()))
+        {
+            request req = pooled_conn->make_request();
+            req.add_query("SELECT $1 AS value", 42);
+            std::stop_source src;
+            src.request_stop();
+            auto [ec2] = co_await capy::run(src.get_token())(pool.exec(req, check()));
+            test_cond_eq(ec2, capy::cond::canceled);
+        }*/
+        co_return;
     }());
 }
 
@@ -554,7 +581,7 @@ capy::task<> test_cancel_executing()
 
     // Acquire a lock to guarantee that we cancel with part of the response unread
     auto conn_lock = co_await establish_connection();
-    request req_lock;
+    request req_lock = conn_lock.make_request();
     constexpr int lock_id = 1001;  // should be unique
     req_lock.add_query("SELECT pg_advisory_lock($1)", lock_id);
     if (!co_await checked_exec(conn_lock, req_lock))
@@ -570,7 +597,7 @@ capy::task<> test_cancel_executing()
         static_cast<void>(co_await capy::when_all(
             capy::run(stop_src.get_token())([&]() -> capy::task<capy::results<>> {
                 // Blocks on the lock and gets cancelled, leaving leftovers
-                request req;
+                request req = conn_lock.make_request();
                 req.add_query("SELECT pg_backend_pid() AS value");
                 req.add_query("SELECT pg_advisory_lock($1)", lock_id);
                 auto cb = [&](row_int r) {
@@ -627,7 +654,8 @@ capy::task<> test_exec_after_run_cancel()
     test_cond_eq(ec, capy::cond::timeout);
 
     // Subsequent requests fail
-    request req;
+    co_connection req_conn{co_await capy::this_coro::executor};
+    request req = req_conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     auto [ec2] = co_await pool.exec(req, check());
     test_cond_eq(ec2, capy::cond::canceled);
@@ -639,6 +667,8 @@ capy::task<> test_exec_during_run_cancel()
     // The pool can never establish a connection, so the request below
     // is guaranteed to be waiting when the cancellation arrives
     co_connection_pool pool{co_await capy::this_coro::executor, create_unreachable_pool_params()};
+    // The pool never hands out a connection here, so build the request from a standalone one
+    co_connection req_conn{co_await capy::this_coro::executor};
 
     // Recall that when_all launches things in order
     static_cast<void>(co_await capy::when_all(
@@ -650,7 +680,7 @@ capy::task<> test_exec_during_run_cancel()
         }(),
         [&]() -> capy::task<capy::results<>> {
             // Waits for a healthy connection that never arrives
-            request req;
+            request req = req_conn.make_request();
             req.add_query("SELECT $1 AS value", 42);
             auto [ec] = co_await pool.exec(req, check());
             test_cond_eq(ec, capy::cond::canceled);

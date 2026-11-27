@@ -22,6 +22,7 @@
 #include <memory>
 #include <string>
 #include <type_traits>
+#include <vector>
 #include <utility>
 
 #include "nativepg/connect_params.hpp"
@@ -32,6 +33,10 @@
 #include "nativepg/protocol/startup_fsm.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/response_handler.hpp"
+#include "nativepg/responses/into.hpp"
+#include "nativepg/responses/response.hpp"
+#include "nativepg/context.hpp"
+#include "nativepg/registries/types_registry.hpp"
 
 namespace nativepg {
 
@@ -157,14 +162,19 @@ struct exec_op
 class connection
 {
     std::unique_ptr<detail::connection_impl> impl_;
+    context ctx_;
 
 public:
-    explicit connection(boost::asio::any_io_executor ex) : impl_(new detail::connection_impl{std::move(ex)})
+    explicit connection(boost::asio::any_io_executor ex) :
+        impl_(new detail::connection_impl{std::move(ex)})
     {
     }
     // TODO: ctor from execution context
 
     boost::asio::any_io_executor get_executor() { return impl_->sock.get_executor(); }
+
+
+    request make_request(bool autosync = true) { return request{ctx_, autosync}; }
 
     template <
         boost::asio::completion_token_for<void(extended_error)> CompletionToken = boost::asio::deferred_t>
@@ -184,8 +194,10 @@ public:
         return boost::asio::async_compose<CompletionToken, void(extended_error)>(
             detail::exec_op{
                 *impl_,
-                protocol::detail::exec_fsm{&req, handler}
-        },
+                protocol::detail::exec_fsm{
+                    &req, handler, ctx_
+                }
+            },
             token,
             impl_->sock
         );
@@ -205,6 +217,51 @@ public:
             boost::asio::consign(std::forward<CompletionToken>(token), std::move(ptr))
         );
     }
+
+    template <
+        boost::asio::completion_token_for<void(extended_error)> CompletionToken = boost::asio::deferred_t>
+    auto async_load_dynamic_types(CompletionToken&& token = {})
+    {
+        return boost::asio::async_compose<CompletionToken, void(extended_error)>(
+            load_types_op{this, std::make_unique<load_types_state>(ctx_)},
+            token,
+            impl_->sock
+        );
+    }
+
+    const context& ctx() const noexcept { return ctx_; }
+
+private:
+    struct load_types_state
+    {
+        request req;
+        std::vector<registries::type_info> vec;
+        response<decltype(into(std::declval<std::vector<registries::type_info>&>()))> handler;
+
+        load_types_state(const context& ctx) : handler(into(vec)), req(ctx) { req.add_query(registries::types_registry::get_sql(), {}); }
+    };
+
+    struct load_types_op
+    {
+        connection* conn;
+        std::unique_ptr<load_types_state> st;
+
+        bool started{false};
+
+        template <class Self>
+        void operator()(Self& self, extended_error result = {})
+        {
+            if (!started)
+            {
+                started = true;
+                conn->async_exec(st->req, response_handler_ref{&st->handler}, std::move(self));
+                return;
+            }
+            if (!result.code)
+                conn->ctx_.types_ = std::make_unique<registries::types_registry>(st->vec);
+            self.complete(std::move(result));
+        }
+    };
 };
 
 }  // namespace nativepg

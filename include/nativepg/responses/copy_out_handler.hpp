@@ -78,12 +78,12 @@ public:
     {
     }
 
-    handler_setup_result setup(const request& req, std::size_t offset)
+    handler_setup_result setup(const request& req, std::size_t offset, const context& ctx)
     {
         state_ = state_t::initial;
         if (info_)
             detail::reset_info(*info_);
-        return detail::resultset_setup(req, offset);
+        return detail::resultset_setup(req, offset, ctx);
     }
 
     void on_message(const any_request_message& msg, std::size_t, extended_error& err)

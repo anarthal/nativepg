@@ -75,7 +75,7 @@ std::error_code nativepg::detail::compute_pos_map(
     return {};
 }
 
-handler_setup_result nativepg::detail::resultset_setup(const request& req, std::size_t offset)
+handler_setup_result nativepg::detail::resultset_setup(const request& req, std::size_t offset, const context& ctx)
 {
     const auto msgs = req.messages().subspan(offset);
     bool describe_found = false, execute_found = false;
@@ -158,21 +158,22 @@ static handler_setup_result check_setup_impl(
     return handler_setup_result{static_cast<std::size_t>(it - req.messages().begin())};
 }
 
-handler_setup_result check_parse::setup(const request& req, std::size_t offset)
+/*
+handler_setup_result check_parse::setup(const request& req, std::size_t offset, const context& )
 {
     return check_setup_impl(req, offset, request_message_type::parse);
 }
-
-handler_setup_result check_close::setup(const request& req, std::size_t offset)
+handler_setup_result check_close::setup(const request& req, std::size_t offset, const context& )
 {
     return check_setup_impl(req, offset, request_message_type::close);
 }
 
-handler_setup_result describe_into::setup(const request& req, std::size_t offset)
+handler_setup_result describe_into::setup(const request& req, std::size_t offset, const context& )
 {
     obj_->clear();
     return check_setup_impl(req, offset, request_message_type::describe);
 }
+*/
 
 void check_execute::on_message(const any_request_message& msg, std::size_t, extended_error& err)
 {
@@ -210,17 +211,17 @@ void check_execute::on_message(const any_request_message& msg, std::size_t, exte
     }
 }
 
-handler_setup_result resultsets_handler::setup(const request& req, std::size_t offset)
+handler_setup_result resultsets_handler::setup(const request& req, std::size_t offset, const context& ctx)
 {
     obj_->clear();
     reset_state();
 
-    auto res = detail::resultset_setup(req, offset);
+    auto res = detail::resultset_setup(req, offset, ctx);
     while (true)
     {
         if (res.ec || res.offset >= req.messages().size())
             return res;
-        res = detail::resultset_setup(req, res.offset);
+        res = detail::resultset_setup(req, res.offset, ctx);
     }
 }
 

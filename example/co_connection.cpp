@@ -13,6 +13,8 @@
 #include <iostream>
 
 #include "nativepg/co_connection.hpp"
+#include "nativepg/context.hpp"
+#include "nativepg/registries/types_registry.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/responses/check.hpp"
 #include "nativepg/responses/error_into.hpp"
@@ -61,10 +63,30 @@ static capy::task<> co_main()
     }
     std::cout << "Startup complete\n";
 
+    auto [ec_types] = co_await conn.load_dynamic_types(&diag);
+    if (ec_types)
+    {
+        print_err("Error loading dynamic types", ec_types, diag);
+        co_return;
+    }
+
+    auto [ec_types2] = co_await conn.load_dynamic_types(&diag);
+    if (ec_types2)
+    {
+        print_err("Error loading dynamic types second time", ec_types2, diag);
+        co_return;
+    }
+
+    // Using types_registry::iterator to iterate over the loaded types
+    for (const auto& t : (*conn.ctx().types()))
+        std::cout << "Type: " << t.schema_name << "." << t.type_name << " (OID: " << t.type_oid << ")\n";
+    std::cout << "Loading dynamic types complete\n";
+
+
     // Compose our request
-    request req;
-    req.add_query("INSERT INTO myt (f1, f3) VALUES ($1, $2)", "hehe", 42);
-    req.add_query("SELECT * FROM myt WHERE f1 <> 'abc'");
+    request req = conn.make_request()
+        .add_query("INSERT INTO myt (f1, f3) VALUES ($1, $2)", "hehe", 42)
+        .add_query("SELECT * FROM myt WHERE f1 <> 'abc'");
 
     // Structures to parse the response into
     std::vector<myrow> vec;

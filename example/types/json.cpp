@@ -48,7 +48,7 @@ static asio::awaitable<void> json_text_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query(
         R"sql(
         SELECT '{ "name": "John", "age": 30, "address": { "street": "Main St", "city": "New York" }}'::json as j
@@ -81,7 +81,7 @@ static asio::awaitable<void> json_binary_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query(
         "SELECT $1::text::json as j",
         {.param_format = protocol::format_code::text, .result_format = protocol::format_code::binary},
@@ -114,7 +114,7 @@ static asio::awaitable<void> jsonb_text_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query(
         R"sql(
         SELECT '{ "name": "John", "age": 30, "address": { "street": "Main St", "city": "New York" }}'::jsonb as jb
@@ -147,7 +147,7 @@ static asio::awaitable<void> jsonb_binary_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query(
         "SELECT $1::jsonb as jb",
         {.param_format = protocol::format_code::text, .result_format = protocol::format_code::binary},

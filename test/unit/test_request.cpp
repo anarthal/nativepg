@@ -26,6 +26,34 @@ using namespace nativepg;
 using namespace nativepg::test;
 
 namespace nativepg {
+const context& test_context()
+{
+    static const context ctx;
+    return ctx;
+}
+
+request make_request(bool autosync = true) { return request(test_context(), autosync); }
+
+struct context_parameter
+{
+};
+
+template <>
+struct serialize_field_traits<context_parameter>
+{
+    static constexpr std::int32_t oid = 0;
+
+    static std::error_code serialize(
+        const context_parameter&,
+        protocol::format_code,
+        std::vector<unsigned char>& to,
+        const context& ctx
+    )
+    {
+        to.push_back(static_cast<unsigned char>(&ctx == &test_context() ? 0x2a : 0u));
+        return {};
+    }
+};
 
 std::ostream& operator<<(std::ostream& os, request_message_type type)
 {
@@ -68,7 +96,7 @@ void check_messages(
 // Simple query
 void test_simple_query()
 {
-    request req;
+    request req = make_request();
     req.add_simple_query("select 1;");
 
     check_payload(
@@ -81,7 +109,7 @@ void test_simple_query()
 // Query with parameters, static interface
 void test_query()
 {
-    request req;
+    request req = make_request();
     req.add_query("SELECT $1, $2", std::int32_t(42), "value");
 
     // clang-format off
@@ -122,7 +150,7 @@ void test_query()
 
 void test_query_text()
 {
-    request req;
+    request req = make_request();
     req.add_query("SELECT $1, $2", {.param_format = protocol::format_code::text}, std::int32_t(42), "value");
 
     // clang-format off
@@ -165,7 +193,7 @@ void test_query_text()
 // Prepare
 void test_prepare_untyped()
 {
-    request req;
+    request req = make_request();
     req.add_prepare("SELECT $1, $2", "myname");
 
     // clang-format off
@@ -187,7 +215,7 @@ void test_prepare_untyped()
 void test_prepare_typed()
 {
     statement<std::int32_t, std::string_view> stmt{"myname"};
-    request req;
+    request req = make_request();
     req.add_prepare("SELECT $1, $2", stmt);
 
     // clang-format off
@@ -209,10 +237,10 @@ void test_prepare_typed()
 // Execute
 void test_execute_untyped()
 {
-    request req;
+    request req = make_request();
     req.add_execute(
         "myname",
-        make_serializable_refs(42, "value"),
+        make_serializable_refs(test_context(), 42, "value"),
         {.param_format = protocol::format_code::text}
     );
 
@@ -246,13 +274,38 @@ void test_execute_untyped()
     );
 }
 
+void test_bind_context_capture()
+{
+    const context_parameter param;
+    auto params = make_serializable_refs(test_context(), param);
+    protocol::bind msg{
+        .portal_name = "",
+        .statement_name = "",
+        .parameter_fmt_codes = protocol::format_code::binary,
+        .parameters = params,
+        .result_fmt_codes = protocol::format_code::text,
+    };
+    std::vector<unsigned char> payload;
+    BOOST_TEST(!protocol::serialize(msg, payload));
+
+    std::initializer_list<unsigned char> expected{
+        0x42, 0x00, 0x00, 0x00, 0x13, 0x00, 0x00, 0x00, 0x01, 0x00,
+        0x01, 0x00, 0x01, 0x00, 0x00, 0x00, 0x01, 0x2a, 0x00, 0x00,
+    };
+    test_range_eq(payload, expected);
+
+    request req = make_request(false);
+    req.add_execute(statement<context_parameter>{"s"}, context_parameter{});
+    BOOST_TEST_EQ(req.payload()[18], 0x2a);
+}
+
 // NULL parameters. An empty optional is encoded as a -1 length, followed by no value bytes
 void test_execute_null_text()
 {
-    request req;
+    request req = make_request();
     req.add_execute(
         "myname",
-        make_serializable_refs(std::optional<std::int32_t>(), "value"),
+        make_serializable_refs(test_context(), std::optional<std::int32_t>(), "value"),
         {.param_format = protocol::format_code::text}
     );
 
@@ -290,10 +343,11 @@ void test_execute_null_text()
 // that the lengths of the surrounding parameters are unaffected
 void test_execute_null_binary_mixed()
 {
-    request req;
+    request req = make_request();
     req.add_execute(
         "s",
         make_serializable_refs(
+            test_context(),
             std::int32_t(1),
             std::optional<std::int32_t>(),
             std::optional<std::int32_t>(7)
@@ -338,10 +392,10 @@ void test_execute_format_code_list()
 {
     constexpr protocol::format_code codes[]{protocol::format_code::text, protocol::format_code::binary};
 
-    request req;
+    request req = make_request();
     req.add_execute(
         "myname",
-        make_serializable_refs(std::int32_t(42), std::int32_t(42)),
+        make_serializable_refs(test_context(), std::int32_t(42), std::int32_t(42)),
         {.param_format = std::span<const protocol::format_code>(codes)}
     );
 
@@ -370,7 +424,7 @@ void test_execute_format_code_list()
 void test_execute_typed()
 {
     statement<std::int32_t, std::string_view> stmt{"myname"};
-    request req;
+    request req = make_request();
     req.add_execute(stmt, 42, "value");
 
     // clang-format off
@@ -406,7 +460,7 @@ void test_execute_typed()
 void test_execute_typed_optional_args()
 {
     statement<std::int32_t, std::string_view> stmt{"myname"};
-    request req;
+    request req = make_request();
     req.add_execute(
         stmt,
         {
@@ -451,7 +505,7 @@ void test_execute_typed_optional_args()
 // Describe
 void test_describe_statement()
 {
-    request req;
+    request req = make_request();
     req.add_describe_statement("myname");
 
     // clang-format off
@@ -469,7 +523,7 @@ void test_describe_statement()
 
 void test_describe_portal()
 {
-    request req;
+    request req = make_request();
     req.add_describe_portal("myname");
 
     // clang-format off
@@ -488,7 +542,7 @@ void test_describe_portal()
 // Close
 void test_close_statement()
 {
-    request req;
+    request req = make_request();
     req.add_close_statement("myname");
 
     // clang-format off
@@ -506,7 +560,7 @@ void test_close_statement()
 
 void test_close_portal()
 {
-    request req;
+    request req = make_request();
     req.add_close_portal("myname");
 
     // clang-format off
@@ -527,7 +581,7 @@ void test_close_portal()
 // Advanced patterns involving turning off autosync
 void test_prepare_batch()
 {
-    request req(false);
+    request req = make_request(false);
     req.add_prepare("SELECT $1, $2", "myname")
         .add_prepare("SELECT 'hello'", "othername")
         .add(protocol::sync{});
@@ -559,7 +613,7 @@ void test_prepare_batch()
 
 void test_execute_batch()
 {
-    request req(false);
+    request req = make_request(false);
     statement<int, std::string_view> stmt{"myname"};
     req.add_execute(stmt, {.param_format = protocol::format_code::text}, 42, "value")
         .add_execute("othername", {}, {.param_format = protocol::format_code::text})
@@ -622,6 +676,7 @@ int main()
     test_prepare_typed();
 
     test_execute_untyped();
+    test_bind_context_capture();
     test_execute_null_text();
     test_execute_null_binary_mixed();
     test_execute_format_code_list();

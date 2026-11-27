@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "nativepg/client_errc.hpp"
+#include "nativepg/context.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/protocol/bind.hpp"
 #include "nativepg/protocol/command_complete.hpp"
@@ -19,17 +20,29 @@
 #include "nativepg/protocol/parse.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/any_request_message.hpp"
+#include "nativepg/responses/error_into.hpp"
 #include "nativepg/responses/response.hpp"
 #include "nativepg/responses/response_handler.hpp"
+#include "nativepg_internal/check_request.hpp"
 #include "test_utils/printing.hpp"
 #include "test_utils/response_handler_utils.hpp"
 #include "test_utils/test_range_eq.hpp"
 
 using namespace nativepg;
+
+namespace {
+const context test_ctx;
+}
 using namespace nativepg::test;
 using kind = any_request_message::kind;
 
 namespace {
+
+request make_request(bool autosync = true)
+{
+    return request(context{}, autosync);
+}
+
 
 // Templating on num_msgs tests that we support heterogeneous types
 template <std::size_t num_msgs>
@@ -38,7 +51,7 @@ struct mock_handler
     std::vector<on_msg_args> msgs;
     extended_error err_to_return;  // will be reported by on_message
 
-    handler_setup_result setup(const request&, std::size_t offset) { return {offset + num_msgs}; }
+    handler_setup_result setup(const request&, std::size_t offset, const context& ) { return {offset + num_msgs}; }
     void on_message(const any_request_message& msg, std::size_t offset, extended_error& err)
     {
         msgs.push_back({msg.type(), offset});
@@ -49,13 +62,13 @@ struct mock_handler
 void test_two_handlers()
 {
     // Test setup
-    request req;
+    request req = make_request();
     req.add_query("SELECT 1", {});
     response res{mock_handler<2>{}, mock_handler<3>{}};
     extended_error err;
 
     // Handler setup
-    BOOST_TEST_EQ(res.setup(req, 0u), handler_setup_result(5u));
+    BOOST_TEST_EQ(res.setup(req, 0u, test_ctx), handler_setup_result(5u));
 
     // The 1st handler manages the first 2 request messages, the 2nd the other ones
     BOOST_TEST_EQ(feed(res, protocol::parse_complete{}, 0u), extended_error{});
@@ -81,17 +94,44 @@ void test_two_handlers()
     test_range_eq(std::get<1>(res.handlers()).msgs, expected2);
 }
 
+struct context_handler
+{
+    const context* ctx_seen{};
+
+    handler_setup_result setup(const request&, std::size_t offset, const context& ctx)
+    {
+        ctx_seen = &ctx;
+        return {offset + 1u};
+    }
+    void on_message(const any_request_message&, std::size_t, extended_error&) {}
+};
+
+void test_context_setup()
+{
+    request req = make_request();
+    req.add_simple_query("SELECT 1");
+    context ctx;
+    extended_error err;
+    response res{
+        error_into{context_handler{}, err}
+    };
+    response_handler_ref handler{&res};
+
+    BOOST_TEST_EQ(protocol::detail::setup_request(req, handler, ctx), std::error_code());
+    BOOST_TEST(std::get<0>(res.handlers()).handler().ctx_seen == &ctx);
+}
+
 // Errors are forwarded to the inner handler
 void test_errors()
 {
     // Setup
     const extended_error first_error{client_errc::field_not_found, std::string("error")};
     const extended_error second_error{client_errc::incompatible_field_type, std::string("other")};
-    request req;
+    request req = make_request();
     response res{mock_handler<1>{}, mock_handler<1>{}, mock_handler<1>{}, mock_handler<1>{}};
     std::get<1>(res.handlers()).err_to_return = first_error;
     std::get<2>(res.handlers()).err_to_return = second_error;
-    BOOST_TEST_EQ(res.setup(req, 0u), 4u);
+    BOOST_TEST_EQ(res.setup(req, 0u, test_ctx), 4u);
 
     // Call the handler
     BOOST_TEST_EQ(feed(res, protocol::parse_complete{}, 0u), extended_error{});
@@ -137,6 +177,7 @@ int main()
 {
     test_two_handlers();
     test_errors();
+    test_context_setup();
     test_deduction_guide();
     test_copy();
     test_move();

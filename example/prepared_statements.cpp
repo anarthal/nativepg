@@ -65,13 +65,13 @@ static capy::task<> co_main()
     statement<std::string_view> select_stmt{"select"};
 
     // Compose the request to prepare these statements
-    request req{false};  // Turns off autosync for better efficiency
-    req.add_prepare("INSERT INTO myt (f1, f3) VALUES ($1, $2)", insert_stmt);
-    req.add_prepare("SELECT * FROM myt WHERE f1 = $1", select_stmt);
-    req.add_sync();
+    request req1 = conn.make_request();  // Turns off autosync for better efficiency
+    req1.add_prepare("INSERT INTO myt (f1, f3) VALUES ($1, $2)", insert_stmt);
+    req1.add_prepare("SELECT * FROM myt WHERE f1 = $1", select_stmt);
+    req1.add_sync();
 
     // Actually prepare the statements
-    if (auto [ec] = co_await conn.exec(req, check(), &diag); ec)
+    if (auto [ec] = co_await conn.exec(req1, check(), &diag); ec)
     {
         print_err("Error preparing", ec, diag);
         co_return;
@@ -79,12 +79,12 @@ static capy::task<> co_main()
 
     // Now execute one of the statements.
     // Note that statements are independent even if you prepared them together
-    req = request();  // TODO: replace by clear when we have it
-    req.add_execute(select_stmt, "hola");
-    req.add_sync();
+    request req2 = conn.make_request();  // TODO: replace by clear when we have it
+    req2.add_execute(select_stmt, "hola");
+    req2.add_sync();
 
     std::vector<myrow> rows;
-    if (auto [ec] = co_await conn.exec(req, into(rows), &diag); ec)
+    if (auto [ec] = co_await conn.exec(req2, into(rows), &diag); ec)
     {
         print_err("Error executing", ec, diag);
         co_return;
@@ -96,11 +96,11 @@ static capy::task<> co_main()
     // If you happen to be preparing statements dynamically,
     // you can close them like follows. Closing the connection also deallocates
     // statements, so this is usually unnecessary.
-    req = request();  // TODO: replace by clear when we have it
-    req.add_close_statement(insert_stmt.name);
-    req.add_close_statement(select_stmt.name);
-    req.add_sync();
-    if (auto [ec] = co_await conn.exec(req, check(), &diag); ec)
+    request req3 = conn.make_request();  // TODO: replace by clear when we have it
+    req3.add_close_statement(insert_stmt.name);
+    req3.add_close_statement(select_stmt.name);
+    req3.add_sync();
+    if (auto [ec] = co_await conn.exec(req3, check(), &diag); ec)
     {
         print_err("Error closing", ec, diag);
         co_return;

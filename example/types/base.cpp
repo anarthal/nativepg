@@ -95,7 +95,7 @@ static asio::awaitable<void> base_text_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query(
         R"sql(
 SELECT  'Test values' as title,
@@ -196,14 +196,15 @@ SELECT
     }
 }
 
+template <class Params>
 static asio::awaitable<void> execute_and_print_binary_response(
     connection& conn,
     std::string_view stmt_name,
-    std::span<const protocol::serializable_ref> params
+    Params params
 )
 {
     // Use the prepared statement
-    request req;
+    request req = conn.make_request();
     req.add_execute(
         stmt_name,
         params,
@@ -240,7 +241,7 @@ static asio::awaitable<void> base_binary_example(connection& conn)
     constexpr std::string_view select_stmt_name = "base_bintest";
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_prepare(
         R"sql(
         SELECT  $1 as title,
@@ -279,6 +280,7 @@ static asio::awaitable<void> base_binary_example(connection& conn)
         conn,
         select_stmt_name,
         make_serializable_refs(
+            conn.ctx(),
             "Test values",
             "true",
             "\x21\x06\x77",
@@ -306,6 +308,7 @@ static asio::awaitable<void> base_binary_example(connection& conn)
         conn,
         select_stmt_name,
         make_serializable_refs(
+            conn.ctx(),
             "Minimum values",
             "false",
             "",
@@ -333,6 +336,7 @@ static asio::awaitable<void> base_binary_example(connection& conn)
         conn,
         select_stmt_name,
         make_serializable_refs(
+            conn.ctx(),
             "Maximum values",
             "true",
             "\x0F",
@@ -362,11 +366,11 @@ static asio::awaitable<void> base_binary_example(connection& conn)
 
     std::cout << " (in " << duration << ")" << std::endl;
 
-    req = request{};  // TODO: replace by clear when we have it
-    req.add_close_statement(select_stmt_name);
+    request close_req = conn.make_request();
+    close_req.add_close_statement(select_stmt_name);
 
     response res_close{check_close()};
-    if (auto [err_cleanup] = co_await conn.async_exec(req, res_close, asio::as_tuple); err_cleanup.code)
+    if (auto [err_cleanup] = co_await conn.async_exec(close_req, res_close, asio::as_tuple); err_cleanup.code)
     {
         print_err("Error closing", err_cleanup.code, err_cleanup.diag);
         co_return;

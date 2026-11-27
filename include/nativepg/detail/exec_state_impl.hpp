@@ -141,7 +141,7 @@ struct exec_state_impl : boost::intrusive::list_base_hook<>
 
     // Cleans up any leftover from a previous operation and prepares for a new one.
     // The request and the handler must outlive the operation.
-    void setup(co_connection_impl& conn, const request& req, response_handler_ref handler, exclusivity excl);
+    void setup(co_connection_impl& conn, const request& req, response_handler_ref handler, exclusivity excl, const context& ctx);
 
     const request& get_request() const { return fsm->get_request(); }
     std::span<const unsigned char> remaining_payload() const

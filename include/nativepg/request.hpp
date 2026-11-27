@@ -17,8 +17,10 @@
 #include <string_view>
 #include <system_error>
 #include <type_traits>
+#include <utility>
 #include <vector>
 
+#include "nativepg/context.hpp"
 #include "nativepg/field_traits.hpp"
 #include "nativepg/protocol/close.hpp"
 #include "nativepg/protocol/flush.hpp"
@@ -56,23 +58,91 @@ namespace detail {
 template <serializable_field... Params>
 inline constexpr std::array<std::int32_t, sizeof...(Params)> type_oids_for{{field_serialize_oid<Params>...}};
 
-}  // namespace detail
-
 template <serializable_field T>
-protocol::serializable_ref make_serializable_ref(const T* value)
+std::error_code serialize_parameter(
+    const T& value,
+    const context& ctx,
+    protocol::format_code code,
+    std::vector<unsigned char>& to
+)
 {
-    // Required for C-array parameters to work (and hence string literals)
-    using decayed_type = std::decay_t<const T&>;
-    return protocol::serializable_ref{boost::compat::nontype<field_serialize<decayed_type>>, *value};
+    return field_serialize(value, code, to, ctx);
 }
 
-// Type-erases each parameter into a serializable_ref.
-// The returned refs point into params, so the pointees
-// must outlive the returned array
-template <serializable_field... Params>
-std::array<protocol::serializable_ref, sizeof...(Params)> make_serializable_refs(const Params&... params)
+class parameter_serializer
 {
-    return {{make_serializable_ref(&params)...}};
+    using serializer_fn =
+        std::error_code (*)(const void*, const context&, protocol::format_code, std::vector<unsigned char>&);
+
+    const void* value_;
+    const context& ctx_;
+    serializer_fn serializer_;
+
+    template <serializable_field T>
+    static std::error_code serialize_value(
+        const void* value,
+        const context& ctx,
+        protocol::format_code code,
+        std::vector<unsigned char>& to
+    )
+    {
+        using decayed_type = std::decay_t<const T&>;
+        return serialize_parameter<decayed_type>(*static_cast<const T*>(value), ctx, code, to);
+    }
+
+public:
+    template <serializable_field T>
+    parameter_serializer(const context& ctx, const T& value) noexcept
+        : value_(&value), ctx_(ctx), serializer_(&serialize_value<T>)
+    {
+    }
+
+    std::error_code operator()(protocol::format_code code, std::vector<unsigned char>& to) const
+    {
+        return serializer_(value_, ctx_, code, to);
+    }
+};
+
+template <serializable_field... Params>
+class serializable_refs
+{
+    std::array<parameter_serializer, sizeof...(Params)> serializers_;
+    std::array<protocol::serializable_ref, sizeof...(Params)> refs_;
+
+    template <std::size_t... Indices>
+    auto make_refs(std::index_sequence<Indices...>) const
+    {
+        return std::array<protocol::serializable_ref, sizeof...(Params)>{
+            protocol::serializable_ref{serializers_[Indices]}...
+        };
+    }
+
+public:
+    serializable_refs(const context& ctx, const Params&... params)
+        : serializers_{{parameter_serializer(ctx, params)...}},
+          refs_(make_refs(std::make_index_sequence<sizeof...(Params)>{}))
+    {
+    }
+
+    serializable_refs(const serializable_refs&) = delete;
+    serializable_refs& operator=(const serializable_refs&) = delete;
+    serializable_refs(serializable_refs&& other) noexcept
+        : serializers_(std::move(other.serializers_)),
+          refs_(make_refs(std::make_index_sequence<sizeof...(Params)>{}))
+    {
+    }
+    serializable_refs& operator=(serializable_refs&&) = delete;
+
+    operator std::span<const protocol::serializable_ref>() const noexcept { return refs_; }
+};
+
+}  // namespace detail
+
+// Keep the returned object and the referenced ctx/params alive through bind serialization.
+template <serializable_field... Params>
+detail::serializable_refs<Params...> make_serializable_refs(const context& ctx, const Params&... params)
+{
+    return {ctx, params...};
 }
 
 // TODO: a clear method is missing
@@ -81,6 +151,7 @@ class request
     std::vector<unsigned char> buffer_;
     std::vector<request_message_type> types_;
     bool autosync_;
+    const context& ctx_;
 
     void check(std::error_code ec)
     {
@@ -110,7 +181,7 @@ public:
     // You may disable autosync and add syncs manually to achieve certain
     // pipeline patterns. This is an advanced feature, don't use it if you
     // don't know what a sync message is.
-    explicit request(bool autosync = true) noexcept : autosync_(autosync) {}
+    explicit request(const context& ctx, bool autosync = true) noexcept : autosync_(autosync), ctx_(ctx) {}
 
     bool autosync() const { return autosync_; }
     void set_autosync(bool value) { autosync_ = value; }
@@ -141,7 +212,7 @@ public:
     template <serializable_field... Params>
     request& add_query(std::string_view q, const add_query_args& args, const Params&... params)
     {
-        return add_query(q, make_serializable_refs(params...), detail::type_oids_for<Params...>, args);
+        return add_query(q, make_serializable_refs(ctx_, params...), detail::type_oids_for<Params...>, args);
     }
 
     request& add_query(
@@ -195,7 +266,7 @@ public:
         const std::type_identity_t<Params>&... params
     )
     {
-        return add_execute(stmt.name, make_serializable_refs(params...), args);
+        return add_execute(stmt.name, make_serializable_refs(ctx_, params...), args);
     }
 
     request& add_execute(

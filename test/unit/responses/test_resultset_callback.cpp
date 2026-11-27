@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "nativepg/client_errc.hpp"
+#include "nativepg/context.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/protocol/bind.hpp"
 #include "nativepg/protocol/command_complete.hpp"
@@ -37,12 +38,22 @@
 #include "test_utils/response_handler_utils.hpp"
 
 using namespace nativepg;
+
+namespace {
+const context test_ctx;
+}
 using namespace nativepg::test;
 using protocol::format_code;
 using std::error_code;
 using namespace std::string_view_literals;
 
 namespace {
+
+request make_request(bool autosync = true)
+{
+    return request(context{}, autosync);
+}
+
 
 struct owning_row_description
 {
@@ -164,11 +175,12 @@ void test_simple_query()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
 
     // Handler setup
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+    context ctx;
+    BOOST_TEST_EQ(cb.setup(req, 0u, ctx), handler_setup_result(1u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
@@ -192,11 +204,11 @@ void test_query()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_query("SELECT $1", 42);
 
     // Handler setup
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(5u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(5u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, protocol::parse_complete{}, 0u), extended_error{});
@@ -226,9 +238,9 @@ void test_field_match_by_name()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("yet_another", 50, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
@@ -254,9 +266,9 @@ void test_binary()
         make_field_descr("id", 23, format_code::binary),
         make_field_descr("name", 25, format_code::binary),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
@@ -280,9 +292,9 @@ void test_type_conversions()
         make_field_descr("id", 21, format_code::binary),  // int2
         make_field_descr("name", 25, format_code::binary),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
@@ -308,9 +320,9 @@ void test_command_info_affected_rows()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
@@ -339,9 +351,9 @@ void test_command_info_no_affected_rows()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
@@ -368,9 +380,9 @@ void test_command_info_invalid_tag()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
@@ -396,9 +408,9 @@ void test_command_info_portal_suspended()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_query("SELECT $1", 42);
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(5u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(5u));
 
     // Messages: the max row count in the Execute was reached, so we get a PortalSuspended
     BOOST_TEST_EQ(feed(cb, protocol::parse_complete{}, 0u), extended_error{});
@@ -426,9 +438,9 @@ void test_null_info_command_complete()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
@@ -451,9 +463,9 @@ void test_null_info_portal_suspended()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_query("SELECT $1", 42);
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(5u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(5u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, protocol::parse_complete{}, 0u), extended_error{});
@@ -478,11 +490,11 @@ void test_callback()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
 
     // Handler setup
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
@@ -508,11 +520,11 @@ void test_callback_info()
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
 
     // Handler setup
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
@@ -546,9 +558,9 @@ void test_error_field_not_present()
     owning_row_description descrs({
         make_field_descr("id", 23, format_code::text),  // name is missing
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{client_errc::field_not_found});
@@ -567,9 +579,9 @@ void test_error_incompatible_field_type()
         make_field_descr("id", 25, format_code::text),  // should be a number rather than text
         make_field_descr("name", 25, format_code::text),
     });
-    request req;
+    request req = make_request();
     req.add_simple_query("SELECT 1");
-    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+    BOOST_TEST_EQ(cb.setup(req, 0u, test_ctx), handler_setup_result(1u));
 
     // Messages
     BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{client_errc::incompatible_field_type});

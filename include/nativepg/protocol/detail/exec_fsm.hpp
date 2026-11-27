@@ -28,7 +28,7 @@ public:
     using result_type = startup_fsm::result_type;
     using result = startup_fsm::result;
 
-    exec_fsm(const request* req, response_handler_ref handler) noexcept : read_fsm_(req, handler) {}
+    exec_fsm(const request* req, response_handler_ref handler, const context& ctx) noexcept : read_fsm_(req, handler, ctx), ctx_(&ctx) {}
 
     result resume(connection_state& st, std::error_code ec, std::size_t bytes_transferred);
 
@@ -40,6 +40,7 @@ public:
 private:
     int resume_point_{0};
     read_response_fsm read_fsm_;
+    const context* ctx_;
 };
 
 }  // namespace nativepg::protocol::detail

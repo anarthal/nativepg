@@ -73,7 +73,7 @@ static asio::awaitable<void> nullable_text_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req;
+    request req = conn.make_request();
     req.add_query(
         R"sql(
 SELECT  'Nullable Test values' as title,
@@ -119,7 +119,7 @@ static asio::awaitable<void> nullable_binary_example(connection& conn)
     auto start = std::chrono::high_resolution_clock::now();
 
     // Compose our request
-    request req{};
+    request req = conn.make_request();
     req.add_query(
         R"sql(
         SELECT  $1 as title,

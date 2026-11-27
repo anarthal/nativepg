@@ -53,10 +53,26 @@ static asio::awaitable<void> co_main()
     );
     std::cout << "Startup complete\n";
 
+    // [Optional] Load dynamic types into the connection's type registry
+    if (auto [err_types] = co_await conn.async_load_dynamic_types(asio::as_tuple); err_types.code)
+    {
+        print_err("Error loading dynamic types!", err_types);
+    }
+    else
+    {
+        std::cout << "Dynamic types loaded\n";
+
+        // Print the types in the registry
+        for (const auto ti : *conn.ctx().types())
+        {
+            std::cout << "Type: " << ti.schema_name << "." << ti.type_name << " (OID: " << ti.type_oid << ")\n";
+        }
+    }
+
     // Compose our request
-    request req;
-    req.add_query("SELECT * FROM myt' WHERE f1 <> $1", "abc");
-    req.add_query("SELECT * FROM myt WHERE f1 <> 'abc'");
+    request req = conn.make_request()
+        .add_query("SELECT * FROM myt' WHERE f1 <> $1", "abc")
+        .add_query("SELECT * FROM myt WHERE f1 <> 'abc'");
 
     // Structures to parse the response into
     std::vector<myrow> vec1, vec2;
@@ -69,7 +85,7 @@ static asio::awaitable<void> co_main()
     for (const auto& r : vec2)
         std::cout << "Got row (2): " << r.f1 << ", " << r.f3 << std::endl;
 
-    request req2;
+    request req2 = conn.make_request();
     req2.add_simple_query("SELECT 1");
     co_await conn.async_exec(req2, check());
 

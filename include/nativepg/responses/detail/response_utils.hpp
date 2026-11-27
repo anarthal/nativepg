@@ -16,7 +16,7 @@
 
 namespace nativepg::detail {
 
-handler_setup_result resultset_setup(const request& req, std::size_t offset);
+handler_setup_result resultset_setup(const request& req, std::size_t offset, const context& ctx);
 
 inline void store_error(const protocol::error_response& err, extended_error& to)
 {

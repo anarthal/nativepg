@@ -110,7 +110,7 @@ capy::task<> check_copy_rows(
 )
 {
     std::vector<row_copy> actual;
-    request req_check;
+    request req_check = conn.make_request();
     req_check.add_query("SELECT id, name FROM copy_in_test ORDER BY id");
     if (!co_await checked_exec(conn, req_check, into(actual), loc))
         co_return;
@@ -124,7 +124,7 @@ capy::task<> do_test_success(const request& req_copy_in, boost::source_location 
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup, loc))
         co_return;
@@ -194,14 +194,18 @@ capy::task<> do_test_success(const request& req_copy_in, boost::source_location 
 
 capy::task<> test_success_extended_protocol()
 {
-    request req;
+    // Setup
+    auto conn = co_await establish_connection();
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     co_await do_test_success(req);
 }
 
 capy::task<> test_success_simple_query_protocol()
 {
-    request req;
+    // Setup
+    auto conn = co_await establish_connection();
+    request req = conn.make_request();
     req.add_simple_query("COPY copy_in_test FROM STDIN");
     co_await do_test_success(req);
 }
@@ -209,7 +213,9 @@ capy::task<> test_success_simple_query_protocol()
 // Extra Sync messages are tolerated
 capy::task<> test_success_extended_protocol_extra_syncs()
 {
-    request req;
+    // Setup
+    auto conn = co_await establish_connection();
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     req.add_sync();
     req.add_sync();
@@ -218,7 +224,9 @@ capy::task<> test_success_extended_protocol_extra_syncs()
 
 capy::task<> test_success_simple_query_protocol_extra_syncs()
 {
-    request req;
+    // Setup
+    auto conn = co_await establish_connection();
+    request req = conn.make_request();
     req.add_simple_query("COPY copy_in_test FROM STDIN");
     req.add_sync();
     req.add_sync();
@@ -233,7 +241,7 @@ capy::task<> test_success_simple_query_several_copies()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup))
         co_return;
@@ -241,7 +249,7 @@ capy::task<> test_success_simple_query_several_copies()
     // The statement between the two copies makes the server go back to its
     // regular flow before asking us for data again.
     // This works even in the presence of trailing syncs.
-    request req;
+    request req = conn.make_request();
     req.add_simple_query(
         "COPY copy_in_test FROM STDIN;"
         "INSERT INTO copy_in_test VALUES (2, 'two');"
@@ -308,12 +316,12 @@ capy::task<> test_success_several_writes()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 
@@ -362,12 +370,12 @@ capy::task<> test_success_buffer_sequence()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 
@@ -431,12 +439,12 @@ capy::task<> test_success_empty_buffer()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 
@@ -494,12 +502,12 @@ capy::task<> test_success_no_data()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 
@@ -540,12 +548,12 @@ capy::task<> test_success_parallel()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 
@@ -614,12 +622,12 @@ capy::task<> test_copy_fail()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 
@@ -669,12 +677,12 @@ capy::task<> test_copy_fail_no_data()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 
@@ -720,12 +728,12 @@ capy::task<> test_server_error_mid_transfer()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     extended_error err;
     error_into handler(check(), err);
@@ -791,12 +799,12 @@ capy::task<> test_cancel_retry_copy_data()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 
@@ -854,7 +862,7 @@ capy::task<> test_cancel_copy_done()
     if (!co_await checked_exec(conn, "CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)"))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 
@@ -892,7 +900,7 @@ capy::task<> test_cancel_copy_fail()
     if (!co_await checked_exec(conn, "CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)"))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 
@@ -931,7 +939,7 @@ capy::task<> do_test_copy_in_not_last(
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup, loc))
         co_return;
@@ -974,7 +982,9 @@ capy::task<> do_test_copy_in_not_last(
 
 capy::task<> test_copy_in_not_last_extended_protocol()
 {
-    request req;
+    // Setup
+    auto conn = co_await establish_connection();
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     req.add_query("SELECT 1");
     co_await do_test_copy_in_not_last(req);
@@ -982,7 +992,9 @@ capy::task<> test_copy_in_not_last_extended_protocol()
 
 capy::task<> test_copy_in_not_last_simple_query_protocol()
 {
-    request req;
+    // Setup
+    auto conn = co_await establish_connection();
+    request req = conn.make_request();
     req.add_simple_query("COPY copy_in_test FROM STDIN");
     req.add_simple_query("SELECT 1");
     co_await do_test_copy_in_not_last(req);
@@ -994,7 +1006,7 @@ capy::task<> test_copy_in_not_exclusive()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup))
         co_return;
@@ -1002,7 +1014,7 @@ capy::task<> test_copy_in_not_exclusive()
     check handler;
 
     // Preparing and writing the request both succeed
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     exec_state st;
     if (!BOOST_TEST_EQ(conn.prepare_request(st, req, &handler, exclusivity::shared), std::error_code()))
@@ -1030,7 +1042,7 @@ capy::task<> test_reset_during_copy_in()
     if (!co_await checked_exec(conn, "CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)"))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 
@@ -1080,7 +1092,7 @@ capy::task<> test_request_not_written()
 {
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 
@@ -1106,7 +1118,7 @@ capy::task<> test_not_in_copy_data()
 {
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT 1");
     check handler;
 
@@ -1142,7 +1154,7 @@ capy::task<> test_already_done()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT 1");
     check handler;
 
@@ -1177,12 +1189,12 @@ capy::task<> test_already_running()
     // Setup
     auto conn = co_await establish_connection();
 
-    request req_setup;
+    request req_setup = conn.make_request();
     req_setup.add_query("CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)");
     if (!co_await checked_exec(conn, req_setup))
         co_return;
 
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 
@@ -1241,7 +1253,7 @@ capy::task<> test_abandoned()
 {
     // Setup
     auto conn = co_await establish_connection();
-    request req;
+    request req = conn.make_request();
     req.add_query("COPY copy_in_test FROM STDIN");
     check handler;
 

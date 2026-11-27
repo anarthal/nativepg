@@ -125,7 +125,7 @@ capy::task<bool> nativepg::test::checked_exec(
 
 capy::task<bool> nativepg::test::check_connection_usable(co_connection& conn, boost::source_location loc)
 {
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 1234);
     std::vector<row_int> ints;
     if (!co_await checked_exec(conn, req, into(ints), loc))
@@ -154,7 +154,7 @@ capy::task<std::optional<std::string>> nativepg::test::get_session_var(
 {
     // The second argument makes current_setting return NULL, rather than failing,
     // when the variable was never set in this session
-    request req;
+    request req = conn.make_request();
     req.add_query(
         std::string("SELECT current_setting('").append(session_var_name).append("', true) AS value")
     );
@@ -172,7 +172,7 @@ capy::task<std::optional<std::string>> nativepg::test::get_session_var(
 
 capy::task<bool> nativepg::test::break_connection(co_connection& conn, boost::source_location loc)
 {
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT pg_terminate_backend(pg_backend_pid())");
 
     auto [ec] = co_await conn.exec(req, check());
@@ -190,7 +190,7 @@ capy::task<bool> nativepg::test::cache_notification(
     boost::source_location loc
 )
 {
-    request req;
+    request req = conn.make_request();
     req.add_query("NOTIFY " + std::string(channel) + ", '" + std::string(payload) + "'");
     req.add_query("SELECT 1");
     co_return co_await checked_exec(conn, req, check(), loc);

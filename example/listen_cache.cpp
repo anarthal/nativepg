@@ -154,7 +154,7 @@ static capy::task<capy::results<>> read_notifications(co_connection& conn)
     // arriving while we are querying our data are lost, ending with stale data.
     // Duplicate notifications are OK - we just re-query some extra rows.
     // The server is the source of truth, not the notifications.
-    request initial_req;
+    request initial_req = conn.make_request();
     initial_req.add_simple_query("LISTEN \"games_updated\"");
     initial_req.add_simple_query("SELECT * FROM games");
 
@@ -222,7 +222,7 @@ static capy::task<capy::results<>> read_notifications(co_connection& conn)
             oss << ')';
 
             // Compose the request
-            request select_req;
+            request select_req = conn.make_request();
             select_req.add_simple_query(oss.str());
 
             // Execute it
@@ -240,7 +240,7 @@ static capy::task<capy::results<>> run_listener()
     // Create a connection
     co_connection conn{co_await capy::this_coro::executor};
 
-    request req;
+    request req = conn.make_request();
     req.add_simple_query("LISTEN \"games_updated\"");
 
     connect_params conn_params{

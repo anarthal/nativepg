@@ -69,7 +69,7 @@ pool_params create_pool_params(std::size_t max_size = 151)
 // but owes us a ReadyForQuery
 capy::task<bool> create_leftovers(co_connection& conn, boost::source_location loc = BOOST_CURRENT_LOCATION)
 {
-    request req;
+    request req = conn.make_request();
     req.add_query("SELECT $1 AS value", 42);
     check handler;
 

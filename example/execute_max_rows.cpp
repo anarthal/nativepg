@@ -69,7 +69,7 @@ static capy::task<> co_main()
     std::cout << "Startup complete\n";
 
     // Initial execution
-    request req_initial{false};  // disable auto-sync
+    request req_initial = conn.make_request(false);  // disable auto-sync
     req_initial.add_query("BEGIN")
         .add_query(
             "SELECT * FROM myt WHERE f1 <> $1",
@@ -81,13 +81,13 @@ static capy::task<> co_main()
         .add_sync();
 
     // Subsequent executions
-    request req_subsequent{false};
+    request req_subsequent = conn.make_request(false);
     req_subsequent.add_describe_portal("")
         .add(protocol::execute{.portal_name = "", .max_num_rows = 2})
         .add_sync();
 
     // Cleanup
-    request req_final;  // with autosync
+    request req_final = conn.make_request();  // with autosync
     req_final.add_query("COMMIT");
 
     // Start execution

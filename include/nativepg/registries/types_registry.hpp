@@ -10,17 +10,21 @@
 
 #include <boost/describe/class.hpp>
 
-#include <algorithm>
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <ranges>
 #include <string>
 #include <string_view>
+#include <system_error>
+#include <tuple>
 #include <vector>
 
-namespace nativepg::registries {
+namespace nativepg {
 
+// Forward declarations
+class co_connection;
+
+namespace registries {
 
 struct type_info
 {
@@ -41,54 +45,54 @@ BOOST_DESCRIBE_STRUCT(
 
 class types_registry
 {
-    static const std::string_view main_sql;
+    // Forward declarations
+    class impl;
+    class type_info_iterator;
 
-    std::unique_ptr<std::vector<type_info>> table_;
+    class iterator
+    {
+    public:
+        explicit iterator(const type_info_iterator& it) noexcept;
+        iterator& operator++() noexcept;
+        const type_info& operator*() const noexcept;
+        bool operator==(const iterator& other) const noexcept;
+        bool operator!=(const iterator& other) const noexcept;
+
+    private:
+        // Inline storage for the opaque type_info_iterator, so iterators never allocate.
+        // Size and suitability are checked with static_asserts in the .cpp.
+        static constexpr std::size_t storage_size = 4 * sizeof(void*);
+        alignas(void*) unsigned char storage_[storage_size];
+    };
+
+    std::unique_ptr<impl> impl_;
 
 public:
-    // Static members
-    inline static const std::string_view load_sql() { return main_sql; }
-
-
     // Constructors and assignment operators
-    types_registry(const std::vector<type_info>& table) : table_(std::make_unique<std::vector<type_info>>(table)) {}
+    types_registry(const std::vector<registries::type_info>& vec);
     types_registry(const types_registry&) = delete;
     types_registry(types_registry&&) = delete;
     types_registry& operator=(const types_registry&) = delete;
     types_registry& operator=(types_registry&&) = delete;
-    ~types_registry() = default;
+    ~types_registry();
 
+    static const std::string_view& get_sql();
 
     // Range support, so instances can be iterated
-    auto begin() const { return table_->begin(); }
-    auto end() const { return table_->end(); }
-    std::size_t size() const { return table_->size(); }
-    bool empty() const { return table_->empty(); }
+    [[nodiscard]] iterator begin() const;
+    [[nodiscard]] iterator end() const;
+    [[nodiscard]] std::size_t size() const;
+    [[nodiscard]] bool empty() const;
 
+    void clear();
 
-    const type_info& find_by_oid(std::uint32_t oid) const
-    {
-        auto it = std::ranges::find_if(*table_, [oid](const type_info& info) { return info.type_oid == oid; });
-        return *it;
-    }
-
-    const type_info& find_by_type_name(const std::string_view& schema_name, const std::string_view& type_name) const
-    {
-        auto it = std::ranges::find_if(*table_, [&schema_name, &type_name](const type_info& info) {
-            return info.schema_name == schema_name && info.type_name == type_name;
-        });
-        return *it;
-    }
-
-    const type_info& find_by_type_name(const std::string_view& type_name) const
-    {
-        auto it = std::ranges::find_if(*table_, [&type_name](const type_info& info) {
-            return info.type_name == type_name;
-        });
-        return *it;
-    }
+    const std::tuple<std::error_code, const type_info&> find_by_oid(std::uint32_t oid) const;
+    const std::tuple<std::error_code, const type_info&> find_by_type_name(
+        const std::string_view& type_name
+    ) const;
 };
 
-}  // namespace nativepg::registries
+}  // namespace registries
+}  // namespace nativepg
 
-#endif // NATIVEPG_TYPES_REGISTRY_HPP
+#endif  // NATIVEPG_TYPES_REGISTRY_HPP

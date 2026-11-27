@@ -37,7 +37,7 @@ add_library(nativepg
     src/responses.cpp
     src/sqlstate.cpp
     src/escape.cpp
-        src/registries/type_registry.cpp
+    src/registries/types_registry.cpp
 )
 target_link_libraries(nativepg PUBLIC Boost::headers OpenSSL::SSL OpenSSL::Crypto)
 target_include_directories(nativepg PUBLIC include)

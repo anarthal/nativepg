@@ -58,18 +58,16 @@ static asio::awaitable<void> co_main()
     {
         print_err("Error loading dynamic types!", err_types);
     }
-    /*
     else
     {
         std::cout << "Dynamic types loaded\n";
 
         // Print the types in the registry
-        for (const auto ti : *conn.ctx()->types())
+        for (const auto ti : *conn.ctx().types())
         {
             std::cout << "Type: " << ti.schema_name << "." << ti.type_name << " (OID: " << ti.type_oid << ")\n";
         }
     }
-    */
 
     // Compose our request
     request req = conn.make_request()

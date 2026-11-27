@@ -31,12 +31,12 @@
 #include "nativepg/protocol/detail/connect_fsm.hpp"
 #include "nativepg/protocol/detail/exec_fsm.hpp"
 #include "nativepg/protocol/startup_fsm.hpp"
-#include "nativepg/registries/types_registry.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/response_handler.hpp"
 #include "nativepg/responses/into.hpp"
 #include "nativepg/responses/response.hpp"
 #include "nativepg/context.hpp"
+#include "nativepg/registries/types_registry.hpp"
 
 namespace nativepg {
 
@@ -238,7 +238,7 @@ private:
         std::vector<registries::type_info> vec;
         response<decltype(into(std::declval<std::vector<registries::type_info>&>()))> handler;
 
-        load_types_state(const context& ctx) : handler(into(vec)), req(ctx) { req.add_query(registries::types_registry::load_sql(), {}); }
+        load_types_state(const context& ctx) : handler(into(vec)), req(ctx) { req.add_query(registries::types_registry::get_sql(), {}); }
     };
 
     struct load_types_op

@@ -47,10 +47,7 @@
 #include "nativepg/protocol/parse_message.hpp"
 #include "nativepg/protocol/sync.hpp"
 #include "nativepg/protocol/terminate.hpp"
-#include "nativepg/registries/types_registry.hpp"
 #include "nativepg/request.hpp"
-#include "nativepg/responses/check.hpp"
-#include "nativepg/responses/error_into.hpp"
 #include "nativepg/responses/into.hpp"
 #include "nativepg/responses/response.hpp"
 #include "nativepg/responses/response_handler.hpp"
@@ -61,6 +58,7 @@
 #include "nativepg_internal/multiplexer.hpp"
 #include "nativepg_internal/op_counter.hpp"
 #include "nativepg_internal/pg_stream.hpp"
+#include "nativepg/registries/types_registry.hpp"
 
 namespace capy = boost::capy;
 namespace container = boost::container;
@@ -961,7 +959,7 @@ capy::task<capy::results<>> co_connection::load_dynamic_types(diagnostics* diag)
     std::vector<registries::type_info> vec;
     request req = make_request();
 
-    req.add_query(registries::types_registry::load_sql());
+    req.add_query(registries::types_registry::get_sql());
 
     auto [ec] = co_await exec(
         req,

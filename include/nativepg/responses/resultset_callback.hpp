@@ -10,16 +10,17 @@
 
 #include <boost/assert.hpp>
 #include <boost/mp11/algorithm.hpp>
+#include <boost/mp11/tuple.hpp>
 
 #include <array>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
-#include "nativepg/detail/row_traits.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/field_traits.hpp"
 #include "nativepg/field_view.hpp"
@@ -27,10 +28,18 @@
 #include "nativepg/responses/any_request_message.hpp"
 #include "nativepg/responses/command_info.hpp"
 #include "nativepg/responses/detail/response_utils.hpp"
+#include "nativepg/row_traits.hpp"
 
 namespace nativepg {
 
 namespace detail {
+
+// Helpers to interact with row_traits
+template <class T>
+inline constexpr std::size_t row_size_v = std::tuple_size_v<decltype(row_traits<T>::members)>;
+
+template <class T>
+inline constexpr std::array<std::string_view, row_size_v<T>> row_name_table_v;  // TODO
 
 struct pos_map_entry
 {
@@ -50,6 +59,12 @@ std::error_code compute_pos_map(
     std::span<const std::string_view> name_table,
     std::span<pos_map_entry> output
 );
+
+template <class MemberDescriptor>
+struct map_member_descriptor
+{
+    using type = std::type_identity_t<typename MemberDescriptor::type>;
+};
 
 }  // namespace detail
 
@@ -88,7 +103,9 @@ class resultset_callback_t
         }
 
         // Metadata check
-        using type_identities = boost::mp11::mp_transform<std::type_identity, detail::row_field_types_t<T>>;
+        // TODO: this can be simplified
+        using type_identities = boost::mp11::
+            mp_transform<detail::map_member_descriptor, decltype(row_traits<T>::members)>;
         std::size_t idx = 0u;
         std::error_code ec;
         boost::mp11::mp_for_each<type_identities>([&idx, &ec, &pos_map = pos_map_](auto type_identity) {
@@ -125,14 +142,16 @@ class resultset_callback_t
         // Now invoke parse
         T row{};
         std::error_code ec;
-        std::size_t idx = 0u;
-        detail::for_each_member(row, [&ec, &idx, this](auto& member) {
+        std::size_t idx = 0u;  // TODO: improve
+        boost::mp11::tuple_for_each(row_traits<T>::members, [&ec, &idx, &row, this](auto mem_desc) {
             const detail::pos_map_entry& ent = pos_map_[idx++];
             const field_view fv = random_access_data_.at(ent.db_index);
-            std::error_code ec2 = field_parse(fv, ent.type_oid, ent.fmt_code, member);
+            std::error_code
+                ec2 = field_parse(fv, ent.type_oid, ent.fmt_code, row.*(decltype(mem_desc)::member));
             if (!ec)
                 ec = ec2;
         });
+
         if (ec)
         {
             out_err.code = ec;

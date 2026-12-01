@@ -22,6 +22,17 @@ namespace detail {
 struct row_traits_is_unspecialized
 {
 };
+
+// Decomposes a pointer-to-data-member type into the class and member types
+template <class T>
+struct member_pointer_traits;
+
+template <class Row, class Field>
+struct member_pointer_traits<Field Row::*>
+{
+    using row_type = Row;
+    using field_type = Field;
+};
 }  // namespace detail
 
 template <class T>
@@ -38,8 +49,9 @@ struct member_descriptor
 template <auto member>
 constexpr auto mem(std::string_view name)
 {
-    using RowType = std::string;  // TODO
-    using FieldType = int;
+    using traits = detail::member_pointer_traits<decltype(member)>;
+    using RowType = typename traits::row_type;
+    using FieldType = typename traits::field_type;
     return member_descriptor<RowType, FieldType, member>{name};
 }
 

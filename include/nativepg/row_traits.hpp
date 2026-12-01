@@ -10,11 +10,11 @@
 
 #include <boost/describe/members.hpp>
 #include <boost/describe/modifiers.hpp>
-#include <boost/mp11/algorithm.hpp>
 #include <boost/mp11/list.hpp>
 #include <boost/mp11/tuple.hpp>
 
 #include <string_view>
+#include <tuple>
 
 namespace nativepg {
 
@@ -27,11 +27,11 @@ struct row_traits_is_unspecialized
 template <class T>
 struct member_pointer_traits;
 
-template <class Row, class Field>
-struct member_pointer_traits<Field Row::*>
+template <class Object, class Member>
+struct member_pointer_traits<Member Object::*>
 {
-    using row_type = Row;
-    using field_type = Field;
+    using object_type = Object;
+    using member_type = Member;
 };
 }  // namespace detail
 
@@ -40,9 +40,12 @@ struct row_traits : detail::row_traits_is_unspecialized
 {
 };
 
-template <class RowType, class FieldType, FieldType RowType::* member>
+template <class RowType, class FieldType, FieldType RowType::* Member>
 struct member_descriptor
 {
+    using field_type = FieldType;
+    static constexpr auto member = Member;
+
     std::string_view name;
 };
 
@@ -50,8 +53,8 @@ template <auto member>
 constexpr auto mem(std::string_view name)
 {
     using traits = detail::member_pointer_traits<decltype(member)>;
-    using RowType = typename traits::row_type;
-    using FieldType = typename traits::field_type;
+    using RowType = typename traits::object_type;
+    using FieldType = typename traits::member_type;
     return member_descriptor<RowType, FieldType, member>{name};
 }
 
@@ -67,7 +70,7 @@ constexpr auto make_describe_members()
     using namespace boost::describe;
     using namespace boost::mp11;
     using row_members = describe_members<RowType, mod_public | mod_inherited>;
-    using members_as_tuple = mp_transform<std::tuple, row_members>;
+    using members_as_tuple = mp_rename<row_members, std::tuple>;
     return tuple_transform(
         [](auto d) {
             using D = decltype(d);

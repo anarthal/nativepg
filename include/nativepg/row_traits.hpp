@@ -15,6 +15,7 @@
 
 #include <string_view>
 #include <tuple>
+#include <type_traits>
 
 namespace nativepg {
 
@@ -40,23 +41,15 @@ struct row_traits : detail::row_traits_is_unspecialized
 {
 };
 
-template <class RowType, class FieldType, FieldType RowType::* Member>
+template <auto Member>
+    requires std::is_member_object_pointer_v<decltype(Member)>
 struct member_descriptor
 {
-    using field_type = FieldType;
+    using type = typename detail::member_pointer_traits<decltype(Member)>::object_type;
     static constexpr auto member = Member;
 
     std::string_view name;
 };
-
-template <auto member>
-constexpr auto mem(std::string_view name)
-{
-    using traits = detail::member_pointer_traits<decltype(member)>;
-    using RowType = typename traits::object_type;
-    using FieldType = typename traits::member_type;
-    return member_descriptor<RowType, FieldType, member>{name};
-}
 
 // Support for Boost.Describe
 // TODO: do we want this included by default?
@@ -74,7 +67,7 @@ constexpr auto make_describe_members()
     return tuple_transform(
         [](auto d) {
             using D = decltype(d);
-            return mem<D::pointer>(D::name);
+            return member_descriptor<D::pointer>(D::name);
         },
         members_as_tuple{}
     );

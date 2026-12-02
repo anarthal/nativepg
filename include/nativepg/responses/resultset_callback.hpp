@@ -37,7 +37,14 @@ namespace detail {
 
 // Helpers to interact with row_traits
 template <class T>
-inline constexpr std::size_t row_size_v = std::tuple_size_v<decltype(row_traits<T>::members)>;
+using row_members_t = std::remove_cv_t<decltype(row_traits<T>::members)>;
+
+template <class T>
+inline constexpr std::size_t row_size_v = std::tuple_size_v<row_members_t<T>>;
+
+// The C++ type of the I-th field in the row
+template <class T, std::size_t I>
+using row_field_type_t = typename boost::mp11::mp_at_c<row_members_t<T>, I>::field_type;
 
 template <class T>
 constexpr auto make_row_name_table()
@@ -71,12 +78,6 @@ std::error_code compute_pos_map(
     std::span<const std::string_view> name_table,
     std::span<pos_map_entry> output
 );
-
-template <class MemberDescriptor>
-struct map_member_descriptor
-{
-    using type = std::type_identity_t<typename MemberDescriptor::type>;
-};
 
 }  // namespace detail
 
@@ -115,16 +116,11 @@ class resultset_callback_t
         }
 
         // Metadata check
-        // TODO: this can be simplified
-        using type_identities = boost::mp11::
-            mp_transform<detail::map_member_descriptor, std::remove_cv_t<decltype(row_traits<T>::members)>>;
-        std::size_t idx = 0u;
         std::error_code ec;
-        boost::mp11::mp_for_each<type_identities>([&idx, &ec, &pos_map = pos_map_](auto type_identity) {
-            using FieldType = typename decltype(type_identity)::type;
-            auto ec2 = field_is_compatible<FieldType>(pos_map[idx++].type_oid);
+        boost::mp11::mp_for_each<boost::mp11::mp_iota_c<detail::row_size_v<T>>>([&](auto ic) {
+            using FieldType = detail::row_field_type_t<T, decltype(ic)::value>;
             if (!ec)
-                ec = ec2;
+                ec = field_is_compatible<FieldType>(pos_map_[ic].type_oid);
         });
         if (ec)
         {

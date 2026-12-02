@@ -17,6 +17,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 #include <vector>
@@ -39,7 +40,18 @@ template <class T>
 inline constexpr std::size_t row_size_v = std::tuple_size_v<decltype(row_traits<T>::members)>;
 
 template <class T>
-inline constexpr std::array<std::string_view, row_size_v<T>> row_name_table_v;  // TODO
+constexpr auto make_row_name_table()
+{
+    return boost::mp11::tuple_apply(
+        [](const auto&... descriptors) {
+            return std::array<std::string_view, sizeof...(descriptors)>{descriptors.name...};
+        },
+        row_traits<T>::members
+    );
+}
+
+template <class T>
+inline constexpr std::array<std::string_view, row_size_v<T>> row_name_table_v = make_row_name_table<T>();
 
 struct pos_map_entry
 {

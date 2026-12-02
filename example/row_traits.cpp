@@ -21,17 +21,25 @@ using namespace nativepg;
 namespace capy = boost::capy;
 namespace corosio = boost::corosio;
 
+// A C++ type representing a row in a SQL query
 struct myrow
 {
     std::string first_field;
     std::int32_t second_field;
 };
 
+// You need to specify some metadata for the row to be usable by the library.
+// You can do this by using C++26 reflection or Boost.Describe, or by
+// manually specializing this trait. With trait specialization, you can
+// customize field mappings.
 template <>
 struct nativepg::row_traits<myrow>
 {
     inline static constexpr auto members = std::tuple{
+        // Database field named 'f1' will be mapped to 'first_field'
         nativepg::member_descriptor<&myrow::first_field>{"f1"},
+
+        // Database field named 'f3' will be mapped to 'second_field'
         nativepg::member_descriptor<&myrow::second_field>{"f3"},
     };
 };

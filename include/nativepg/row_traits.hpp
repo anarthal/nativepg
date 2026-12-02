@@ -53,17 +53,24 @@ struct member_descriptor
 
 namespace detail {
 
+// Can MemPtr be used as a pointer-to-member to a T object?
+// The member may have been declared by a base class of T.
+template <class T, auto MemPtr>
+inline constexpr bool is_member_object_pointer_of_v = requires(T& row) { row.*MemPtr; };
+
 // Is Members a std::tuple of member_descriptors, all of them applicable to a T object?
 template <class T, class Members>
 inline constexpr bool is_member_tuple_v = false;
 
 template <class T, auto... MemPtr>
-inline constexpr bool is_member_tuple_v<T, std::tuple<member_descriptor<MemPtr>...>> = true;
+inline constexpr bool is_member_tuple_v<
+    T,
+    std::tuple<member_descriptor<MemPtr>...>> = (is_member_object_pointer_of_v<T, MemPtr> && ...);
 
 }  // namespace detail
 
-// A type satisfies this concept if it may be used as a row type,
-// as the target of into()/resultset_callback().
+// A type satisfies this concept if it may be used as a row type - that is,
+// as the target of into() or resultset_callback().
 template <class T>
 concept row_type =
     // If this concept is not satisfied, your type does not have the required
@@ -73,11 +80,12 @@ concept row_type =
 
     requires {
         // If you are seeing an error message pointing to this expression, your
-        // row_traits specialization is missing a static 'members' data member.
+        // row_traits specialization is missing a static members data member.
         row_traits<T>::members;
 
         // If you are seeing an error message pointing to this expression, members is
-        // not a std::tuple of member_descriptor objects.
+        // not a std::tuple of member_descriptor objects, or one of the descriptors
+        // refers to a member that does not belong to your row type.
         requires detail::is_member_tuple_v<T, std::remove_cv_t<decltype(row_traits<T>::members)>>;
     };
 

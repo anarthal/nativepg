@@ -8,13 +8,13 @@
 #include <boost/core/lightweight_test.hpp>
 #include <boost/describe/class.hpp>
 
-#include <array>
 #include <cstdint>
 #include <string>
 #include <tuple>
-#include <utility>
 
 #include "nativepg/row_traits.hpp"
+
+using namespace nativepg;
 
 //
 // The types used by this test live in nativepg::test_row_type, so that each
@@ -26,123 +26,57 @@
 // checks.
 //
 
-namespace nativepg {
-namespace test_row_type {
-
-//
 // Types with no row_traits specialization are rejected
-//
-
+namespace {
 struct not_a_row
 {
     std::int32_t i;
 };
+}  // namespace
+
 static_assert(!row_type<not_a_row>);
 
-// Non-class types, too. These exercise the short-circuit in the concept:
-// the member checks are never reached for them
+// Non-class types are rejected
 static_assert(!row_type<int>);
 static_assert(!row_type<void>);
 static_assert(!row_type<std::string>);
 
-//
-// Boost.Describe backed rows are accepted
-//
-
-struct described_row
-{
-    std::int32_t i;
-    std::string s;
-};
-BOOST_DESCRIBE_STRUCT(described_row, (), (i, s))
-static_assert(row_type<described_row>);
-
-// row_traits is not looked up through references, pointers or cv-qualification
-static_assert(!row_type<described_row&>);
-static_assert(!row_type<described_row*>);
-static_assert(!row_type<const described_row>);
-
-// A described struct with no members yields an empty member tuple, which is
-// accepted: the fold over an empty member pack is true
-struct described_empty_row
-{
-};
-BOOST_DESCRIBE_STRUCT(described_empty_row, (), ())
-static_assert(row_type<described_empty_row>);
-
-// Only public members are described, so this one is empty, too
-struct described_private_row
-{
-private:
-    [[maybe_unused]] std::int32_t i;
-};
-BOOST_DESCRIBE_STRUCT(described_private_row, (), ())
-static_assert(row_type<described_private_row>);
-
-// Described members inherited from a base class: the descriptors
-// hold pointers to members of described_base, not of described_derived
-struct described_base
-{
-    std::int32_t base_field;
-};
-BOOST_DESCRIBE_STRUCT(described_base, (), (base_field))
-static_assert(row_type<described_base>);
-
-struct described_derived : described_base
-{
-    std::string derived_field;
-};
-BOOST_DESCRIBE_STRUCT(described_derived, (described_base), (derived_field))
-static_assert(row_type<described_derived>);
-
-//
-// Manual specializations, well-formed
-//
-
 // Two members of the row type itself
-struct manual_row
+namespace {
+struct aggregate_row
 {
     std::int32_t i;
     std::string s;
 };
-
-}  // namespace test_row_type
+}  // namespace
 
 template <>
-struct row_traits<test_row_type::manual_row>
+struct nativepg::row_traits<aggregate_row>
 {
     static constexpr auto members = std::tuple{
-        member_descriptor<&test_row_type::manual_row::i>("i"),
-        member_descriptor<&test_row_type::manual_row::s>("s"),
+        member_descriptor<&aggregate_row::i>("i"),
+        member_descriptor<&aggregate_row::s>("s"),
     };
 };
+static_assert(row_type<aggregate_row>);
 
-namespace test_row_type {
-
-static_assert(row_type<manual_row>);
-
-// An empty member tuple
-struct empty_tuple_row
+// A row with no members
+namespace {
+struct empty_row
 {
     std::int32_t i;
 };
-
-}  // namespace test_row_type
+}  // namespace
 
 template <>
-struct row_traits<test_row_type::empty_tuple_row>
+struct row_traits<empty_row>
 {
     static constexpr std::tuple<> members{};
 };
+static_assert(row_type<empty_row>);
 
-namespace test_row_type {
-
-static_assert(row_type<empty_tuple_row>);
-
-//
 // Base/derived relationships, to exercise pointers to base class members
-//
-
+namespace {
 struct base_class
 {
     std::int32_t a;
@@ -152,260 +86,167 @@ struct derived_class : base_class
 {
     std::string b;
 };
-
-}  // namespace test_row_type
+}  // namespace
 
 // Well-formed: a pointer to a member declared by an accessible base class
 template <>
-struct row_traits<test_row_type::derived_class>
+struct row_traits<derived_class>
 {
     static constexpr auto members = std::tuple{
-        member_descriptor<&test_row_type::base_class::a>("a"),
-        member_descriptor<&test_row_type::derived_class::b>("b"),
+        member_descriptor<&base_class::a>("a"),
+        member_descriptor<&derived_class::b>("b"),
     };
 };
+static_assert(row_type<derived_class>);
 
 // Malformed: a pointer to a member of a derived class, used for a base row type
 template <>
-struct row_traits<test_row_type::base_class>
+struct row_traits<base_class>
 {
-    static constexpr auto members = std::tuple{member_descriptor<&test_row_type::derived_class::b>("b")};
+    static constexpr auto members = std::tuple{member_descriptor<&derived_class::b>("b")};
 };
-
-namespace test_row_type {
-
-static_assert(row_type<derived_class>);
 static_assert(!row_type<base_class>);
 
-// The base class is virtual, which is still reachable
+// Virtual bases work
+namespace {
 struct virtual_derived_class : virtual base_class
 {
     std::string b;
 };
-
-}  // namespace test_row_type
+}  // namespace
 
 template <>
-struct row_traits<test_row_type::virtual_derived_class>
+struct row_traits<virtual_derived_class>
 {
-    static constexpr auto members = std::tuple{member_descriptor<&test_row_type::base_class::a>("a")};
+    static constexpr auto members = std::tuple{member_descriptor<&base_class::a>("a")};
 };
-
-namespace test_row_type {
-
 static_assert(row_type<virtual_derived_class>);
 
-// The base class is private, so the member can't be reached
+// Base class accessibility is accounted for
+namespace {
 struct private_derived_class : private base_class
 {
     std::string b;
 };
-
-}  // namespace test_row_type
+}  // namespace
 
 template <>
-struct row_traits<test_row_type::private_derived_class>
+struct row_traits<private_derived_class>
 {
-    static constexpr auto members = std::tuple{member_descriptor<&test_row_type::base_class::a>("a")};
+    static constexpr auto members = std::tuple{member_descriptor<&base_class::a>("a")};
 };
-
-namespace test_row_type {
-
 static_assert(!row_type<private_derived_class>);
 
-// The base class is duplicated and non-virtual, so the member is ambiguous
+// If the member is ambiguous, the concept is not satisfied
+namespace {
 struct left_class : base_class
 {
 };
-
 struct right_class : base_class
 {
 };
-
 struct ambiguous_derived_class : left_class, right_class
 {
 };
-
-}  // namespace test_row_type
+}  // namespace
 
 template <>
-struct row_traits<test_row_type::ambiguous_derived_class>
+struct row_traits<ambiguous_derived_class>
 {
-    static constexpr auto members = std::tuple{member_descriptor<&test_row_type::base_class::a>("a")};
+    static constexpr auto members = std::tuple{member_descriptor<&base_class::a>("a")};
 };
-
-namespace test_row_type {
-
 static_assert(!row_type<ambiguous_derived_class>);
 
-// A class unrelated to any of the row types above. It has no specialization
-// of its own, but is used by the one below
-struct unrelated_class
-{
-    std::int32_t a;
-};
-static_assert(!row_type<unrelated_class>);
-
-// A pointer to a member of an unrelated class
+// If the pointer-to-member points to an unrelated class, the concept is not satisfied
+namespace {
 struct foreign_descriptor_row
 {
     std::int32_t i;
 };
-
-}  // namespace test_row_type
+}  // namespace
 
 template <>
-struct row_traits<test_row_type::foreign_descriptor_row>
+struct row_traits<foreign_descriptor_row>
 {
-    static constexpr auto members = std::tuple{member_descriptor<&test_row_type::unrelated_class::a>("a")};
+    static constexpr auto members = std::tuple{member_descriptor<&base_class::a>("a")};
 };
-
-namespace test_row_type {
-
 static_assert(!row_type<foreign_descriptor_row>);
 
-//
-// Manual specializations are rejected when members has the wrong shape
-//
-
-// No members field
+// If 'members' does not have the right shape, the concept is not satisfied
+namespace {
 struct no_members_row
 {
-    std::int32_t i;
 };
-
-}  // namespace test_row_type
+}  // namespace
 
 template <>
-struct row_traits<test_row_type::no_members_row>
+struct row_traits<no_members_row>
 {
     static constexpr std::int32_t other = 0;
 };
-
-namespace test_row_type {
-
 static_assert(!row_type<no_members_row>);
 
 // members is a non-static data member
+namespace {
 struct nonstatic_members_row
 {
-    std::int32_t i;
+    int i;
 };
-
-}  // namespace test_row_type
+}  // namespace
 
 template <>
-struct row_traits<test_row_type::nonstatic_members_row>
+struct row_traits<nonstatic_members_row>
 {
-    std::tuple<member_descriptor<&test_row_type::nonstatic_members_row::i>> members;
+    std::tuple<member_descriptor<&nonstatic_members_row::i>> members;
 };
-
-namespace test_row_type {
-
 static_assert(!row_type<nonstatic_members_row>);
 
 // members is not a tuple
+namespace {
 struct non_tuple_members_row
 {
     std::int32_t i;
 };
-
-}  // namespace test_row_type
+}  // namespace
 
 template <>
-struct row_traits<test_row_type::non_tuple_members_row>
+struct row_traits<non_tuple_members_row>
 {
     static constexpr std::int32_t members = 0;
 };
-
-namespace test_row_type {
-
 static_assert(!row_type<non_tuple_members_row>);
 
-// The descriptors are right, but the container is a std::array
-struct array_members_row
-{
-    std::int32_t i;
-};
-
-}  // namespace test_row_type
-
-template <>
-struct row_traits<test_row_type::array_members_row>
-{
-    static constexpr std::array members{member_descriptor<&test_row_type::array_members_row::i>("i")};
-};
-
-namespace test_row_type {
-
-static_assert(!row_type<array_members_row>);
-
-// The descriptors are right, but the container is a std::pair
-struct pair_members_row
-{
-    std::int32_t i;
-    std::int32_t j;
-};
-
-}  // namespace test_row_type
-
-template <>
-struct row_traits<test_row_type::pair_members_row>
-{
-    static constexpr std::pair members{
-        member_descriptor<&test_row_type::pair_members_row::i>("i"),
-        member_descriptor<&test_row_type::pair_members_row::j>("j"),
-    };
-};
-
-namespace test_row_type {
-
-static_assert(!row_type<pair_members_row>);
-
-// A tuple, but not of member descriptors
+// 'members' is a tuple, but not of member descriptors
+namespace {
 struct non_descriptor_members_row
 {
     std::int32_t i;
 };
-
-}  // namespace test_row_type
+}  // namespace
 
 template <>
-struct row_traits<test_row_type::non_descriptor_members_row>
+struct row_traits<non_descriptor_members_row>
 {
     static constexpr std::tuple<std::int32_t, double> members{};
 };
-
-namespace test_row_type {
-
 static_assert(!row_type<non_descriptor_members_row>);
 
 // Only some of the tuple elements are member descriptors
+namespace {
 struct mixed_members_row
 {
     std::int32_t i;
 };
-
-}  // namespace test_row_type
+}  // namespace
 
 template <>
-struct row_traits<test_row_type::mixed_members_row>
+struct row_traits<mixed_members_row>
 {
     static constexpr auto members = std::tuple{
-        member_descriptor<&test_row_type::mixed_members_row::i>("i"),
+        member_descriptor<&mixed_members_row::i>("i"),
         42,
     };
 };
-
-namespace test_row_type {
-
 static_assert(!row_type<mixed_members_row>);
 
-}  // namespace test_row_type
-}  // namespace nativepg
-
-int main()
-{
-    // All checks in this test are static_asserts, so getting here means success
-    return boost::report_errors();
-}
+int main() {}

@@ -66,5 +66,8 @@ if (NATIVEPG_COROSIO_API)
 
     add_executable(nativepg_resultsets resultsets.cpp)
     target_link_libraries(nativepg_resultsets PRIVATE nativepg_corosio)
+
+    add_executable(nativepg_row_traits row_traits.cpp)
+    target_link_libraries(nativepg_row_traits PRIVATE nativepg_corosio)
 endif()
 

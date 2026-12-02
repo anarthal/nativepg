@@ -48,7 +48,7 @@ using row_descriptor_t = boost::mp11::mp_at_c<row_members_t<T>, I>;
 
 // The C++ type of the I-th field in the row
 template <class T, std::size_t I>
-using row_field_type_t = typename row_descriptor_t<T, I>::field_type;
+using row_field_type_t = typename row_descriptor_t<T, I>::type;
 
 template <class T>
 constexpr auto make_row_name_table()

@@ -24,15 +24,14 @@ struct row_traits_is_unspecialized
 {
 };
 
-// Decomposes a pointer-to-data-member type into the class and member types
+// Gets the member type, given a pointer-to-data-member type
 template <class T>
-struct member_pointer_traits;
+struct member_object_type;
 
 template <class Object, class Member>
-struct member_pointer_traits<Member Object::*>
+struct member_object_type<Member Object::*>
 {
-    using object_type = Object;
-    using member_type = Member;
+    using type = Member;
 };
 }  // namespace detail
 
@@ -45,7 +44,7 @@ template <auto Member>
     requires std::is_member_object_pointer_v<decltype(Member)>
 struct member_descriptor
 {
-    using type = typename detail::member_pointer_traits<decltype(Member)>::member_type;
+    using type = typename detail::member_object_type<decltype(Member)>::type;
     static constexpr auto member = Member;
 
     std::string_view name;

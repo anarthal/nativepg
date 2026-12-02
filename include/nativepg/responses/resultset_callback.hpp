@@ -87,7 +87,8 @@ std::error_code compute_pos_map(
 
 // Handles a resultset (i.e. a row_description + data_rows + command_complete)
 // by invoking a user-supplied callback
-template <class T, std::invocable<T&&> Callback>
+// TODO: template argument validation could be better
+template <row_type T, std::invocable<T&&> Callback>
 class resultset_callback_t
 {
     enum class state_t
@@ -254,7 +255,7 @@ public:
 };
 
 // Helper to create resultset callbacks
-template <class T, std::invocable<T&&> Callback>
+template <row_type T, std::invocable<T&&> Callback>
 auto resultset_callback(Callback&& cb, command_info* info = nullptr)
 {
     return resultset_callback_t<T, std::decay_t<Callback>>{std::forward<Callback>(cb), info};

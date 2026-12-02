@@ -13,6 +13,7 @@
 #include <boost/mp11/list.hpp>
 #include <boost/mp11/tuple.hpp>
 
+#include <concepts>
 #include <string_view>
 #include <tuple>
 #include <type_traits>
@@ -49,6 +50,36 @@ struct member_descriptor
 
     std::string_view name;
 };
+
+namespace detail {
+
+// Is Members a std::tuple of member_descriptors, all of them applicable to a T object?
+template <class T, class Members>
+inline constexpr bool is_member_tuple_v = false;
+
+template <class T, auto... MemPtr>
+inline constexpr bool is_member_tuple_v<T, std::tuple<member_descriptor<MemPtr>...>> = true;
+
+}  // namespace detail
+
+// A type satisfies this concept if it may be used as a row type,
+// as the target of into()/resultset_callback().
+template <class T>
+concept row_type =
+    // If this concept is not satisfied, your type does not have the required
+    // row_traits specialization. If you are relying on Boost.Describe, check that
+    // the BOOST_DESCRIBE_STRUCT invocation for your type is visible at this point.
+    !std::derived_from<row_traits<T>, detail::row_traits_is_unspecialized> &&
+
+    requires {
+        // If you are seeing an error message pointing to this expression, your
+        // row_traits specialization is missing a static 'members' data member.
+        row_traits<T>::members;
+
+        // If you are seeing an error message pointing to this expression, members is
+        // not a std::tuple of member_descriptor objects.
+        requires detail::is_member_tuple_v<T, std::remove_cv_t<decltype(row_traits<T>::members)>>;
+    };
 
 // Support for Boost.Describe
 // TODO: do we want this included by default?

@@ -42,9 +42,13 @@ using row_members_t = std::remove_cv_t<decltype(row_traits<T>::members)>;
 template <class T>
 inline constexpr std::size_t row_size_v = std::tuple_size_v<row_members_t<T>>;
 
+// The member descriptor for the I-th field in the row
+template <class T, std::size_t I>
+using row_descriptor_t = boost::mp11::mp_at_c<row_members_t<T>, I>;
+
 // The C++ type of the I-th field in the row
 template <class T, std::size_t I>
-using row_field_type_t = typename boost::mp11::mp_at_c<row_members_t<T>, I>::field_type;
+using row_field_type_t = typename row_descriptor_t<T, I>::field_type;
 
 template <class T>
 constexpr auto make_row_name_table()
@@ -150,14 +154,13 @@ class resultset_callback_t
         // Now invoke parse
         T row{};
         std::error_code ec;
-        std::size_t idx = 0u;  // TODO: improve
-        boost::mp11::tuple_for_each(row_traits<T>::members, [&ec, &idx, &row, this](auto mem_desc) {
-            const detail::pos_map_entry& ent = pos_map_[idx++];
+        boost::mp11::mp_for_each<boost::mp11::mp_iota_c<detail::row_size_v<T>>>([&](auto ic) {
+            using Descriptor = detail::row_descriptor_t<T, decltype(ic)::value>;
+            if (ec)
+                return;
+            const detail::pos_map_entry& ent = pos_map_[ic];
             const field_view fv = random_access_data_.at(ent.db_index);
-            std::error_code
-                ec2 = field_parse(fv, ent.type_oid, ent.fmt_code, row.*(decltype(mem_desc)::member));
-            if (!ec)
-                ec = ec2;
+            ec = field_parse(fv, ent.type_oid, ent.fmt_code, row.*Descriptor::member);
         });
 
         if (ec)

@@ -45,7 +45,7 @@ template <auto Member>
     requires std::is_member_object_pointer_v<decltype(Member)>
 struct member_descriptor
 {
-    using type = typename detail::member_pointer_traits<decltype(Member)>::object_type;
+    using type = typename detail::member_pointer_traits<decltype(Member)>::member_type;
     static constexpr auto member = Member;
 
     std::string_view name;

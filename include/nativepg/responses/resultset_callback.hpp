@@ -105,7 +105,7 @@ class resultset_callback_t
         // Metadata check
         // TODO: this can be simplified
         using type_identities = boost::mp11::
-            mp_transform<detail::map_member_descriptor, decltype(row_traits<T>::members)>;
+            mp_transform<detail::map_member_descriptor, std::remove_cv_t<decltype(row_traits<T>::members)>>;
         std::size_t idx = 0u;
         std::error_code ec;
         boost::mp11::mp_for_each<type_identities>([&idx, &ec, &pos_map = pos_map_](auto type_identity) {

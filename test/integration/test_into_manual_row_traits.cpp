@@ -21,56 +21,45 @@
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/test_range_eq.hpp"
 
+// Test that specializing row_traits manually can be used with into().
+
 namespace capy = boost::capy;
+using namespace nativepg;
 using namespace nativepg::test;
 
-//
-// The types used by this test live in nativepg::test_into_manual_row_traits, so
-// that each row_traits specialization can be written next to the type it
-// describes: an explicit specialization must be declared in a namespace
-// enclosing the primary template. The comparison and streaming operators are
-// written by hand rather than derived from row_traits, so that a wrong member
-// in a specialization can't make both the parse and the check agree.
-//
-
-namespace nativepg {
-namespace test_into_manual_row_traits {
+namespace {
 
 //
-// A plain row. The query returns the columns in an order that doesn't match
-// the one in the C++ struct, so a positional mapping would get it wrong
+// A plain row
 //
-
 struct normal_row
 {
     std::int32_t i;
     std::string s;
     double d;
+
+    constexpr friend bool operator==(const normal_row& lhs, const normal_row& rhs) = default;
+
+    friend std::ostream& operator<<(std::ostream& os, const normal_row& v)
+    {
+        return os << "{.i = " << v.i << ", .s = " << v.s << ", .d = " << v.d << "}";
+    }
 };
 
-inline bool operator==(const normal_row& lhs, const normal_row& rhs)
-{
-    return lhs.i == rhs.i && lhs.s == rhs.s && lhs.d == rhs.d;
-}
-
-inline std::ostream& operator<<(std::ostream& os, const normal_row& v)
-{
-    return os << "{.i = " << v.i << ", .s = " << v.s << ", .d = " << v.d << "}";
-}
-
-}  // namespace test_into_manual_row_traits
+}  // namespace
 
 template <>
-struct row_traits<test_into_manual_row_traits::normal_row>
+struct nativepg::row_traits<normal_row>
 {
+    // Not in the same order as the query fields or the C++ member order
     static constexpr auto members = std::tuple{
-        member_descriptor<&test_into_manual_row_traits::normal_row::i>("i"),
-        member_descriptor<&test_into_manual_row_traits::normal_row::s>("s"),
-        member_descriptor<&test_into_manual_row_traits::normal_row::d>("d"),
+        member_descriptor<&normal_row::s>("s"),
+        member_descriptor<&normal_row::i>("i"),
+        member_descriptor<&normal_row::d>("d"),
     };
 };
 
-namespace test_into_manual_row_traits {
+namespace {
 
 capy::task<> test_normal_row()
 {
@@ -79,9 +68,7 @@ capy::task<> test_normal_row()
 
     // The DB returns the columns as (d, s, i)
     request req;
-    req.add_query(
-        "SELECT * FROM (VALUES (1.5::float8, 'abc'::text, 42), (2.5, 'def', 10)) AS t(d, s, i)"
-    );
+    req.add_query("SELECT * FROM (VALUES (1.5::float8, 'abc'::text, 42), (2.5, 'def', 10)) AS t(d, s, i)");
     std::vector<normal_row> rows;
 
     // Execute
@@ -89,54 +76,47 @@ capy::task<> test_normal_row()
         co_return;
 
     // Check
-    test_range_eq(
-        rows,
-        std::vector<normal_row>{
-            {.i = 42, .s = "abc", .d = 1.5},
-            {.i = 10, .s = "def", .d = 2.5},
-        }
-    );
+    const std::vector<normal_row> expected{
+        {.i = 42, .s = "abc", .d = 1.5},
+        {.i = 10, .s = "def", .d = 2.5},
+    };
+    test_range_eq(rows, expected);
 }
 
 //
-// A row that inherits part of its fields. The descriptor for the inherited
-// field is a pointer to a member of the base class
+// Inheritance works. We can use descriptors with pointers to the base class.
 //
-
 struct base_row
 {
     std::int32_t base_i;
+
+    friend constexpr bool operator==(const base_row& lhs, const base_row& rhs) = default;
 };
 
 struct derived_row : base_row
 {
     std::string derived_s;
+
+    friend constexpr bool operator==(const derived_row& lhs, const derived_row& rhs) = default;
+
+    friend std::ostream& operator<<(std::ostream& os, const derived_row& v)
+    {
+        return os << "{.base_i = " << v.base_i << ", .derived_s = " << v.derived_s << "}";
+    }
 };
 
-inline bool operator==(const derived_row& lhs, const derived_row& rhs)
-{
-    return lhs.base_i == rhs.base_i && lhs.derived_s == rhs.derived_s;
-}
+}  // namespace
 
-inline std::ostream& operator<<(std::ostream& os, const derived_row& v)
-{
-    return os << "{.base_i = " << v.base_i << ", .derived_s = " << v.derived_s << "}";
-}
-
-}  // namespace test_into_manual_row_traits
-
-// Unlike Boost.Describe, which always lists inherited members first,
-// a manual specialization may list them in any order
 template <>
-struct row_traits<test_into_manual_row_traits::derived_row>
+struct nativepg::row_traits<derived_row>
 {
     static constexpr auto members = std::tuple{
-        member_descriptor<&test_into_manual_row_traits::derived_row::derived_s>("derived_s"),
-        member_descriptor<&test_into_manual_row_traits::base_row::base_i>("base_i"),
+        member_descriptor<&derived_row::derived_s>("derived_s"),
+        member_descriptor<&base_row::base_i>("base_i"),
     };
 };
 
-namespace test_into_manual_row_traits {
+namespace {
 
 capy::task<> test_inherited_fields()
 {
@@ -152,36 +132,37 @@ capy::task<> test_inherited_fields()
         co_return;
 
     // Check
-    test_range_eq(rows, std::vector<derived_row>{{{.base_i = 7}, "xyz"}});
+    const std::vector<derived_row> expected{
+        {{.base_i = 7}, "xyz"}
+    };
+    test_range_eq(rows, expected);
 }
 
 //
-// A row with no fields at all. The resultset carries no columns,
-// and we get one (empty) row per row the DB sends
+// An empty row. Not a usual case, but can arise in template code
 //
-
 struct empty_row
 {
 };
 
-}  // namespace test_into_manual_row_traits
+}  // namespace
 
 template <>
-struct row_traits<test_into_manual_row_traits::empty_row>
+struct nativepg::row_traits<empty_row>
 {
     static constexpr std::tuple<> members{};
 };
 
-namespace test_into_manual_row_traits {
+namespace {
 
 capy::task<> test_empty_row()
 {
     // Setup
     auto conn = co_await establish_connection();
 
-    // An empty target list is valid SQL, and yields a resultset with no columns
+    // Excess fields are ignored
     request req;
-    req.add_query("SELECT FROM (VALUES (1), (2)) AS t");
+    req.add_query("SELECT 42");
     std::vector<empty_row> rows;
 
     // Execute
@@ -189,56 +170,48 @@ capy::task<> test_empty_row()
         co_return;
 
     // Check
-    BOOST_TEST_EQ(rows.size(), 2u);
+    BOOST_TEST_EQ(rows.size(), 1u);
 }
 
 //
 // The names a specialization declares are Postgres names, and need not be
-// valid C++ identifiers, let alone match the names of the members they map to
+// valid C++ identifiers
 //
-
 struct renamed_row
 {
     std::int32_t id;
     double total;
     std::string label;
+
+    friend constexpr bool operator==(const renamed_row& lhs, const renamed_row& rhs) = default;
+
+    friend std::ostream& operator<<(std::ostream& os, const renamed_row& v)
+    {
+        return os << "{.id = " << v.id << ", .total = " << v.total << ", .label = " << v.label << "}";
+    }
 };
 
-inline bool operator==(const renamed_row& lhs, const renamed_row& rhs)
-{
-    return lhs.id == rhs.id && lhs.total == rhs.total && lhs.label == rhs.label;
-}
-
-inline std::ostream& operator<<(std::ostream& os, const renamed_row& v)
-{
-    return os << "{.id = " << v.id << ", .total = " << v.total << ", .label = " << v.label << "}";
-}
-
-}  // namespace test_into_manual_row_traits
+}  // namespace
 
 template <>
-struct row_traits<test_into_manual_row_traits::renamed_row>
+struct nativepg::row_traits<renamed_row>
 {
     static constexpr auto members = std::tuple{
-        member_descriptor<&test_into_manual_row_traits::renamed_row::id>("user id"),
-        member_descriptor<&test_into_manual_row_traits::renamed_row::total>("total amount"),
-        member_descriptor<&test_into_manual_row_traits::renamed_row::label>("Label?"),
+        member_descriptor<&renamed_row::id>("user id"),
+        member_descriptor<&renamed_row::total>("total amount"),
+        member_descriptor<&renamed_row::label>("Label?"),
     };
 };
 
-namespace test_into_manual_row_traits {
+namespace {
 
 capy::task<> test_names_dont_match_members()
 {
     // Setup
     auto conn = co_await establish_connection();
 
-    // Quoted identifiers, so the DB keeps the spaces and the case.
-    // None of these is a valid C++ identifier
     request req;
-    req.add_query(
-        R"(SELECT 'hello'::text AS "Label?", 1.5::float8 AS "total amount", 9 AS "user id")"
-    );
+    req.add_query(R"(SELECT 'hello'::text AS "Label?", 1.5::float8 AS "total amount", 9 AS "user id")");
     std::vector<renamed_row> rows;
 
     // Execute
@@ -246,16 +219,16 @@ capy::task<> test_names_dont_match_members()
         co_return;
 
     // Check
-    test_range_eq(rows, std::vector<renamed_row>{{.id = 9, .total = 1.5, .label = "hello"}});
+    const std::vector<renamed_row> expected{
+        {.id = 9, .total = 1.5, .label = "hello"}
+    };
+    test_range_eq(rows, expected);
 }
 
-}  // namespace test_into_manual_row_traits
-}  // namespace nativepg
+}  // namespace
 
 int main()
 {
-    using namespace nativepg::test_into_manual_row_traits;
-
     run_coroutine_test(test_normal_row());
     run_coroutine_test(test_inherited_fields());
     run_coroutine_test(test_empty_row());

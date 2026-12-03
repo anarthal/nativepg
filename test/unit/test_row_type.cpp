@@ -69,7 +69,7 @@ struct empty_row
 }  // namespace
 
 template <>
-struct row_traits<empty_row>
+struct nativepg::row_traits<empty_row>
 {
     static constexpr std::tuple<> members{};
 };
@@ -90,7 +90,7 @@ struct derived_class : base_class
 
 // Well-formed: a pointer to a member declared by an accessible base class
 template <>
-struct row_traits<derived_class>
+struct nativepg::row_traits<derived_class>
 {
     static constexpr auto members = std::tuple{
         member_descriptor<&base_class::a>("a"),
@@ -101,7 +101,7 @@ static_assert(row_type<derived_class>);
 
 // Malformed: a pointer to a member of a derived class, used for a base row type
 template <>
-struct row_traits<base_class>
+struct nativepg::row_traits<base_class>
 {
     static constexpr auto members = std::tuple{member_descriptor<&derived_class::b>("b")};
 };
@@ -116,7 +116,7 @@ struct virtual_derived_class : virtual base_class
 }  // namespace
 
 template <>
-struct row_traits<virtual_derived_class>
+struct nativepg::row_traits<virtual_derived_class>
 {
     static constexpr auto members = std::tuple{member_descriptor<&base_class::a>("a")};
 };
@@ -131,7 +131,7 @@ struct private_derived_class : private base_class
 }  // namespace
 
 template <>
-struct row_traits<private_derived_class>
+struct nativepg::row_traits<private_derived_class>
 {
     static constexpr auto members = std::tuple{member_descriptor<&base_class::a>("a")};
 };
@@ -151,7 +151,7 @@ struct ambiguous_derived_class : left_class, right_class
 }  // namespace
 
 template <>
-struct row_traits<ambiguous_derived_class>
+struct nativepg::row_traits<ambiguous_derived_class>
 {
     static constexpr auto members = std::tuple{member_descriptor<&base_class::a>("a")};
 };
@@ -166,7 +166,7 @@ struct foreign_descriptor_row
 }  // namespace
 
 template <>
-struct row_traits<foreign_descriptor_row>
+struct nativepg::row_traits<foreign_descriptor_row>
 {
     static constexpr auto members = std::tuple{member_descriptor<&base_class::a>("a")};
 };
@@ -180,7 +180,7 @@ struct no_members_row
 }  // namespace
 
 template <>
-struct row_traits<no_members_row>
+struct nativepg::row_traits<no_members_row>
 {
     [[maybe_unused]] static constexpr std::int32_t other = 0;
 };
@@ -195,7 +195,7 @@ struct nonstatic_members_row
 }  // namespace
 
 template <>
-struct row_traits<nonstatic_members_row>
+struct nativepg::row_traits<nonstatic_members_row>
 {
     std::tuple<member_descriptor<&nonstatic_members_row::i>> members;
 };
@@ -210,7 +210,7 @@ struct non_tuple_members_row
 }  // namespace
 
 template <>
-struct row_traits<non_tuple_members_row>
+struct nativepg::row_traits<non_tuple_members_row>
 {
     static constexpr std::int32_t members = 0;
 };
@@ -225,7 +225,7 @@ struct non_descriptor_members_row
 }  // namespace
 
 template <>
-struct row_traits<non_descriptor_members_row>
+struct nativepg::row_traits<non_descriptor_members_row>
 {
     static constexpr std::tuple<std::int32_t, double> members{};
 };
@@ -240,7 +240,7 @@ struct mixed_members_row
 }  // namespace
 
 template <>
-struct row_traits<mixed_members_row>
+struct nativepg::row_traits<mixed_members_row>
 {
     static constexpr auto members = std::tuple{
         member_descriptor<&mixed_members_row::i>("i"),

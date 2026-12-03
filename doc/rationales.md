@@ -633,15 +633,20 @@ auto h = into(vec); // accepted, looks for a field named '_M_elems' in my machin
 
 ## Why having `row_traits`? Why not supporting just C++26 reflection annotations?
 
-- Very new, we need to support pre-C++26 users.
-- Annotations are intrusive, traits allow adapting existing types.
-- Annotations require including a nativepg header.
-  The trait can be defined separately, keeping business type headers clean.
+Annotations are very new, and we need to support pre-C++26 users.
+
+Even where they are available, annotations are intrusive: you must own
+the type to annotate it. A trait lets you adapt types you don't control.
+
+Annotating also means including a `nativepg` header from the header that
+declares your business types. Specializing a trait can be done elsewhere,
+keeping your type definitions free of dependencies.
 
 ## Why having a single `row_traits` for each type? Why not a 'reflection policy' tag that gets passed to `into`?
 
-- It's simpler.
-- It opens the possibility to re-use `row_traits` for composite types.
-  These are regular types, so the reflection tag would need to be passed
-  downstream to the parse functions. Having a single reflection policy
-  by type makes parsing composites trivial.
+It's simpler: there is a single answer to "how is this type mapped?".
+
+It also opens the possibility to re-use `row_traits` for composite types.
+Composites are regular types, and are parsed by the same machinery as
+any other field, so a policy tag would need to be passed down
+to the parse functions. With one mapping per type, we don't have this problem.

@@ -4,3 +4,4 @@ private/
 /.claude/
 /CLAUDE.md
 .venv/
+node_modules/

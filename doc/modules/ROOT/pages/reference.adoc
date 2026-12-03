@@ -13,7 +13,7 @@
 | *Connections*
 | *Requests and responses*
 
-| xref:reference:nativepg/co_connection.adoc[`co_connection`]
-| TODO
+| cpp:co_connection[]
+| cpp:std::vector[]
 
 |===

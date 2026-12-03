@@ -1,7 +1,8 @@
 {
   "dependencies": {
-    "@cppalliance/antora-downloads-extension": "^0.0.2",
     "@cppalliance/antora-cpp-reference-extension": "^0.1.2",
+    "@cppalliance/antora-cpp-tagfiles-extension": "^0.1.1",
+    "@cppalliance/antora-downloads-extension": "^0.0.2",
     "antora": "^3.2.3"
   }
 }

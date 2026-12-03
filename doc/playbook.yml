@@ -15,6 +15,11 @@ antora:
   extensions:
     - require: '@cppalliance/antora-cpp-reference-extension'
     - require: '@cppalliance/antora-downloads-extension'
+    - require: '@cppalliance/antora-cpp-tagfiles-extension'
+      cpp-tagfiles:
+        missing-symbol-log-level: error # error if we make typos
+        using-namespaces:
+          - nativepg
 
 asciidoc:
   attributes:

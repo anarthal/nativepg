@@ -17,6 +17,9 @@ project(nativepg_mrdocs LANGUAGES CXX)
 # only to our target of interest
 set(CMAKE_EXPORT_COMPILE_COMMANDS OFF)
 
+# include(CTest) activates BUILD_TESTING by default
+set(CACHE{BUILD_TESTING} VALUE OFF)
+
 # Add ourselves
 add_subdirectory(.. deps/nativepg)
 

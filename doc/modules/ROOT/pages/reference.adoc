@@ -8,17 +8,12 @@
 [#reference]
 = Reference
 
-[width=100%,cols="5*"]
+[width=100%,cols="2*"]
 |===
-
 | *Connections*
 | *Requests and responses*
 
-|
-xref:reference:nativepg/co_connection.adoc[`co_connection`]
-
-|
-
-Hola
+| xref:reference:nativepg/co_connection.adoc[`co_connection`]
+| TODO
 
 |===

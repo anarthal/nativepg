@@ -36,6 +36,7 @@
 #include "nativepg/request.hpp"
 #include "nativepg/responses/response_handler.hpp"
 
+/// The nativepg namespace (I know that this adds nothing, but it is required by MrDocs).
 namespace nativepg {
 
 class exec_state;
@@ -45,6 +46,7 @@ namespace detail {
 struct co_connection_impl;
 }
 
+/// A connection type.
 class co_connection
 {
     std::unique_ptr<detail::co_connection_impl> impl_;

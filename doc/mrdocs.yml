@@ -9,12 +9,10 @@ source-root: ../include
 compilation-database: ./CMakeLists.txt
 include-symbols:
   - "nativepg::**"
-exclude-symbols:
-  - "nativepg::detail::**"
-  - "nativepg::**::detail::**"
 sort-members: false
 base-url: https://github.com/anarthal/nativepg/blob/master/include/
 use-system-libc: true
+use-system-stdlib: true
 warn-as-error: true
 warn-if-undocumented: false
 warn-no-paramdoc: false

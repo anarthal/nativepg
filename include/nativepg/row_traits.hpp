@@ -80,8 +80,12 @@ concept row_type =
 
     requires {
         // If you are seeing an error message pointing to this expression, your
-        // row_traits specialization is missing a static members data member.
+        // row_traits specialization is missing a members data member.
         row_traits<T>::members;
+
+        // If you are seeing an error message pointing to this expression, members is
+        // a non-static data member. Declare it as static constexpr.
+        requires !std::is_member_pointer_v<decltype(&row_traits<T>::members)>;
 
         // If you are seeing an error message pointing to this expression, members is
         // not a std::tuple of member_descriptor objects, or one of the descriptors

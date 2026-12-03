@@ -182,7 +182,7 @@ struct no_members_row
 template <>
 struct row_traits<no_members_row>
 {
-    static constexpr std::int32_t other = 0;
+    [[maybe_unused]] static constexpr std::int32_t other = 0;
 };
 static_assert(!row_type<no_members_row>);
 

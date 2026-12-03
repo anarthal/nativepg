@@ -109,8 +109,7 @@ static_assert(num_members_v<derived_row> == 2u);
 static_assert(member_at<derived_row, 0> == &base_row::base_i);
 static_assert(member_at<derived_row, 1> == &derived_row::derived_s);
 
-// This is the point of the test: the inherited member yields a
-// std::int32_t base_row::*, not a std::int32_t derived_row::*
+// The inherited member yields a std::int32_t base_row::*, not a std::int32_t derived_row::*
 static_assert(std::is_same_v<member_pointer_t<derived_row, 0>, std::int32_t base_row::*>);
 static_assert(std::is_same_v<member_pointer_t<derived_row, 1>, std::string derived_row::*>);
 
@@ -168,8 +167,7 @@ static_assert(num_members_v<empty_row> == 0u);
 static_assert(std::is_same_v<members_t<empty_row>, std::tuple<>>);
 
 //
-// Types that are not aggregates are supported. Unlike Boost.Pfr,
-// Boost.Describe handles these
+// Types that are not aggregates are supported
 //
 
 struct non_aggregate_row
@@ -197,8 +195,7 @@ void test_non_aggregate_type()
 }
 
 //
-// Member functions and static data members may be described,
-// but must not become row fields
+// We don't ask for member functions or static data members
 //
 
 struct member_function_row
@@ -224,7 +221,7 @@ void test_member_functions_excluded()
 }
 
 //
-// Only public members become row fields
+// We only ask for public members
 //
 
 class access_row

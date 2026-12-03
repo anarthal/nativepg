@@ -12,6 +12,7 @@
 
 namespace nativepg {
 
+/// The client category
 const std::error_category& get_client_category();
 
 enum class client_errc : int

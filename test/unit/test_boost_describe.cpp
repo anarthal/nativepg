@@ -7,9 +7,8 @@
 
 #include <boost/core/lightweight_test.hpp>
 #include <boost/describe/class.hpp>
-#include <boost/mp11/tuple.hpp>
 
-#include <array>
+#include <cstddef>
 #include <cstdint>
 #include <string>
 #include <string_view>
@@ -17,10 +16,8 @@
 #include <type_traits>
 
 #include "nativepg/row_traits.hpp"
-#include "test_utils/test_range_eq.hpp"
 
 using namespace nativepg;
-using namespace nativepg::test;
 using namespace std::string_view_literals;
 
 namespace {
@@ -43,16 +40,11 @@ inline constexpr auto member_at = std::tuple_element_t<I, members_t<T>>::member;
 template <class T, std::size_t I>
 using member_pointer_t = std::remove_cv_t<decltype(member_at<T, I>)>;
 
-// The names declared by the descriptors, in order
-template <class T>
-constexpr auto member_names()
+// The name declared by the I-th descriptor
+template <class T, std::size_t I>
+constexpr std::string_view member_name_at()
 {
-    return boost::mp11::tuple_apply(
-        [](const auto&... descriptors) {
-            return std::array<std::string_view, sizeof...(descriptors)>{descriptors.name...};
-        },
-        row_traits<T>::members
-    );
+    return std::get<I>(row_traits<T>::members).name;
 }
 
 //
@@ -75,7 +67,9 @@ static_assert(member_at<normal_row, 2> == &normal_row::d);
 
 void test_normal_type()
 {
-    test_range_eq(member_names<normal_row>(), std::array{"i"sv, "s"sv, "d"sv});
+    BOOST_TEST_EQ((member_name_at<normal_row, 0>()), "i"sv);
+    BOOST_TEST_EQ((member_name_at<normal_row, 1>()), "s"sv);
+    BOOST_TEST_EQ((member_name_at<normal_row, 2>()), "d"sv);
 
     // Sanity check: the pointers can be applied to a row object
     normal_row row{};
@@ -115,8 +109,9 @@ static_assert(std::is_same_v<member_pointer_t<derived_row, 1>, std::string deriv
 
 void test_base_class()
 {
-    test_range_eq(member_names<base_row>(), std::array{"base_i"sv});
-    test_range_eq(member_names<derived_row>(), std::array{"base_i"sv, "derived_s"sv});
+    BOOST_TEST_EQ((member_name_at<base_row, 0>()), "base_i"sv);
+    BOOST_TEST_EQ((member_name_at<derived_row, 0>()), "base_i"sv);
+    BOOST_TEST_EQ((member_name_at<derived_row, 1>()), "derived_s"sv);
 
     // A pointer declared by the base class can still be applied to a derived object
     derived_row row{};
@@ -146,7 +141,9 @@ static_assert(std::is_same_v<member_pointer_t<grandchild_row, 2>, double grandch
 
 void test_two_inheritance_levels()
 {
-    test_range_eq(member_names<grandchild_row>(), std::array{"base_i"sv, "derived_s"sv, "gc_d"sv});
+    BOOST_TEST_EQ((member_name_at<grandchild_row, 0>()), "base_i"sv);
+    BOOST_TEST_EQ((member_name_at<grandchild_row, 1>()), "derived_s"sv);
+    BOOST_TEST_EQ((member_name_at<grandchild_row, 2>()), "gc_d"sv);
 
     grandchild_row row{};
     row.*member_at<grandchild_row, 1> = "abc";
@@ -188,7 +185,8 @@ static_assert(member_at<non_aggregate_row, 1> == &non_aggregate_row::s);
 
 void test_non_aggregate_type()
 {
-    test_range_eq(member_names<non_aggregate_row>(), std::array{"i"sv, "s"sv});
+    BOOST_TEST_EQ((member_name_at<non_aggregate_row, 0>()), "i"sv);
+    BOOST_TEST_EQ((member_name_at<non_aggregate_row, 1>()), "s"sv);
 
     non_aggregate_row row{42};
     BOOST_TEST_EQ((row.*member_at<non_aggregate_row, 0>), 42);
@@ -217,7 +215,8 @@ static_assert(member_at<member_function_row, 1> == &member_function_row::s);
 
 void test_member_functions_excluded()
 {
-    test_range_eq(member_names<member_function_row>(), std::array{"i"sv, "s"sv});
+    BOOST_TEST_EQ((member_name_at<member_function_row, 0>()), "i"sv);
+    BOOST_TEST_EQ((member_name_at<member_function_row, 1>()), "s"sv);
 }
 
 //
@@ -245,7 +244,8 @@ static_assert(member_at<access_row, 1> == &access_row::public_s);
 
 void test_non_public_members_excluded()
 {
-    test_range_eq(member_names<access_row>(), std::array{"public_i"sv, "public_s"sv});
+    BOOST_TEST_EQ((member_name_at<access_row, 0>()), "public_i"sv);
+    BOOST_TEST_EQ((member_name_at<access_row, 1>()), "public_s"sv);
 }
 
 //

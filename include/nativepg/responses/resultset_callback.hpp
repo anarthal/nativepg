@@ -87,7 +87,8 @@ std::error_code compute_pos_map(
 
 // Handles a resultset (i.e. a row_description + data_rows + command_complete)
 // by invoking a user-supplied callback
-// TODO: template argument validation could be better
+// TODO: template argument validation could be better.
+//   Concretely, this is the place to validate that all fields are parsable_field
 template <row_type T, std::invocable<T&&> Callback>
 class resultset_callback_t
 {

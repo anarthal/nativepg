@@ -13,313 +13,354 @@
 | *High-level API*
 | *Protocol library*
 
-| cpp:any_request_message[]
-| cpp:protocol::any_backend_message[]
+|
+cpp:any_request_message[]
 
-| cpp:check[]
-| cpp:protocol::authentication_cleartext_password[]
+cpp:check[]
 
-| cpp:check_close[]
-| cpp:protocol::authentication_gss[]
+cpp:check_close[]
 
-| cpp:check_execute[]
-| cpp:protocol::authentication_gss_continue[]
+cpp:check_execute[]
 
-| cpp:check_parse[]
-| cpp:protocol::authentication_kerberos_v5[]
+cpp:check_parse[]
 
-| cpp:client_errc[]
-| cpp:protocol::authentication_md5_password[]
+cpp:client_errc[]
 
-| cpp:co_connection[]
-| cpp:protocol::authentication_ok[]
+cpp:co_connection[]
 
-| cpp:co_connection_pool[]
-| cpp:protocol::authentication_sasl[]
+cpp:co_connection_pool[]
 
-| cpp:command_info[]
-| cpp:protocol::authentication_sasl_continue[]
+cpp:command_info[]
 
-| cpp:connect_params[]
-| cpp:protocol::authentication_sasl_final[]
+cpp:connect_params[]
 
-| cpp:connection[]
-| cpp:protocol::authentication_sspi[]
+cpp:connection[]
 
-| cpp:copy_out_callback[]
-| cpp:protocol::backend_key_data[]
+cpp:copy_out_callback[]
 
-| cpp:copy_out_handler[]
-| cpp:protocol::bind[]
+cpp:copy_out_handler[]
 
-| cpp:copy_out_handler_t[]
-| cpp:protocol::bind_complete[]
+cpp:copy_out_handler_t[]
 
-| cpp:copy_out_visitor[]
-| cpp:protocol::cancel_request[]
+cpp:copy_out_visitor[]
 
-| cpp:dedicated_pool_params[]
-| cpp:protocol::close[]
+cpp:dedicated_pool_params[]
 
-| cpp:describe_into[]
-| cpp:protocol::close_complete[]
+cpp:describe_into[]
 
-| cpp:diagnostics[]
-| cpp:protocol::command_complete[]
+cpp:diagnostics[]
 
-| cpp:encoding[]
-| cpp:protocol::connection_state[]
+cpp:encoding[]
 
-| cpp:error_into[]
-| cpp:protocol::copy_both_response[]
+cpp:error_into[]
 
-| cpp:escape_identifier_body[]
-| cpp:protocol::copy_data[]
+cpp:escape_identifier_body[]
 
-| cpp:exclusivity[]
-| cpp:protocol::copy_data_message_type[]
+cpp:exclusivity[]
 
-| cpp:exec_state[]
-| cpp:protocol::copy_done[]
+cpp:exec_state[]
 
-| cpp:extended_error[]
-| cpp:protocol::copy_fail[]
+cpp:extended_error[]
 
-| cpp:field_descriptions[]
-| cpp:protocol::copy_in_response[]
+cpp:field_descriptions[]
 
-| cpp:field_descriptions_view[]
-| cpp:protocol::copy_out_response[]
+cpp:field_descriptions_view[]
 
-| cpp:field_is_compatible[]
-| cpp:protocol::data_row[]
+cpp:field_is_compatible[]
 
-| cpp:field_parse[]
-| cpp:protocol::describe[]
+cpp:field_parse[]
 
-| cpp:field_serialize[]
-| cpp:protocol::empty_query_response[]
+cpp:field_serialize[]
 
-| cpp:field_serialize_oid[]
-| cpp:protocol::error_notice_fields[]
+cpp:field_serialize_oid[]
 
-| cpp:field_view[]
-| cpp:protocol::error_response[]
+cpp:field_view[]
 
-| cpp:get_client_category[]
-| cpp:protocol::execute[]
+cpp:get_client_category[]
 
-| cpp:get_sqlstate_category[]
-| cpp:protocol::field_description[]
+cpp:get_sqlstate_category[]
 
-| cpp:handler_setup_result[]
-| cpp:protocol::flush[]
+cpp:handler_setup_result[]
 
-| cpp:into[]
-| cpp:protocol::format_code[]
+cpp:into[]
 
-| cpp:make_error_code[]
-| cpp:protocol::format_codes[]
+cpp:make_error_code[]
 
-| cpp:make_error_condition[]
-| cpp:protocol::forward_parsing_view[]
+cpp:make_error_condition[]
 
-| cpp:make_serializable_ref[]
-| cpp:protocol::message_header[]
+cpp:make_serializable_ref[]
 
-| cpp:make_serializable_refs[]
-| cpp:protocol::message_missing_bytes[]
+cpp:make_serializable_refs[]
 
-| cpp:member_descriptor[]
-| cpp:protocol::negotiate_protocol_version[]
+cpp:member_descriptor[]
 
-| cpp:multiplexed_pool_params[]
-| cpp:protocol::no_data[]
+cpp:multiplexed_pool_params[]
 
-| cpp:notification_vector[]
-| cpp:protocol::notice_response[]
+cpp:notification_vector[]
 
-| cpp:parsable_field[]
-| cpp:protocol::notification_response[]
+cpp:parsable_field[]
 
-| cpp:parse_field_traits[]
-| cpp:protocol::parameter_description[]
+cpp:parse_field_traits[]
 
-| cpp:parse_sqlstate[]
-| cpp:protocol::parameter_status[]
+cpp:parse_sqlstate[]
 
-| cpp:pool_params[]
-| cpp:protocol::parse[]
+cpp:pool_params[]
 
-| cpp:pooled_connection[]
-| cpp:protocol::parse_any_message[]
+cpp:pooled_connection[]
 
-| cpp:request[]
-| cpp:protocol::parse_command_complete_tag[]
+cpp:request[]
 
-| cpp:request_message_type[]
-| cpp:protocol::parse_complete[]
+cpp:request_message_type[]
 
-| cpp:response[]
-| cpp:protocol::parse_encoding[]
+cpp:response[]
 
-| cpp:response_handler[]
-| cpp:protocol::parse_header[]
+cpp:response_handler[]
 
-| cpp:response_handler_ref[]
-| cpp:protocol::parse_message[]
+cpp:response_handler_ref[]
 
-| cpp:resultset_callback[]
-| cpp:protocol::parse_message_result[]
+cpp:resultset_callback[]
 
-| cpp:resultset_callback_t[]
-| cpp:protocol::parse_t[]
+cpp:resultset_callback_t[]
 
-| cpp:resultset_view[]
-| cpp:protocol::password[]
+cpp:resultset_view[]
 
-| cpp:resultsets[]
-| cpp:protocol::portal_or_statement[]
+cpp:resultsets[]
 
-| cpp:resultsets_handler[]
-| cpp:protocol::portal_suspended[]
+cpp:resultsets_handler[]
 
-| cpp:row_traits[]
-| cpp:protocol::query[]
+cpp:row_traits[]
 
-| cpp:row_type[]
-| cpp:protocol::random_access_parsing_view[]
+cpp:row_type[]
 
-| cpp:row_view[]
-| cpp:protocol::read_response_fsm[]
+cpp:row_view[]
 
-| cpp:rows_view[]
-| cpp:protocol::ready_for_query[]
+cpp:rows_view[]
 
-| cpp:serializable_field[]
-| cpp:protocol::row_description[]
+cpp:serializable_field[]
 
-| cpp:serialize_field_traits[]
-| cpp:protocol::serializable_ref[]
+cpp:serialize_field_traits[]
 
-| cpp:sqlstate_cond[]
-| cpp:protocol::serialize[]
+cpp:sqlstate_cond[]
 
-| cpp:statement[]
-| cpp:protocol::serialize_header[]
+cpp:statement[]
 
-| cpp:throw_exception_from_error[]
-| cpp:protocol::ssl_request[]
+cpp:throw_exception_from_error[]
 
-| cpp:write_status[]
-| cpp:protocol::startup_fsm[]
+cpp:write_status[]
 
-| cpp:types::pg_date[]
-| cpp:protocol::startup_message[]
+cpp:types::pg_date[]
 
-| cpp:types::pg_time[]
-| cpp:protocol::sync[]
+cpp:types::pg_time[]
 
-| cpp:types::pg_timetz[]
-| cpp:protocol::terminate[]
+cpp:types::pg_timetz[]
 
-| cpp:types::pg_timestamp[]
-| cpp:protocol::transaction_status[]
+cpp:types::pg_timestamp[]
 
-| cpp:types::pg_timestamptz[]
-| 
+cpp:types::pg_timestamptz[]
 
-| cpp:types::pg_interval[]
-| 
+cpp:types::pg_interval[]
 
-| cpp:types::parse_text_bool[]
-| 
+cpp:types::parse_text_bool[]
 
-| cpp:types::parse_binary_bool[]
-| 
+cpp:types::parse_binary_bool[]
 
-| cpp:types::parse_text_bytea[]
-| 
+cpp:types::parse_text_bytea[]
 
-| cpp:types::parse_binary_bytea[]
-| 
+cpp:types::parse_binary_bytea[]
 
-| cpp:types::parse_text_char[]
-| 
+cpp:types::parse_text_char[]
 
-| cpp:types::parse_binary_char[]
-| 
+cpp:types::parse_binary_char[]
 
-| cpp:types::parse_text_int[]
-| 
+cpp:types::parse_text_int[]
 
-| cpp:types::parse_binary_int[]
-| 
+cpp:types::parse_binary_int[]
 
-| cpp:types::serialize_text_int[]
-| 
+cpp:types::serialize_text_int[]
 
-| cpp:types::serialize_binary_int[]
-| 
+cpp:types::serialize_binary_int[]
 
-| cpp:types::parse_text_float[]
-| 
+cpp:types::parse_text_float[]
 
-| cpp:types::parse_binary_float[]
-| 
+cpp:types::parse_binary_float[]
 
-| cpp:types::parse_text_text[]
-| 
+cpp:types::parse_text_text[]
 
-| cpp:types::parse_binary_text[]
-| 
+cpp:types::parse_binary_text[]
 
-| cpp:types::serialize_text_text[]
-| 
+cpp:types::serialize_text_text[]
 
-| cpp:types::serialize_binary_text[]
-| 
+cpp:types::serialize_binary_text[]
 
-| cpp:types::parse_text_oid[]
-| 
+cpp:types::parse_text_oid[]
 
-| cpp:types::parse_binary_oid[]
-| 
+cpp:types::parse_binary_oid[]
 
-| cpp:types::parse_text_date[]
-| 
+cpp:types::parse_text_date[]
 
-| cpp:types::parse_binary_date[]
-| 
+cpp:types::parse_binary_date[]
 
-| cpp:types::parse_text_time[]
-| 
+cpp:types::parse_text_time[]
 
-| cpp:types::parse_binary_time[]
-| 
+cpp:types::parse_binary_time[]
 
-| cpp:types::parse_text_timetz[]
-| 
+cpp:types::parse_text_timetz[]
 
-| cpp:types::parse_binary_timetz[]
-| 
+cpp:types::parse_binary_timetz[]
 
-| cpp:types::parse_text_timestamp[]
-| 
+cpp:types::parse_text_timestamp[]
 
-| cpp:types::parse_binary_timestamp[]
-| 
+cpp:types::parse_binary_timestamp[]
 
-| cpp:types::parse_text_timestamptz[]
-| 
+cpp:types::parse_text_timestamptz[]
 
-| cpp:types::parse_binary_timestamptz[]
-| 
+cpp:types::parse_binary_timestamptz[]
 
-| cpp:types::parse_text_interval[]
-| 
+cpp:types::parse_text_interval[]
 
-| cpp:types::parse_binary_interval[]
-| 
+cpp:types::parse_binary_interval[]
+
+|
+cpp:protocol::any_backend_message[]
+
+cpp:protocol::authentication_cleartext_password[]
+
+cpp:protocol::authentication_gss[]
+
+cpp:protocol::authentication_gss_continue[]
+
+cpp:protocol::authentication_kerberos_v5[]
+
+cpp:protocol::authentication_md5_password[]
+
+cpp:protocol::authentication_ok[]
+
+cpp:protocol::authentication_sasl[]
+
+cpp:protocol::authentication_sasl_continue[]
+
+cpp:protocol::authentication_sasl_final[]
+
+cpp:protocol::authentication_sspi[]
+
+cpp:protocol::backend_key_data[]
+
+cpp:protocol::bind[]
+
+cpp:protocol::bind_complete[]
+
+cpp:protocol::cancel_request[]
+
+cpp:protocol::close[]
+
+cpp:protocol::close_complete[]
+
+cpp:protocol::command_complete[]
+
+cpp:protocol::connection_state[]
+
+cpp:protocol::copy_both_response[]
+
+cpp:protocol::copy_data[]
+
+cpp:protocol::copy_data_message_type[]
+
+cpp:protocol::copy_done[]
+
+cpp:protocol::copy_fail[]
+
+cpp:protocol::copy_in_response[]
+
+cpp:protocol::copy_out_response[]
+
+cpp:protocol::data_row[]
+
+cpp:protocol::describe[]
+
+cpp:protocol::empty_query_response[]
+
+cpp:protocol::error_notice_fields[]
+
+cpp:protocol::error_response[]
+
+cpp:protocol::execute[]
+
+cpp:protocol::field_description[]
+
+cpp:protocol::flush[]
+
+cpp:protocol::format_code[]
+
+cpp:protocol::format_codes[]
+
+cpp:protocol::forward_parsing_view[]
+
+cpp:protocol::message_header[]
+
+cpp:protocol::message_missing_bytes[]
+
+cpp:protocol::negotiate_protocol_version[]
+
+cpp:protocol::no_data[]
+
+cpp:protocol::notice_response[]
+
+cpp:protocol::notification_response[]
+
+cpp:protocol::parameter_description[]
+
+cpp:protocol::parameter_status[]
+
+cpp:protocol::parse[]
+
+cpp:protocol::parse_any_message[]
+
+cpp:protocol::parse_command_complete_tag[]
+
+cpp:protocol::parse_complete[]
+
+cpp:protocol::parse_encoding[]
+
+cpp:protocol::parse_header[]
+
+cpp:protocol::parse_message[]
+
+cpp:protocol::parse_message_result[]
+
+cpp:protocol::parse_t[]
+
+cpp:protocol::password[]
+
+cpp:protocol::portal_or_statement[]
+
+cpp:protocol::portal_suspended[]
+
+cpp:protocol::query[]
+
+cpp:protocol::random_access_parsing_view[]
+
+cpp:protocol::read_response_fsm[]
+
+cpp:protocol::ready_for_query[]
+
+cpp:protocol::row_description[]
+
+cpp:protocol::serializable_ref[]
+
+cpp:protocol::serialize[]
+
+cpp:protocol::serialize_header[]
+
+cpp:protocol::ssl_request[]
+
+cpp:protocol::startup_fsm[]
+
+cpp:protocol::startup_message[]
+
+cpp:protocol::sync[]
+
+cpp:protocol::terminate[]
+
+cpp:protocol::transaction_status[]
 
 |===

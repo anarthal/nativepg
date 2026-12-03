@@ -48,7 +48,8 @@ using row_descriptor_t = boost::mp11::mp_at_c<row_members_t<T>, I>;
 
 // The C++ type of the I-th field in the row
 template <class T, std::size_t I>
-using row_field_type_t = typename row_descriptor_t<T, I>::type;
+using row_field_type_t = std::remove_reference_t<
+    decltype(row_descriptor_t<T, I>::accessor_type::ref(std::declval<T&>()))>;
 
 template <class T>
 constexpr auto make_row_name_table()
@@ -162,7 +163,7 @@ class resultset_callback_t
                 return;
             const detail::pos_map_entry& ent = pos_map_[ic];
             const field_view fv = random_access_data_.at(ent.db_index);
-            ec = field_parse(fv, ent.type_oid, ent.fmt_code, row.*Descriptor::member);
+            ec = field_parse(fv, ent.type_oid, ent.fmt_code, Descriptor::accessor_type::ref(row));
         });
 
         if (ec)

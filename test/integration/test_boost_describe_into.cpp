@@ -20,22 +20,20 @@
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/test_range_eq.hpp"
 
+// Test that Boost.Describe can be used with into().
+// Smoke tests, the bulk of Describe tests are in test_boost_describe.cpp
+
 namespace capy = boost::capy;
 using namespace nativepg;
 using namespace nativepg::test;
 
 namespace {
 
-// Used by test_range_eq to compare and print the row types below.
-// These are declarations, rather than a using-directive, so that ADL finds them
 using boost::describe::operators::operator==;
 using boost::describe::operators::operator<<;
 
-//
-// A plain row. The query returns the columns in an order that doesn't match
-// the one in the C++ struct, so a positional mapping would get it wrong
-//
-
+// A plain row. Verifies that we return member names correctly
+// and match by name.
 struct normal_row
 {
     std::int32_t i;
@@ -49,11 +47,9 @@ capy::task<> test_normal_row()
     // Setup
     auto conn = co_await establish_connection();
 
-    // The DB returns the columns as (d, s, i)
+    // The DB returns the columns as (d, s, i), != than normal_row's member order
     request req;
-    req.add_query(
-        "SELECT * FROM (VALUES (1.5::float8, 'abc'::text, 42), (2.5, 'def', 10)) AS t(d, s, i)"
-    );
+    req.add_query("SELECT * FROM (VALUES (1.5::float8, 'abc'::text, 42), (2.5, 'def', 10)) AS t(d, s, i)");
     std::vector<normal_row> rows;
 
     // Execute
@@ -61,20 +57,14 @@ capy::task<> test_normal_row()
         co_return;
 
     // Check
-    test_range_eq(
-        rows,
-        std::vector<normal_row>{
-            {.i = 42, .s = "abc", .d = 1.5},
-            {.i = 10, .s = "def", .d = 2.5},
-        }
-    );
+    const std::vector<normal_row> expected{
+        {.i = 42, .s = "abc", .d = 1.5},
+        {.i = 10, .s = "def", .d = 2.5},
+    };
+    test_range_eq(rows, expected);
 }
 
-//
-// A row that inherits part of its fields. The inherited field is described by
-// a pointer to a member of the base class, and is listed first
-//
-
+// Inheritance works fine
 struct base_row
 {
     std::int32_t base_i;
@@ -102,14 +92,13 @@ capy::task<> test_inherited_fields()
         co_return;
 
     // Check
-    test_range_eq(rows, std::vector<derived_row>{{{.base_i = 7}, "xyz"}});
+    const std::vector<derived_row> expected{
+        {{.base_i = 7}, "xyz"}
+    };
+    test_range_eq(rows, expected);
 }
 
-//
-// A row with no fields at all. The resultset carries no columns,
-// and we get one (empty) row per row the DB sends
-//
-
+// Empty rows work. This is not usual, but could happen in template code
 struct empty_row
 {
 };
@@ -120,9 +109,9 @@ capy::task<> test_empty_row()
     // Setup
     auto conn = co_await establish_connection();
 
-    // An empty target list is valid SQL, and yields a resultset with no columns
+    // Unused fields are discarded
     request req;
-    req.add_query("SELECT FROM (VALUES (1), (2)) AS t");
+    req.add_query("SELECT 42 AS i");
     std::vector<empty_row> rows;
 
     // Execute
@@ -130,7 +119,7 @@ capy::task<> test_empty_row()
         co_return;
 
     // Check
-    BOOST_TEST_EQ(rows.size(), 2u);
+    BOOST_TEST_EQ(rows.size(), 1u);
 }
 
 }  // namespace

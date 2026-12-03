@@ -246,4 +246,64 @@ struct nativepg::row_traits<mixed_members_row>
 };
 static_assert(!row_type<mixed_members_row>);
 
+// Two descriptors declaring the same field name
+namespace {
+struct duplicate_names_row
+{
+    std::int32_t i;
+    std::int32_t j;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<duplicate_names_row>
+{
+    static constexpr auto members = std::tuple{
+        member_descriptor<&duplicate_names_row::i>("f"),
+        member_descriptor<&duplicate_names_row::j>("f"),
+    };
+};
+static_assert(!row_type<duplicate_names_row>);
+
+// The duplicates need not be adjacent
+namespace {
+struct distant_duplicate_names_row
+{
+    std::int32_t i;
+    std::int32_t j;
+    std::int32_t k;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<distant_duplicate_names_row>
+{
+    static constexpr auto members = std::tuple{
+        member_descriptor<&distant_duplicate_names_row::i>("f1"),
+        member_descriptor<&distant_duplicate_names_row::j>("f2"),
+        member_descriptor<&distant_duplicate_names_row::k>("f1"),
+    };
+};
+static_assert(!row_type<distant_duplicate_names_row>);
+
+// Names that only differ in case are distinct, since Postgres quoted
+// identifiers are case-sensitive
+namespace {
+struct case_sensitive_names_row
+{
+    std::int32_t i;
+    std::int32_t j;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<case_sensitive_names_row>
+{
+    static constexpr auto members = std::tuple{
+        member_descriptor<&case_sensitive_names_row::i>("f"),
+        member_descriptor<&case_sensitive_names_row::j>("F"),
+    };
+};
+static_assert(row_type<case_sensitive_names_row>);
+
 int main() {}

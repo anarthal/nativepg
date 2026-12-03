@@ -13,7 +13,10 @@
 #include <boost/mp11/list.hpp>
 #include <boost/mp11/tuple.hpp>
 
+#include <array>
 #include <concepts>
+#include <cstddef>
+#include <span>
 #include <string_view>
 #include <tuple>
 #include <type_traits>
@@ -95,6 +98,32 @@ inline constexpr bool is_member_tuple_v<
     T,
     std::tuple<member_descriptor<MemPtr>...>> = (is_member_object_pointer_of_v<T, MemPtr> && ...);
 
+// Are all the given field names distinct? Quadratic, but N is small and
+// string_view has no constexpr-friendly ordering we could sort by cheaply
+constexpr bool names_are_unique(std::span<const std::string_view> names)
+{
+    for (std::size_t i = 0u; i < names.size(); ++i)
+    {
+        for (std::size_t j = i + 1u; j < names.size(); ++j)
+        {
+            if (names[i] == names[j])
+                return false;
+        }
+    }
+    return true;
+}
+
+// Do the descriptors in row_traits<T>::members declare distinct field names?
+// Only valid if T passed the is_member_tuple_v check
+template <class T>
+inline constexpr bool row_names_are_unique_v = std::apply(
+    [](const auto&... descriptors) {
+        std::array<std::string_view, sizeof...(descriptors)> names{descriptors.name...};
+        return names_are_unique(names);
+    },
+    row_traits<T>::members
+);
+
 }  // namespace detail
 
 // A type satisfies this concept if it may be used as a row type - that is,
@@ -119,6 +148,11 @@ concept row_type =
         // not a std::tuple of member_descriptor objects, or one of the descriptors
         // refers to a member that does not belong to your row type.
         requires detail::is_member_tuple_v<T, std::remove_cv_t<decltype(row_traits<T>::members)>>;
+
+        // If you are seeing an error message pointing to this expression, two or more
+        // of your descriptors declare the same field name. Field names identify the
+        // query fields to map, so they must be unique within a row type.
+        requires detail::row_names_are_unique_v<T>;
     };
 
 // Support for Boost.Describe

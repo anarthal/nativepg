@@ -10,16 +10,18 @@
 
 #include <boost/assert.hpp>
 #include <boost/mp11/algorithm.hpp>
+#include <boost/mp11/tuple.hpp>
 
 #include <array>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <string_view>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
-#include "nativepg/detail/row_traits.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/field_traits.hpp"
 #include "nativepg/field_view.hpp"
@@ -27,10 +29,40 @@
 #include "nativepg/responses/any_request_message.hpp"
 #include "nativepg/responses/command_info.hpp"
 #include "nativepg/responses/detail/response_utils.hpp"
+#include "nativepg/row_traits.hpp"
 
 namespace nativepg {
 
 namespace detail {
+
+// Helpers to interact with row_traits
+template <class T>
+using row_members_t = std::remove_cv_t<decltype(row_traits<T>::members)>;
+
+template <class T>
+inline constexpr std::size_t row_size_v = std::tuple_size_v<row_members_t<T>>;
+
+// The member descriptor for the I-th field in the row
+template <class T, std::size_t I>
+using row_descriptor_t = boost::mp11::mp_at_c<row_members_t<T>, I>;
+
+// The C++ type of the I-th field in the row
+template <class T, std::size_t I>
+using row_field_type_t = typename row_descriptor_t<T, I>::type;
+
+template <class T>
+constexpr auto make_row_name_table()
+{
+    return boost::mp11::tuple_apply(
+        [](const auto&... descriptors) {
+            return std::array<std::string_view, sizeof...(descriptors)>{descriptors.name...};
+        },
+        row_traits<T>::members
+    );
+}
+
+template <class T>
+inline constexpr std::array<std::string_view, row_size_v<T>> row_name_table_v = make_row_name_table<T>();
 
 struct pos_map_entry
 {
@@ -55,7 +87,9 @@ std::error_code compute_pos_map(
 
 // Handles a resultset (i.e. a row_description + data_rows + command_complete)
 // by invoking a user-supplied callback
-template <class T, std::invocable<T&&> Callback>
+// TODO: template argument validation could be better.
+//   Concretely, this is the place to validate that all fields are parsable_field
+template <row_type T, std::invocable<T&&> Callback>
 class resultset_callback_t
 {
     enum class state_t
@@ -88,14 +122,11 @@ class resultset_callback_t
         }
 
         // Metadata check
-        using type_identities = boost::mp11::mp_transform<std::type_identity, detail::row_field_types_t<T>>;
-        std::size_t idx = 0u;
         std::error_code ec;
-        boost::mp11::mp_for_each<type_identities>([&idx, &ec, &pos_map = pos_map_](auto type_identity) {
-            using FieldType = typename decltype(type_identity)::type;
-            auto ec2 = field_is_compatible<FieldType>(pos_map[idx++].type_oid);
+        boost::mp11::mp_for_each<boost::mp11::mp_iota_c<detail::row_size_v<T>>>([&](auto ic) {
+            using FieldType = detail::row_field_type_t<T, decltype(ic)::value>;
             if (!ec)
-                ec = ec2;
+                ec = field_is_compatible<FieldType>(pos_map_[ic].type_oid);
         });
         if (ec)
         {
@@ -125,14 +156,15 @@ class resultset_callback_t
         // Now invoke parse
         T row{};
         std::error_code ec;
-        std::size_t idx = 0u;
-        detail::for_each_member(row, [&ec, &idx, this](auto& member) {
-            const detail::pos_map_entry& ent = pos_map_[idx++];
+        boost::mp11::mp_for_each<boost::mp11::mp_iota_c<detail::row_size_v<T>>>([&](auto ic) {
+            using Descriptor = detail::row_descriptor_t<T, decltype(ic)::value>;
+            if (ec)
+                return;
+            const detail::pos_map_entry& ent = pos_map_[ic];
             const field_view fv = random_access_data_.at(ent.db_index);
-            std::error_code ec2 = field_parse(fv, ent.type_oid, ent.fmt_code, member);
-            if (!ec)
-                ec = ec2;
+            ec = field_parse(fv, ent.type_oid, ent.fmt_code, row.*Descriptor::member);
         });
+
         if (ec)
         {
             out_err.code = ec;
@@ -224,7 +256,7 @@ public:
 };
 
 // Helper to create resultset callbacks
-template <class T, std::invocable<T&&> Callback>
+template <row_type T, std::invocable<T&&> Callback>
 auto resultset_callback(Callback&& cb, command_info* info = nullptr)
 {
     return resultset_callback_t<T, std::decay_t<Callback>>{std::forward<Callback>(cb), info};

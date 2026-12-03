@@ -11,12 +11,13 @@
 #include <vector>
 
 #include "nativepg/responses/resultset_callback.hpp"
+#include "nativepg/row_traits.hpp"
 
 namespace nativepg {
 
 namespace detail {
 
-template <class T>
+template <row_type T>
 struct into_handler
 {
     std::vector<T>& vec;
@@ -27,7 +28,7 @@ struct into_handler
 
 // Resultset callback that output rows into a vector
 // TODO: other allocators
-template <class T>
+template <row_type T>
 resultset_callback_t<T, detail::into_handler<T>> into(std::vector<T>& vec, command_info* out_info = nullptr)
 {
     return resultset_callback_t<T, detail::into_handler<T>>{detail::into_handler<T>{vec}, out_info};

@@ -14,9 +14,12 @@
 namespace nativepg {
 namespace protocol {
 
+/// TODO: document
 struct terminate
 {
 };
+
+/// TODO: document
 std::error_code serialize(terminate, std::vector<unsigned char>& to);
 
 }  // namespace protocol

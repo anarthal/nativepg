@@ -19,6 +19,7 @@
 
 namespace nativepg::types {
 
+/// TODO: document
 inline std::error_code parse_json(const std::string_view& json_text, boost::json::value& to)
 {
     if (json_text.empty())
@@ -28,8 +29,8 @@ inline std::error_code parse_json(const std::string_view& json_text, boost::json
     return ec;
 }
 
-// JSONB => boost::json::value (BINARY)
-// PostgreSQL JSONB binary has a 1-byte version prefix (always 0x01), followed by JSON text.
+/// JSONB => boost::json::value (BINARY)
+/// PostgreSQL JSONB binary has a 1-byte version prefix (always 0x01), followed by JSON text.
 inline std::error_code parse_binary_jsonb(const field_view& from, boost::json::value& to)
 {
     const auto bytes = from.data();

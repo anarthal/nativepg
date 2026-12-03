@@ -39,46 +39,50 @@ struct member_object_type<Member Object::*>
 };
 }  // namespace detail
 
-// A type can be used as a row_type (i.e. as a target for into() and resultset_callback)
-//   only if this trait is specialized for the type. The trait provides
-//   metadata, so the library knows what fields to expect, their names and their types.
-// Most of the time, the trait is implemented indirectly through a reflection backend.
-// The following backends are currently supported:
-//   - Boost.Describe. The trait is implemented for types with has_describe_members<T>::value == true.
-//   - (TODO: implement this) std::tuple
-//   - (TODO: implement this) C++26 reflection
-// You can also implement the trait manually. (TODO: elaborate on why would anyone do this).
-// A specialized row_traits should have a static constexpr 'members' tuple with member_descriptor
-//   instantiations describing all the fields to be mapped in the C++ data structure, and
-//   the corresponding field names that the query will produce. For example, to map a type employee
-//   with members employee::id and employee::name to database fields 'Id' and 'Name':
-//
-//   template <> struct row_traits <employee> {
-//       static constexpr auto members = std::tuple{
-//           member_descriptor<&employee::id>{"Id"},
-//           member_descriptor<&employee::name>{"Name"},
-//       };
-//   };
-//
-// Note that names need not match the corresponding C++ member identifiers,
-//   although this is often a reasonable choice.
+/// A type can be used as a row_type (i.e. as a target for into() and resultset_callback)
+///   only if this trait is specialized for the type. The trait provides
+///   metadata, so the library knows what fields to expect, their names and their types.
+/// Most of the time, the trait is implemented indirectly through a reflection backend.
+/// The following backends are currently supported:
+///   - Boost.Describe. The trait is implemented for types with has_describe_members<T>::value == true.
+///   - (TODO: implement this) std::tuple
+///   - (TODO: implement this) C++26 reflection
+/// You can also implement the trait manually. (TODO: elaborate on why would anyone do this).
+/// A specialized row_traits should have a static constexpr 'members' tuple with member_descriptor
+///   instantiations describing all the fields to be mapped in the C++ data structure, and
+///   the corresponding field names that the query will produce. For example, to map a type employee
+///   with members employee::id and employee::name to database fields 'Id' and 'Name':
+///
+///   template <> struct row_traits <employee> {
+///       static constexpr auto members = std::tuple{
+///           member_descriptor<&employee::id>{"Id"},
+///           member_descriptor<&employee::name>{"Name"},
+///       };
+///   };
+///
+/// Note that names need not match the corresponding C++ member identifiers,
+///   although this is often a reasonable choice.
 template <class T>
 struct row_traits : detail::row_traits_is_unspecialized
 {
 };
 
-// Describes a mapping between a C++ object member and a field in a database query.
-// To be used with row_traits.
-// Member must be a pointer-to-data-member identifying the field.
-// name must be the field name expected in the database query,
-//   and doesn't need to match the C++ member name. It can be any valid Postgres identifier.
+/// Describes a mapping between a C++ object member and a field in a database query.
+/// To be used with row_traits.
+/// Member must be a pointer-to-data-member identifying the field.
+/// name must be the field name expected in the database query,
+///   and doesn't need to match the C++ member name. It can be any valid Postgres identifier.
 template <auto Member>
     requires std::is_member_object_pointer_v<decltype(Member)>
 struct member_descriptor
 {
+    /// TODO: document
     using type = typename detail::member_object_type<decltype(Member)>::type;
+
+    /// TODO: document
     static constexpr auto member = Member;
 
+    /// TODO: document
     std::string_view name;
 };
 
@@ -126,8 +130,8 @@ inline constexpr bool row_names_are_unique_v = std::apply(
 
 }  // namespace detail
 
-// A type satisfies this concept if it may be used as a row type - that is,
-// as the target of into() or resultset_callback().
+/// A type satisfies this concept if it may be used as a row type - that is,
+/// as the target of into() or resultset_callback().
 template <class T>
 concept row_type =
     // If this concept is not satisfied, your type does not have the required
@@ -182,10 +186,12 @@ constexpr auto make_describe_members()
 
 }  // namespace detail
 
+/// TODO: document
 template <class T>
     requires(boost::describe::has_describe_members<T>::value)
 struct row_traits<T>
 {
+    /// TODO: document
     inline static constexpr auto members = detail::make_describe_members<T>();
 };
 

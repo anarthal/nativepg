@@ -16,11 +16,14 @@
 namespace nativepg {
 namespace protocol {
 
+/// TODO: document
 struct command_complete
 {
-    // The command tag. This is usually a single word that identifies which SQL command was completed.
+    /// The command tag. This is usually a single word that identifies which SQL command was completed.
     std::string_view tag;
 };
+
+/// TODO: document
 std::error_code parse(std::span<const unsigned char> data, command_complete& to);
 
 }  // namespace protocol

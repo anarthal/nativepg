@@ -14,59 +14,78 @@
 
 namespace nativepg {
 
-// A response type that checks that no operation resulted in an error
+/// A response type that checks that no operation resulted in an error
 class check
 {
 public:
+    /// TODO: document
     check() = default;
+
+    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t) { return req.messages().size(); }
+
+    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t, extended_error& err)
     {
         detail::maybe_store_error(msg, err);
     }
 };
 
-// A response type that checks that a single resultset didn't
-// produce an error, skipping any produced rows.
-// May output a command_info structure containing data like affected rows
+/// A response type that checks that a single resultset didn't
+/// produce an error, skipping any produced rows.
+/// May output a command_info structure containing data like affected rows
 class check_execute
 {
     command_info* info_{};
 
 public:
+    /// TODO: document
     check_execute() = default;
+
+    /// TODO: document
     check_execute(command_info& info) noexcept : info_(&info) {}
 
+    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset)
     {
         if (info_)
             detail::reset_info(*info_);
         return detail::resultset_setup(req, offset);
     }
+
+    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t, extended_error& err);
 };
 
-// A response that checks that a single parse (e.g. when preparing a statement)
-// didn't produce an error
+/// A response that checks that a single parse (e.g. when preparing a statement)
+/// didn't produce an error
 class check_parse
 {
 public:
+    /// TODO: document
     check_parse() = default;
 
+    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset);
+
+    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t, extended_error& err)
     {
         detail::maybe_store_error(msg, err);
     }
 };
 
-// A response that checks that a single close didn't produce an error
+/// A response that checks that a single close didn't produce an error
 class check_close
 {
 public:
+    /// TODO: document
     check_close() = default;
 
+    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset);
+
+    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t, extended_error& err)
     {
         detail::maybe_store_error(msg, err);

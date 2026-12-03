@@ -31,21 +31,36 @@ namespace nativepg::types {
 | daterange   | range    | 3912 | variable     | 1 day     | date min                       | date max                       |
  */
 
-// Type mapping
+/// Type mapping
 using pg_date = std::chrono::sys_days;
 
+/// TODO: document
 using pg_time = std::chrono::microseconds;
+
+/// TODO: document
 struct pg_timetz {
+    /// TODO: document
     std::chrono::microseconds time_since_midnight;
+
+    /// TODO: document
     std::chrono::seconds utc_offset;
 };
 
+/// TODO: document
 using pg_timestamp = std::chrono::local_time<std::chrono::microseconds>;
+
+/// TODO: document
 using pg_timestamptz = std::chrono::sys_time<std::chrono::microseconds>;
 
+/// TODO: document
 struct pg_interval {
+    /// TODO: document
     int months;
+
+    /// TODO: document
     int days;
+
+    /// TODO: document
     std::chrono::microseconds time;
 };
 
@@ -293,7 +308,7 @@ inline std::error_code parse_tz_suffix(
 
 
 
-// DATE => std::chrono::sys_days. (TEXT)
+/// DATE => std::chrono::sys_days. (TEXT)
 template <class T = std::chrono::sys_days>
 std::error_code parse_text_date(std::span<const unsigned char> from, T& to) noexcept
 {
@@ -321,7 +336,7 @@ std::error_code parse_text_date(std::span<const unsigned char> from, T& to) noex
     return {};
 }
 
-// DATE => std::chrono::sys_days. (BINARY)
+/// DATE => std::chrono::sys_days. (BINARY)
 template <class T = std::chrono::sys_days>
 std::error_code parse_binary_date(std::span<const unsigned char> from, T& to) noexcept
 {
@@ -339,7 +354,7 @@ std::error_code parse_binary_date(std::span<const unsigned char> from, T& to) no
     return {};
 }
 
-// TIME => std::chrono::microseconds (TEXT)
+/// TIME => std::chrono::microseconds (TEXT)
 template <class T = std::chrono::microseconds>
 std::error_code parse_text_time(std::span<const unsigned char> from, T& to) noexcept
 {
@@ -358,7 +373,7 @@ std::error_code parse_text_time(std::span<const unsigned char> from, T& to) noex
     return {};
 }
 
-// TIME => std::chrono::microseconds (BINARY).
+/// TIME => std::chrono::microseconds (BINARY).
 template <class T = std::chrono::microseconds>
 std::error_code parse_binary_time(std::span<const unsigned char> from, T& to) noexcept
 {
@@ -374,7 +389,7 @@ std::error_code parse_binary_time(std::span<const unsigned char> from, T& to) no
 
 
 
-// TIMETZ => pg_timetz (TEXT)
+/// TIMETZ => pg_timetz (TEXT)
 template <class T = types::pg_timetz>
 std::error_code parse_text_timetz(std::span<const unsigned char> from, T& to) noexcept
 {
@@ -395,7 +410,7 @@ std::error_code parse_text_timetz(std::span<const unsigned char> from, T& to) no
     return {};
 }
 
-// TIMETZ => pg_timetz (BINARY)
+/// TIMETZ => pg_timetz (BINARY)
 template <class T = types::pg_timetz>
 std::error_code parse_binary_timetz(std::span<const unsigned char> from, T& to) noexcept
 {
@@ -420,7 +435,7 @@ std::error_code parse_binary_timetz(std::span<const unsigned char> from, T& to) 
     return {};
 }
 
-// TIMESTAMP => pg_timestamp / std::chrono::local_time<microseconds> (TEXT)
+/// TIMESTAMP => pg_timestamp / std::chrono::local_time<microseconds> (TEXT)
 template <class T = types::pg_timestamp>
 std::error_code parse_text_timestamp(std::span<const unsigned char> from, T& to) noexcept
 {
@@ -463,7 +478,7 @@ std::error_code parse_text_timestamp(std::span<const unsigned char> from, T& to)
     return {};
 }
 
-// TIMESTAMP => pg_timestamp (BINARY)
+/// TIMESTAMP => pg_timestamp (BINARY)
 template <class T = types::pg_timestamp>
 std::error_code parse_binary_timestamp(
     std::span<const unsigned char> from, T& to) noexcept
@@ -491,7 +506,7 @@ std::error_code parse_binary_timestamp(
     return {};
 }
 
-// TIMESTAMPTZ => pg_timestamptz (TEXT)
+/// TIMESTAMPTZ => pg_timestamptz (TEXT)
 template <class T = types::pg_timestamptz>
 std::error_code parse_text_timestamptz(std::span<const unsigned char> from, T& to) noexcept
 {
@@ -538,7 +553,7 @@ std::error_code parse_text_timestamptz(std::span<const unsigned char> from, T& t
     return {};
 }
 
-// TIMESTAMPTZ => pg_timestamp (BINARY)
+/// TIMESTAMPTZ => pg_timestamp (BINARY)
 template <class T = types::pg_timestamptz>
 std::error_code parse_binary_timestamptz(
     std::span<const unsigned char> from, T& to) noexcept
@@ -567,7 +582,7 @@ std::error_code parse_binary_timestamptz(
 }
 
 
-// INTERVAL  => pg_interval (TEXT)
+/// INTERVAL  => pg_interval (TEXT)
 template <class T = types::pg_interval>
 std::error_code parse_text_interval(std::span<const unsigned char> from, T& to) noexcept
 {
@@ -650,7 +665,7 @@ std::error_code parse_text_interval(std::span<const unsigned char> from, T& to) 
     return {};
 }
 
-// INTERVAL => pg_interval (BINARY)
+/// INTERVAL => pg_interval (BINARY)
 template <class T = types::pg_interval>
 std::error_code parse_binary_interval(
     std::span<const unsigned char> from, T& to) noexcept

@@ -15,24 +15,27 @@
 namespace nativepg {
 namespace protocol {
 
-// Sent when operations complete
+/// Sent when operations complete
 enum class transaction_status : unsigned char
 {
-    // not in a transaction block
+    /// not in a transaction block
     idle = 'I',
 
-    // in a transaction block
+    /// in a transaction block
     in_transaction = 'T',
 
-    // in a failed transaction block (queries will be rejected until block is ended)
+    /// in a failed transaction block (queries will be rejected until block is ended)
     failed = 'E',
 };
 
+/// TODO: document
 struct ready_for_query
 {
-    // Current backend transaction status indicator
+    /// Current backend transaction status indicator
     transaction_status status;
 };
+
+/// TODO: document
 std::error_code parse(std::span<const unsigned char> data, ready_for_query& to);
 
 }  // namespace protocol

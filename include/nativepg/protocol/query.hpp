@@ -16,12 +16,16 @@
 namespace nativepg {
 namespace protocol {
 
+/// TODO: document
 struct query
 {
-    // The query string itself.
     // TODO: allow for generators and vector I/O
+
+    /// The query string itself.
     std::string_view query;
 };
+
+/// TODO: document
 std::error_code serialize(query, std::vector<unsigned char>& to);
 
 }  // namespace protocol

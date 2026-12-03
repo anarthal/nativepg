@@ -29,7 +29,7 @@ struct resultset_descriptor
 
 }  // namespace detail
 
-// A view into a single resultset. The element type of resultsets
+/// A view into a single resultset. The element type of resultsets
 class resultset_view
 {
     const detail::offsetted_field_description* descr_{};
@@ -38,8 +38,12 @@ class resultset_view
     const detail::resultset_descriptor* result_{};
 
 public:
+    /// TODO: document
     resultset_view() = default;
+
     // TODO: hide
+
+    /// TODO: document
     resultset_view(
         const detail::offsetted_field_description* descr,
         const detail::offset_and_length* values,
@@ -50,6 +54,7 @@ public:
     {
     }
 
+    /// TODO: document
     field_descriptions_view field_descriptions() const
     {
         return {
@@ -58,6 +63,7 @@ public:
         };
     }
 
+    /// TODO: document
     rows_view rows() const
     {
         return {
@@ -67,8 +73,10 @@ public:
         };
     }
 
+    /// TODO: document
     const command_info& info() const { return result_->info; }
 
+    /// TODO: document
     const extended_error& error() const { return result_->err; }
 };
 

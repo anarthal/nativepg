@@ -19,33 +19,45 @@
 
 namespace nativepg {
 
+/// TODO: document
 class diagnostics
 {
     std::string msg_;
     // TODO: consider storing offsets and expose the actual fields in the message (e.g. SQLSTATE, severity...)
 public:
+    /// TODO: document
     diagnostics() noexcept = default;
 
+    /// TODO: document
     diagnostics(std::string msg) noexcept : msg_(std::move(msg)) {}
 
+    /// TODO: document
     diagnostics(const protocol::error_response& msg) { assign(msg); }
 
+    /// TODO: document
     void assign(const protocol::error_response& msg);
 
+    /// TODO: document
     std::string_view message() const { return msg_; }
 
+    /// TODO: document
     friend bool operator==(const diagnostics& lhs, const diagnostics& rhs) noexcept = default;
 };
 
+/// TODO: document
 struct extended_error
 {
+    /// TODO: document
     std::error_code code;
+
+    /// TODO: document
     diagnostics diag{};
 
+    /// TODO: document
     friend bool operator==(const extended_error& lhs, const extended_error& rhs) noexcept = default;
 };
 
-// Make extended_error interoperable with boost::system::result
+/// Make extended_error interoperable with boost::system::result
 void throw_exception_from_error(const extended_error& err, boost::source_location loc);
 
 }  // namespace nativepg

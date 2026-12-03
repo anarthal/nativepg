@@ -100,6 +100,7 @@ inline std::size_t count_significant_digits_binary(
 
 }  // namespace detail
 
+/// TODO: document
 template <class T>
 std::error_code parse_text_numeric(const field_view& from, T& to)
 {
@@ -121,6 +122,7 @@ std::error_code parse_text_numeric(const field_view& from, T& to)
     return {};
 }
 
+/// TODO: document
 template <class T>
 std::error_code parse_binary_numeric(const field_view& from, T& to)
 {

@@ -15,8 +15,8 @@
 
 namespace nativepg::protocol {
 
-// Parses a client_encoding value, as reported by the server in a ParameterStatus message.
-// Returns an empty optional if the name is not one of the encodings we know about.
+/// Parses a client_encoding value, as reported by the server in a ParameterStatus message.
+/// Returns an empty optional if the name is not one of the encodings we know about.
 std::optional<encoding> parse_encoding(std::string_view name);
 
 }  // namespace nativepg::protocol

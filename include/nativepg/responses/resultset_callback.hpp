@@ -85,10 +85,11 @@ std::error_code compute_pos_map(
 
 }  // namespace detail
 
-// Handles a resultset (i.e. a row_description + data_rows + command_complete)
-// by invoking a user-supplied callback
 // TODO: template argument validation could be better.
 //   Concretely, this is the place to validate that all fields are parsable_field
+
+/// Handles a resultset (i.e. a row_description + data_rows + command_complete)
+/// by invoking a user-supplied callback
 template <row_type T, std::invocable<T&&> Callback>
 class resultset_callback_t
 {
@@ -208,12 +209,14 @@ class resultset_callback_t
     }
 
 public:
+    /// TODO: document
     template <std::invocable<T&&> Cb>
     explicit resultset_callback_t(Cb&& cb, command_info* out_info = nullptr)
         : cb_(std::forward<Cb>(cb)), info_(out_info)
     {
     }
 
+    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset)
     {
         state_ = state_t::parsing_meta;
@@ -222,6 +225,7 @@ public:
         return detail::resultset_setup(req, offset);
     }
 
+    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t, extended_error& err)
     {
         using kind = any_request_message::kind;
@@ -255,7 +259,7 @@ public:
     }
 };
 
-// Helper to create resultset callbacks
+/// Helper to create resultset callbacks
 template <row_type T, std::invocable<T&&> Callback>
 auto resultset_callback(Callback&& cb, command_info* info = nullptr)
 {

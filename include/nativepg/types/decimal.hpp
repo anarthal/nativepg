@@ -46,6 +46,7 @@ namespace detail {
 
 }
 
+/// TODO: document
 template <class T>
     requires std::same_as<T, boost::decimal::decimal32_t> || std::same_as<T, boost::decimal::decimal64_t> ||
              std::same_as<T, boost::decimal::decimal128_t>
@@ -61,6 +62,7 @@ std::error_code parse_text_decimal(const field_view& from, T& to)
     return {};
 }
 
+/// TODO: document
 template <class T>
     requires std::same_as<T, boost::decimal::decimal32_t> || std::same_as<T, boost::decimal::decimal64_t> ||
              std::same_as<T, boost::decimal::decimal128_t>

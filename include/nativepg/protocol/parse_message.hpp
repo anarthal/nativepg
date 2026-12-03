@@ -19,23 +19,25 @@
 
 namespace nativepg::protocol {
 
+/// TODO: document
 struct parse_message_result
 {
-    // empty, needs_more or any other error
+    /// empty, needs_more or any other error
     std::error_code ec;
 
-    // if !ec
+    /// if !ec
     any_backend_message message{};
 
-    // if !ec, byte length of the message, to pass to consume()
-    // if ec == client_errc::needs_more, minimum amount of buffer space required
+    /// if !ec, byte length of the message, to pass to consume()
+    /// if ec == client_errc::needs_more, minimum amount of buffer space required
     std::size_t size{};
 };
 
+/// TODO: document
 parse_message_result parse_message(std::span<const unsigned char> data);
 
-// Gets how many bytes we're missing to have a complete message in data.
-// This function should be called iteratively until it returns 0.
+/// Gets how many bytes we're missing to have a complete message in data.
+/// This function should be called iteratively until it returns 0.
 std::size_t message_missing_bytes(std::span<const unsigned char> data);
 
 }  // namespace nativepg::protocol

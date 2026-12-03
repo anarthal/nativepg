@@ -16,9 +16,9 @@
 
 namespace nativepg {
 
-// A view over a serialized field returned by the database.
-// Might point to a (potentially empty) byte array, or be NULL
-// (and these are two separate cases)
+/// A view over a serialized field returned by the database.
+/// Might point to a (potentially empty) byte array, or be NULL
+/// (and these are two separate cases)
 class field_view
 {
     static constexpr unsigned char null_identifier{};
@@ -27,23 +27,23 @@ class field_view
     std::size_t size_{};
 
 public:
-    // Constructs a NULL
+    /// Constructs a NULL
     constexpr field_view() = default;
 
-    // Constructs a value
+    /// Constructs a value
     constexpr field_view(std::span<const unsigned char> data) noexcept
         : data_(data.data()), size_(data.size())
     {
     }
 
-    // Accessors
+    /// Accessors
     constexpr bool is_null() const noexcept { return data_ == &null_identifier; }
 
-    // data() will return empty if is_null() == true
+    /// data() will return empty if is_null() == true
     constexpr std::span<const unsigned char> data() const noexcept { return {data_, size_}; }
 
-    // Not constexpr because of the cast.
-    // Use only if you know that your values use the text format (unchecked).
+    /// Not constexpr because of the cast.
+    /// Use only if you know that your values use the text format (unchecked).
     std::string_view data_str() const noexcept { return {reinterpret_cast<const char*>(data_), size_}; }
 };
 

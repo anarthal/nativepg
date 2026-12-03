@@ -71,6 +71,7 @@
 #include <nativepg/sqlstate.hpp>
 #include <nativepg/sqlstate_cond.hpp>
 #include <nativepg/types.hpp>
+// TODO: there seems to be some kind of error with mrdocs in one of these, recover later
 // #include <nativepg/types/base.hpp>
 // #include <nativepg/types/datetime.hpp>
 // #include <nativepg/types/decimal.hpp>

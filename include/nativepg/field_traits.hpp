@@ -80,9 +80,9 @@ struct serialize_field_traits : detail::is_unspecialized
 {
 };
 
-// A type satisfies this concept if it may be used as a target
-// for field parsing. For instance, as a member in a struct to be used
-// with into().
+/// A type satisfies this concept if it may be used as a target
+/// for field parsing. For instance, as a member in a struct to be used
+/// with into().
 template <class T>
 concept parsable_field =
     // If this concept is not satisfied, your type does not have the required
@@ -103,6 +103,7 @@ concept parsable_field =
         } -> std::convertible_to<std::error_code>;
     };
 
+/// TODO: document
 template <class T>
 concept serializable_field =
     // If this concept is not satisfied, your type does not have the required
@@ -124,24 +125,27 @@ concept serializable_field =
         } -> std::convertible_to<std::error_code>;
     };
 
-// Now if you, as a user, want to add support for a type, you specialize any of these.
-// But if you need to call the functionality here, don't invoke the traits structs directly,
-// but use these functions, as they invoke concept checking.
+/// Now if you, as a user, want to add support for a type, you specialize any of these.
+/// But if you need to call the functionality here, don't invoke the traits structs directly,
+/// but use these functions, as they invoke concept checking.
 template <parsable_field T>
 std::error_code field_is_compatible(std::int32_t type_oid)
 {
     return parse_field_traits<T>::is_compatible(type_oid);
 }
 
+/// TODO: document
 template <parsable_field T>
 std::error_code field_parse(field_view from, std::int32_t type_oid, protocol::format_code code, T& to)
 {
     return parse_field_traits<T>::parse(from, type_oid, code, to);
 }
 
+/// TODO: document
 template <serializable_field T>
 inline constexpr std::int32_t field_serialize_oid = serialize_field_traits<T>::oid;
 
+/// TODO: document
 template <serializable_field T>
 std::error_code field_serialize(const T& value, protocol::format_code code, std::vector<unsigned char>& to)
 {

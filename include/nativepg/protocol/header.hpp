@@ -15,16 +15,20 @@
 namespace nativepg {
 namespace protocol {
 
-// Message header operations
+/// Message header operations
 struct message_header
 {
-    std::uint8_t type;  // The message type
-    std::int32_t size;  // Will always be >= 4
+    /// The message type
+    std::uint8_t type;
+
+    /// Will always be >= 4
+    std::int32_t size;
 };
 
+/// TODO: document
 std::error_code parse_header(std::span<const unsigned char, 5> from, message_header& to);
 
-// Might fail if length is too big
+/// Might fail if length is too big
 std::error_code serialize_header(const message_header& header, std::span<unsigned char, 5u> to);
 
 }  // namespace protocol

@@ -16,6 +16,7 @@
 
 namespace nativepg {
 
+/// TODO: document
 class resultsets_handler
 {
     enum class state_t
@@ -37,9 +38,13 @@ class resultsets_handler
     }
 
 public:
+    /// TODO: document
     resultsets_handler(resultsets& r) noexcept : obj_(&r) {}
 
+    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset);
+
+    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t, extended_error& err);
 };
 

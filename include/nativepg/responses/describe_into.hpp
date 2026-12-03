@@ -14,14 +14,19 @@
 
 namespace nativepg {
 
+/// TODO: document
 class describe_into
 {
     field_descriptions* obj_;
 
 public:
+    /// TODO: document
     describe_into(field_descriptions& obj) noexcept : obj_(&obj) {}
 
+    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset);
+
+    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t, extended_error& err);
 };
 

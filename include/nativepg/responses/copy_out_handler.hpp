@@ -25,6 +25,7 @@
 
 namespace nativepg {
 
+/// TODO: document
 template <class T>
 concept copy_out_visitor = requires(
     T& obj,
@@ -35,12 +36,14 @@ concept copy_out_visitor = requires(
     obj.on_copy_data(copy_data);
 };
 
+/// TODO: document
 template <class T>
 concept copy_out_callback = requires(T& obj, std::span<const unsigned char> copy_data) { obj(copy_data); };
 
-// Handles a single COPY OUT operation by invoking a user-supplied visitor
 // TODO: erase this
 // TODO: unit test
+
+/// Handles a single COPY OUT operation by invoking a user-supplied visitor
 template <copy_out_visitor Visitor>
 class copy_out_handler_t
 {
@@ -72,12 +75,14 @@ class copy_out_handler_t
     }
 
 public:
+    /// TODO: document
     template <copy_out_visitor Cb>
     explicit copy_out_handler_t(Cb&& cb, command_info* out_info = nullptr)
         : cb_(std::forward<Cb>(cb)), info_(out_info)
     {
     }
 
+    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset)
     {
         state_ = state_t::initial;
@@ -86,6 +91,7 @@ public:
         return detail::resultset_setup(req, offset);
     }
 
+    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t, extended_error& err)
     {
         using kind = any_request_message::kind;
@@ -166,12 +172,15 @@ struct copy_out_visitor_adapter
 
 // TODO: do we need this?
 // TODO: decaying
+
+/// TODO: document
 template <copy_out_visitor Visitor>
 copy_out_handler_t<Visitor> copy_out_handler(Visitor&& cb, command_info* info = nullptr)
 {
     return copy_out_handler_t<Visitor>(std::forward<Visitor>(cb), info);
 }
 
+/// TODO: document
 template <copy_out_callback Callback>
     requires(!copy_out_visitor<Callback>)
 auto copy_out_handler(Callback&& cb, command_info* info = nullptr)

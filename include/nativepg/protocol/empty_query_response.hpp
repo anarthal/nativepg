@@ -17,9 +17,12 @@
 namespace nativepg {
 namespace protocol {
 
+/// TODO: document
 struct empty_query_response
 {
 };
+
+/// TODO: document
 inline std::error_code parse(std::span<const unsigned char> data, empty_query_response&)
 {
     return detail::check_empty(data);

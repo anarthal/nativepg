@@ -53,9 +53,10 @@ constexpr int sqlstate_as_int(std::string_view chars)
 
 }  // namespace detail
 
+/// TODO: document
 const std::error_category& get_sqlstate_category();
 
-// Compile-time parsing
+/// Compile-time parsing
 consteval int operator""_sqlstate(const char* value, std::size_t len)
 {
     int res = detail::sqlstate_as_int({value, len});
@@ -69,7 +70,7 @@ consteval int operator""_sqlstate(const char* value, std::size_t len)
     return res;
 }
 
-// Runtime parsing
+/// Runtime parsing
 inline std::error_code parse_sqlstate(std::string_view from)
 {
     return std::error_code(detail::sqlstate_as_int(from), get_sqlstate_category());

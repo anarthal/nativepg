@@ -57,16 +57,24 @@ private:
 
 }  // namespace detail
 
+/// TODO: document
 class startup_fsm
 {
 public:
+    /// TODO: document
     enum class result_type
     {
+        /// TODO: document
         done,
+
+        /// TODO: document
         read,
+
+        /// TODO: document
         write,
     };
 
+    /// TODO: document
     class result
     {
         result_type type_;
@@ -79,9 +87,13 @@ public:
         result(result_type t, std::span<unsigned char> data) noexcept : type_(t), data_(data) {}
 
     public:
+        /// TODO: document
         result(std::error_code ec) noexcept : type_(result_type::done), ec_(ec) {}
 
+        /// TODO: document
         static result read(std::span<unsigned char> buff) { return {result_type::read, buff}; }
+
+        /// TODO: document
         static result write(std::span<const unsigned char> buff)
         {
             return {
@@ -90,18 +102,22 @@ public:
             };
         }
 
+        /// TODO: document
         result_type type() const { return type_; }
 
+        /// TODO: document
         std::error_code error() const
         {
             BOOST_ASSERT(type_ == result_type::done);
             return ec_;
         }
+        /// TODO: document
         std::span<const unsigned char> write_data() const
         {
             BOOST_ASSERT(type_ == result_type::write);
             return data_;
         }
+        /// TODO: document
         std::span<unsigned char> read_buffer() const
         {
             BOOST_ASSERT(type_ == result_type::read);
@@ -109,8 +125,10 @@ public:
         }
     };
 
+    /// TODO: document
     explicit startup_fsm(const connect_params& params) noexcept : impl_(params) {}
 
+    /// TODO: document
     result resume(
         connection_state& st,
         diagnostics& diag,
@@ -118,6 +136,7 @@ public:
         std::size_t bytes_read
     );
 
+    /// TODO: document
     const connect_params& params() const { return impl_.params(); }
 
 private:

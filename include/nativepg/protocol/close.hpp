@@ -18,22 +18,26 @@
 namespace nativepg {
 namespace protocol {
 
-// Requests to close a prepared statement or portal
+/// Requests to close a prepared statement or portal
 struct close
 {
-    // Whether to close a prepared statement or a portal
+    /// Whether to close a prepared statement or a portal
     portal_or_statement type;
 
-    // The name of the prepared statement or portal to close (an empty string selects the unnamed prepared
-    // statement or portal).
+    /// The name of the prepared statement or portal to close (an empty string selects the unnamed prepared
+    /// statement or portal).
     std::string_view name;
 };
+
+/// TODO: document
 std::error_code serialize(const close& msg, std::vector<unsigned char>& to);
 
-// Response
+/// Response
 struct close_complete
 {
 };
+
+/// TODO: document
 inline std::error_code parse(std::span<const unsigned char> data, close_complete&)
 {
     return detail::check_empty(data);

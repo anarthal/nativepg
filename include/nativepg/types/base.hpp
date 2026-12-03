@@ -64,7 +64,7 @@ std::error_code parse_text_to_number(const std::string_view& sv, T& to)
 
 }  // namespace detail
 
-// BOOL => bool;
+/// BOOL => bool;
 template <class T = bool>
 std::error_code parse_text_bool(const field_view& from, T& to)
 {
@@ -77,6 +77,7 @@ std::error_code parse_text_bool(const field_view& from, T& to)
     return {};
 }
 
+/// TODO: document
 template <class T = bool>
 std::error_code parse_binary_bool(const field_view& from, T& to)
 {
@@ -86,7 +87,7 @@ std::error_code parse_binary_bool(const field_view& from, T& to)
     return {};
 }
 
-// BYTEA => std::vector<std::byte>>;
+/// BYTEA => std::vector<std::byte>>;
 template <class T = std::vector<std::byte>>
 std::error_code parse_text_bytea(const field_view& from, T& to)
 {
@@ -110,6 +111,7 @@ std::error_code parse_text_bytea(const field_view& from, T& to)
     return {};
 }
 
+/// TODO: document
 template <class T = std::vector<std::byte>>
 std::error_code parse_binary_bytea(const field_view& from, T& to)
 {
@@ -122,7 +124,7 @@ std::error_code parse_binary_bytea(const field_view& from, T& to)
     return {};
 }
 
-// "CHAR" => char (INTERNAL CHAR NOT CHAR(N) / CHARACTER(N)!)
+/// "CHAR" => char (INTERNAL CHAR NOT CHAR(N) / CHARACTER(N)!)
 template <class T>
 std::error_code parse_text_char(const field_view& from, T& to)
 {
@@ -133,6 +135,7 @@ std::error_code parse_text_char(const field_view& from, T& to)
     return {};
 }
 
+/// TODO: document
 template <class T>
 std::error_code parse_binary_char(const field_view& from, T& to)
 {
@@ -142,7 +145,7 @@ std::error_code parse_binary_char(const field_view& from, T& to)
     return {};
 }
 
-// INT => std::int_t
+/// INT => std::int_t
 template <class T>
 std::error_code parse_text_int(const field_view& from, T& to)
 {
@@ -150,6 +153,7 @@ std::error_code parse_text_int(const field_view& from, T& to)
     return detail::parse_text_to_number<T>(sv, to);
 }
 
+/// TODO: document
 template <class T>
 std::error_code parse_binary_int(const field_view& from, T& to)
 {
@@ -159,6 +163,7 @@ std::error_code parse_binary_int(const field_view& from, T& to)
     return {};
 }
 
+/// TODO: document
 template <std::integral T>
 std::error_code serialize_text_int(const T& value, std::vector<unsigned char>& to)
 {
@@ -171,6 +176,7 @@ std::error_code serialize_text_int(const T& value, std::vector<unsigned char>& t
     return {};
 }
 
+/// TODO: document
 template <std::integral T>
 std::error_code serialize_binary_int(const T& value, std::vector<unsigned char>& to)
 {
@@ -181,7 +187,7 @@ std::error_code serialize_binary_int(const T& value, std::vector<unsigned char>&
     return {};
 }
 
-// FLOAT => float
+/// FLOAT => float
 template <class T>
 std::error_code parse_text_float(const field_view& from, T& to)
 {
@@ -189,6 +195,7 @@ std::error_code parse_text_float(const field_view& from, T& to)
     return detail::parse_text_to_number<T>(sv, to);
 }
 
+/// TODO: document
 template <class T>
 std::error_code parse_binary_float(const field_view& from, T& to)
 {
@@ -199,7 +206,7 @@ std::error_code parse_binary_float(const field_view& from, T& to)
     return {};
 }
 
-// TEXT | VARCHAR => std::string
+/// TEXT | VARCHAR => std::string
 template <class T = std::string>
 std::error_code parse_text_text(const field_view& from, T& to)
 {
@@ -207,6 +214,7 @@ std::error_code parse_text_text(const field_view& from, T& to)
     return {};
 }
 
+/// TODO: document
 template <class T = std::string>
 std::error_code parse_binary_text(const field_view& from, T& to)
 {
@@ -215,19 +223,21 @@ std::error_code parse_binary_text(const field_view& from, T& to)
     return {};
 }
 
+/// TODO: document
 inline std::error_code serialize_text_text(std::string_view value, std::vector<unsigned char>& to)
 {
     to.insert(to.end(), value.begin(), value.end());
     return {};
 }
 
+/// TODO: document
 inline std::error_code serialize_binary_text(std::string_view value, std::vector<unsigned char>& to)
 {
     to.insert(to.end(), value.begin(), value.end());
     return {};
 }
 
-// OID => std::uint32_t
+/// OID => std::uint32_t
 template <class T = std::uint32_t>
 std::error_code parse_text_oid(const field_view& from, T& to)
 {
@@ -235,6 +245,7 @@ std::error_code parse_text_oid(const field_view& from, T& to)
     return detail::parse_text_to_number<T>(sv, to);
 }
 
+/// TODO: document
 template <class T = std::uint32_t>
 std::error_code parse_binary_oid(const field_view& from, T& to)
 {

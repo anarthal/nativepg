@@ -158,6 +158,9 @@ concept row_type =
 // Support for Boost.Describe
 // TODO: do we want this included by default?
 // TODO: matching by position
+// TODO: Describe gains support for reflection in 1.93, and has_describe_members
+//   now returns true even if BOOST_DESCRIBE_STRUCT was not used.
+//   We should use is_explicitly_described, but it doesn't exist yet.
 
 namespace detail {
 

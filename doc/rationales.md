@@ -599,3 +599,49 @@ all connections, but it would make `run()` block for an arbitrary
 amount of time, even in the presence of cancellations.
 I've been trying to avoid this at all costs in the library,
 as it's unintuitive and can lead to deadlocks.
+
+## Why are row types opt-in? Why not support out-of-the-box reflection?
+
+Support would need to be scoped to aggregates, which are the ones
+normally used to represent plain data. An explicit opt-in
+mechanism would still be needed for non-aggregates.
+
+Even with this in place, it would create problems when supporting
+libraries for pre-C++26 code. For example:
+
+```cpp
+struct my_row
+{
+  int field;
+};
+BOOST_DESCRIBE_STRUCT(my_row, (), (field))
+
+auto h = into(vec); // do we use Describe or C++26 reflection?
+```
+
+This has the ability to create ODR violations. If one translation unit
+sees the `BOOST_DESCRIBE_STRUCT` annotation if the other does not,
+we have two conflicting definitions of what `into` means.
+
+It would also create surprises for some types. Recall that
+`std::array` is an aggregate, so this might compile and fail at runtime:
+
+```cpp
+std::vector<std::array<int, 10>> vec;
+auto h = into(vec); // accepted, looks for a field named '_M_elems' in my machine
+```
+
+## Why having `row_traits`? Why not supporting just C++26 reflection annotations?
+
+- Very new, we need to support pre-C++26 users.
+- Annotations are intrusive, traits allow adapting existing types.
+- Annotations require including a nativepg header.
+  The trait can be defined separately, keeping business type headers clean.
+
+## Why having a single `row_traits` for each type? Why not a 'reflection policy' tag that gets passed to `into`?
+
+- It's simpler.
+- It opens the possibility to re-use `row_traits` for composite types.
+  These are regular types, so the reflection tag would need to be passed
+  downstream to the parse functions. Having a single reflection policy
+  by type makes parsing composites trivial.

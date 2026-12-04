@@ -172,7 +172,7 @@ enum class client_errc : int
     not_connected,
 };
 
-/// Creates an \ref error_code from a \ref client_errc.
+/// Creates an error_code from a @ref client_errc.
 inline std::error_code make_error_code(client_errc error)
 {
     return std::error_code(static_cast<int>(error), get_client_category());

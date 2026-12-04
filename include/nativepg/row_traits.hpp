@@ -29,93 +29,159 @@ struct row_traits_is_unspecialized
 };
 }  // namespace detail
 
-// Should fields be mapped by name or by position?
+/**
+ * @brief Should fields be mapped by name or by position?
+ *
+ * Used by @ref row_traits specializations to state how the fields in a
+ * database query should be matched against the members of a C++ row type.
+ */
 enum class mapping_mode
 {
+    /// Fields are matched using the field names that the server reports.
     by_name,
+
+    /// Fields are matched using their position within the query.
     by_position,
 };
 
-// A type can be used as a row_type (i.e. as a target for into() and resultset_callback)
-//   only if this trait is specialized for the type. The trait provides
-//   metadata, so the library knows what fields to expect, their names and their types.
-// Most of the time, the trait is implemented indirectly through a reflection backend.
-// The following backends are currently supported:
-//   - Boost.Describe. The trait is implemented for types with has_describe_members<T>::value == true.
-//   - (TODO: implement this) std::tuple
-//   - (TODO: implement this) C++26 reflection
-// You can also implement the trait manually. (TODO: elaborate on why would anyone do this).
-// A specialized row_traits should have a static constexpr 'map_by' to tell whether you want
-//   matching by name (looking at the field descriptions that the DB sends us) or by position.
-// In any case, it should have a static constexpr 'mappings' tuple with field_mapping
-//   instantiations describing all the fields to be mapped in the C++ data structure, and
-//   the corresponding field names that the query will produce. When dealing with struct members,
-//   member() can be used to create field_mapping objects easily. For example, to map a type employee
-//   with members employee::id and employee::name to database fields 'Id' and 'Name':
-//
-//   template <> struct row_traits <employee> {
-//       static constexpr auto map_by = mapping_mode::by_name;
-//       static constexpr auto mappings = std::tuple{
-//           member<&employee::id>("Id"),
-//           member<&employee::name>("Name"),
-//       };
-//   };
-//
-// Note that names need not match the corresponding C++ member identifiers,
-//   although this is often a reasonable choice.
-//
-// For positional mapping, names must be omitted:
-//
-//   template <> struct row_traits <employee> {
-//       static constexpr auto map_by = mapping_mode::by_position;
-//       static constexpr auto mappings = std::tuple{
-//           member<&employee::id>(),
-//           member<&employee::name>(),
-//       };
-//   };
-//
-// You might also create field_mapping instances manually. See field_mapping for more info.
+/**
+ * @brief Metadata describing how to map a database query row into a C++ type.
+ *
+ * A type can be used as a @ref row_type (i.e. as a target for `into()` and
+ * `resultset_callback`) only if this trait is specialized for the type.
+ * The trait provides metadata, so the library knows what fields to expect,
+ * their names and their types.
+ *
+ * Most of the time, the trait is implemented indirectly through a reflection
+ * backend. The following backends are currently supported:
+ *
+ * @li Boost.Describe. The trait is implemented for types with
+ *     `boost::describe::has_describe_members<T>::value == true`.
+ * @li `std::tuple`, mapped by position.
+ * @li (TODO: implement this) C++26 reflection.
+ *
+ * You can also implement the trait manually.
+ * (TODO: elaborate on why would anyone do this).
+ *
+ * A specialized `row_traits` should have a `static constexpr` `map_by` member to
+ * tell whether you want matching by name (looking at the field descriptions that
+ * the database sends us) or by position. In any case, it should have a
+ * `static constexpr` `mappings` tuple with @ref field_mapping instantiations
+ * describing all the fields to be mapped in the C++ data structure, and the
+ * corresponding field names that the query will produce.
+ *
+ * When dealing with struct members, @ref member can be used to create
+ * @ref field_mapping objects easily. For example, to map a type `employee`
+ * with members `employee::id` and `employee::name` to database fields
+ * `Id` and `Name`:
+ *
+ * @code
+ * template <>
+ * struct nativepg::row_traits<employee>
+ * {
+ *     static constexpr auto map_by = mapping_mode::by_name;
+ *     static constexpr auto mappings = std::tuple{
+ *         member<&employee::id>("Id"),
+ *         member<&employee::name>("Name"),
+ *     };
+ * };
+ * @endcode
+ *
+ * Note that names need not match the corresponding C++ member identifiers,
+ * although this is often a reasonable choice.
+ *
+ * For positional mapping, names must be omitted:
+ *
+ * @code
+ * template <>
+ * struct nativepg::row_traits<employee>
+ * {
+ *     static constexpr auto map_by = mapping_mode::by_position;
+ *     static constexpr auto mappings = std::tuple{
+ *         member<&employee::id>(),
+ *         member<&employee::name>(),
+ *     };
+ * };
+ * @endcode
+ *
+ * You might also create @ref field_mapping instances manually.
+ * See @ref field_mapping for more info.
+ *
+ * @tparam T The C++ type to be used as a row type.
+ */
 template <class T>
 struct row_traits : detail::row_traits_is_unspecialized
 {
 };
 
-// Additional options for mappings by name
+/**
+ * @brief Additional options for mappings by name.
+ *
+ * Stored in @ref field_mapping objects. These options are only relevant when
+ * the containing @ref row_traits specialization uses @ref mapping_mode::by_name.
+ */
 struct by_name_options
 {
-    // The name of the field as returned by the database query
+    /// The name of the field, as returned by the database query.
     std::string_view name;
 
+    /// Compares two objects for equality.
     friend constexpr bool operator==(const by_name_options&, const by_name_options&) = default;
 };
 
-// Describes a mapping between a field in a database query and a field in a C++ object representing a row.
-// To be used with row_traits.
-// Accessor must be a function object that, given a reference to a row object,
-//   returns a non-const lvalue reference representing the C++ object to map the field to.
+/**
+ * @brief Describes a mapping between a field in a database query and a field in a C++ row object.
+ *
+ * To be used with @ref row_traits.
+ *
+ * Mappings for data members can be created using @ref member. Creating them
+ * manually is only required when the C++ field to be mapped is not a plain
+ * data member of the row type (for instance, when it is a member of a
+ * nested object).
+ *
+ * @tparam Accessor A function object that, given a reference to a row object,
+ *         returns a non-const lvalue reference representing the C++ object to
+ *         map the field to. See @ref member_accessor for an example.
+ */
 template <class Accessor>
 struct field_mapping
 {
+    /// The type of the accessor used by this mapping.
     using accessor_type = Accessor;
 
-    // Retrieves a reference to the C++ object mapped to the database field, given a row object
+    /// Retrieves a reference to the C++ object mapped to the database field, given a row object.
     [[no_unique_address]] Accessor accessor;
 
-    // Options that only apply when mapping fields by name.
-    // When matching by position, this must be a default-constructed object.
+    /**
+     * @brief Options that only apply when mapping fields by name.
+     *
+     * When matching by position, this must be left default-constructed.
+     */
     by_name_options name_options;
 };
 
-// A function object that accesses a data member of a row object.
-// Suitable to use as the Accessor template argument in field_mapping.
-// Member must be a pointer-to-data-member.
+// TODO: make this private?
+/**
+ * @brief A function object that accesses a data member of a row object.
+ *
+ * Suitable to use as the `Accessor` template argument in @ref field_mapping.
+ * This is the accessor type employed by @ref member.
+ *
+ * @tparam Member A pointer-to-data-member identifying the field to access.
+ */
 template <auto Member>
     requires std::is_member_object_pointer_v<decltype(Member)>
 struct member_accessor
 {
-    // Returns a reference to the member within obj.
-    // Does not participate in overload resolution unless Member can be
-    // applied to a RowType object.
+    /**
+     * @brief Returns a reference to the member within `obj`.
+     *
+     * Does not participate in overload resolution unless `Member` can be
+     * applied to a `RowType` object.
+     *
+     * @param obj The row object to access.
+     * @return A non-const lvalue reference to the relevant member of `obj`.
+     */
     template <class RowType>
     constexpr auto operator()(RowType& obj) const noexcept -> decltype(obj.*Member)
     {
@@ -123,10 +189,19 @@ struct member_accessor
     }
 };
 
-// Creates a field_mapping for a data member of the row type.
-// Member must be a pointer-to-data-member identifying the field.
-// name must be the field name expected in the database query,
-//   and doesn't need to match the C++ member name. It can be any valid Postgres identifier.
+/**
+ * @brief Creates a @ref field_mapping for a data member of the row type.
+ *
+ * The returned object maps the passed `Member` (C++)
+ * to the query field identified by `name`.
+ * Leave the name empty or unspecified when using positional matching.
+ *
+ * @tparam Member A pointer-to-data-member identifying the field.
+ * @param name The field name expected in the database query. It doesn't need to
+ *        match the C++ member name, and can be any valid Postgres identifier.
+ *        It must be left empty when mapping by position.
+ * @return A @ref field_mapping object describing the mapping.
+ */
 template <auto Member>
     requires std::is_member_object_pointer_v<decltype(Member)>
 constexpr auto member(std::string_view name = {})
@@ -206,9 +281,12 @@ inline constexpr bool row_name_options_are_default_v = std::apply(
 
 }  // namespace detail
 
-// A type satisfies this concept if it may be used as a row type - that is,
-// as the target of into() or resultset_callback().
-// TODO: add checking for positional
+/**
+ * @brief A type satisfies this concept if it may be used as a row type (e.g. for `into()`).
+ *
+ * A type satisfies this concept if @ref row_traits has been specialized for it,
+ * and the specialization is well-formed.
+ */
 template <class T>
 concept row_type =
     // If this concept is not satisfied, your type does not have the required
@@ -274,7 +352,7 @@ constexpr auto make_describe_mappings(L<Descriptors...>)
 
 }  // namespace detail
 
-/// TODO: document
+// Specialization for Boost.Describe
 template <class T>
     requires(boost::describe::has_describe_members<T>::value)
 struct row_traits<T>
@@ -308,6 +386,7 @@ constexpr auto make_tuple_mappings(std::index_sequence<Is...>)
 
 }  // namespace detail
 
+// Specialization for tuples
 template <class... Ts>
 struct row_traits<std::tuple<Ts...>>
 {

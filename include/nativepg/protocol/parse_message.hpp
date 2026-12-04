@@ -17,6 +17,7 @@
 
 // Functions to parse a stream of messages into any_backend_message
 
+/// The nativepg::protocol namespace (this comment is required by MrDocs).
 namespace nativepg::protocol {
 
 /// TODO: document

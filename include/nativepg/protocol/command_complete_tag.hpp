@@ -14,6 +14,7 @@
 #include <optional>
 #include <string_view>
 
+/// The nativepg::protocol namespace (this comment is required by MrDocs).
 namespace nativepg::protocol {
 
 /// Parses the tag that the server sends, which contains

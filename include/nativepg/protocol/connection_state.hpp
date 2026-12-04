@@ -17,6 +17,7 @@
 #include "nativepg/protocol/detail/read_buffer.hpp"
 #include "nativepg/protocol/ready_for_query.hpp"
 
+/// The nativepg::protocol namespace (this comment is required by MrDocs).
 namespace nativepg::protocol {
 
 class any_backend_message;

@@ -13,9 +13,8 @@
 
 #include "nativepg/protocol/common.hpp"
 
-/// The nativepg namespace (this comment is required by MrDocs).
-namespace nativepg {
-namespace protocol {
+/// The nativepg::protocol namespace (this comment is required by MrDocs).
+namespace nativepg::protocol {
 
 /// TODO: document
 struct empty_query_response
@@ -28,7 +27,6 @@ inline std::error_code parse(std::span<const unsigned char> data, empty_query_re
     return detail::check_empty(data);
 }
 
-}  // namespace protocol
-}  // namespace nativepg
+}  // namespace nativepg::protocol
 
 #endif

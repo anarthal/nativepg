@@ -13,6 +13,7 @@
 
 #include "nativepg/encoding.hpp"
 
+/// The nativepg::protocol namespace (this comment is required by MrDocs).
 namespace nativepg::protocol {
 
 /// Parses a client_encoding value, as reported by the server in a ParameterStatus message.

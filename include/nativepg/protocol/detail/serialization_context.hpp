@@ -20,10 +20,7 @@
 #include <system_error>
 #include <vector>
 
-/// The nativepg namespace (this comment is required by MrDocs).
-namespace nativepg {
-namespace protocol {
-namespace detail {
+namespace nativepg::protocol::detail {
 
 class serialization_context
 {
@@ -116,8 +113,6 @@ public:
     }
 };
 
-}  // namespace detail
-}  // namespace protocol
-}  // namespace nativepg
+}  // namespace nativepg::protocol::detail
 
 #endif

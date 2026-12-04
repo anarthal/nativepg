@@ -14,6 +14,7 @@
 
 #include "nativepg/protocol/common.hpp"
 
+/// The nativepg::protocol namespace (this comment is required by MrDocs).
 namespace nativepg::protocol {
 
 /// The format codes for a set of parameters or result columns: either a single

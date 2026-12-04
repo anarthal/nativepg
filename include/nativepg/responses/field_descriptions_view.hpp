@@ -22,7 +22,6 @@ class field_descriptions_view
     const unsigned char* data_{};
 
 public:
-    /// TODO: document
     class iterator
     {
         const detail::offsetted_field_description* it_{};
@@ -111,22 +110,14 @@ public:
         }
     };
 
-    /// TODO: document
     using value_type = protocol::field_description;
-    /// TODO: document
     using size_type = std::size_t;
-    /// TODO: document
     using difference_type = std::ptrdiff_t;
-    /// TODO: document
     using reference = protocol::field_description;
-    /// TODO: document
     using const_reference = protocol::field_description;
-    /// TODO: document
     using const_iterator = iterator;
 
-    /// TODO: document
     field_descriptions_view() = default;
-    /// TODO: document
     field_descriptions_view(
         std::span<const detail::offsetted_field_description> descr,
         const unsigned char* data
@@ -149,9 +140,7 @@ public:
     reference operator[](size_type i) const { return descrs_[i].to_field_description(data_); }
     // TODO: at()
 
-    /// TODO: document
     reference front() const { return descrs_.front().to_field_description(data_); }
-    /// TODO: document
     reference back() const { return descrs_.back().to_field_description(data_); }
 };
 

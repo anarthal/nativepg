@@ -9,10 +9,10 @@
 #define NATIVEPG_PROTOCOL_STARTUP_FSM_HPP
 
 #include <boost/assert.hpp>
-#include <system_error>
 
 #include <cstddef>
 #include <span>
+#include <system_error>
 
 #include "nativepg/connect_params.hpp"
 #include "nativepg/extended_error.hpp"
@@ -61,7 +61,6 @@ private:
 class startup_fsm
 {
 public:
-    /// TODO: document
     enum class result_type
     {
         /// TODO: document
@@ -74,7 +73,6 @@ public:
         write,
     };
 
-    /// TODO: document
     class result
     {
         result_type type_;
@@ -125,18 +123,10 @@ public:
         }
     };
 
-    /// TODO: document
     explicit startup_fsm(const connect_params& params) noexcept : impl_(params) {}
 
-    /// TODO: document
-    result resume(
-        connection_state& st,
-        diagnostics& diag,
-        std::error_code io_error,
-        std::size_t bytes_read
-    );
+    result resume(connection_state& st, diagnostics& diag, std::error_code io_error, std::size_t bytes_read);
 
-    /// TODO: document
     const connect_params& params() const { return impl_.params(); }
 
 private:

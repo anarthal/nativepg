@@ -25,7 +25,6 @@ class resultsets
     std::vector<unsigned char> data_;
 
 public:
-    /// TODO: document
     resultsets() = default;
 
     /// Makes the object empty, allowing for memory re-use
@@ -47,7 +46,6 @@ public:
     /// response authors.
     void add_row(const protocol::data_row& row);
 
-    /// TODO: document
     void finish_resultset(
         std::size_t num_rows,
         std::size_t num_cols,
@@ -55,7 +53,6 @@ public:
         extended_error&& err
     );
 
-    /// TODO: document
     class iterator
     {
         const detail::resultset_descriptor* it_{};
@@ -151,17 +148,11 @@ public:
         }
     };
 
-    /// TODO: document
     using value_type = resultset_view;
-    /// TODO: document
     using size_type = std::size_t;
-    /// TODO: document
     using difference_type = std::ptrdiff_t;
-    /// TODO: document
     using reference = resultset_view;
-    /// TODO: document
     using const_reference = resultset_view;
-    /// TODO: document
     using const_iterator = iterator;
 
     /// Iterators
@@ -187,9 +178,7 @@ public:
     }
     // TODO: at()
 
-    /// TODO: document
     reference front() const noexcept { return (*this)[0]; }
-    /// TODO: document
     reference back() const noexcept { return (*this)[size() - 1u]; }
 };
 

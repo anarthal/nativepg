@@ -38,11 +38,10 @@ void at_range_check(std::size_t i, std::size_t collection_size);
 template <class T>
 class forward_parsing_view
 {
-    std::size_t size_{};                     // number of items
+    std::size_t size_{};                   // number of items
     std::span<const unsigned char> data_;  // serialized items
 
 public:
-    /// TODO: document
     class iterator
     {
         const unsigned char* data_;  // pointer into the serialized collection
@@ -90,17 +89,11 @@ public:
         bool operator!=(iterator rhs) const noexcept { return !(*this == rhs); }
     };
 
-    /// TODO: document
     using const_iterator = iterator;
-    /// TODO: document
     using value_type = T;
-    /// TODO: document
     using reference = value_type;
-    /// TODO: document
     using const_reference = value_type;
-    /// TODO: document
     using size_type = std::size_t;
-    /// TODO: document
     using difference_type = std::ptrdiff_t;
 
     /// Constructs an empty view, with no items
@@ -138,7 +131,6 @@ class random_access_parsing_view
     }
 
 public:
-    /// TODO: document
     class iterator
     {
         const unsigned char* data_;  // pointer into the message
@@ -249,17 +241,11 @@ public:
         // TODO: spaceship?
     };
 
-    /// TODO: document
     using const_iterator = iterator;
-    /// TODO: document
     using value_type = T;
-    /// TODO: document
     using reference = value_type;
-    /// TODO: document
     using const_reference = value_type;
-    /// TODO: document
     using size_type = std::size_t;
-    /// TODO: document
     using difference_type = std::ptrdiff_t;
 
     /// Constructs an empty view, with no items
@@ -282,24 +268,20 @@ public:
     /// Is the range empty?
     bool empty() const { return size_ == 0u; }
 
-    /// TODO: document
     T at(std::size_t i) const
     {
         detail::at_range_check(i, size_);
         return unchecked_access(i);
     }
 
-    /// TODO: document
     T operator[](std::size_t i) const noexcept
     {
         BOOST_ASSERT(i < size());
         return unchecked_access(i);
     }
 
-    /// TODO: document
     T front() const noexcept { return (*this)[0]; }
 
-    /// TODO: document
     T back() const noexcept { return (*this)[size() - 1]; }
 
     /// Range functions

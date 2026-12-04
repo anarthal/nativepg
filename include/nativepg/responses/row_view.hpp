@@ -22,7 +22,6 @@ class row_view
     const unsigned char* data_{};
 
 public:
-    /// TODO: document
     class iterator
     {
         const detail::offset_and_length* it_{};
@@ -111,24 +110,16 @@ public:
         }
     };
 
-    /// TODO: document
     using value_type = field_view;
-    /// TODO: document
     using size_type = std::size_t;
-    /// TODO: document
     using difference_type = std::ptrdiff_t;
-    /// TODO: document
     using reference = field_view;
-    /// TODO: document
     using const_reference = field_view;
-    /// TODO: document
     using const_iterator = iterator;
 
-    /// TODO: document
     row_view() = default;
     // TODO: hide
 
-    /// TODO: document
     row_view(std::span<const detail::offset_and_length> values, const unsigned char* data) noexcept
         : values_(values), data_(data)
     {
@@ -148,9 +139,7 @@ public:
     reference operator[](size_type i) const { return values_[i].to_field_view(data_); }
     // TODO: at()
 
-    /// TODO: document
     reference front() const { return values_.front().to_field_view(data_); }
-    /// TODO: document
     reference back() const { return values_.back().to_field_view(data_); }
 };
 

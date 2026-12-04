@@ -18,19 +18,14 @@ struct connect_params
     // TODO: UNIX sockets
     // TODO: TLS
 
-    /// TODO: document
     std::string hostname{"localhost"};
 
-    /// TODO: document
     unsigned short port{5432};
 
-    /// TODO: document
     std::string username{"postgres"};
 
-    /// TODO: document
     std::string password{};
 
-    /// TODO: document
     std::string database{"postgres"};
 
     // TODO: support arbitrary startup params?

@@ -67,14 +67,12 @@ class response
     std::size_t current_{};
 
 public:
-    /// TODO: document
     template <class... Args>
         requires std::constructible_from<decltype(handlers_), Args&&...>
     explicit response(Args&&... args) : handlers_(std::forward<Args>(args)...)
     {
     }
 
-    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset)
     {
         return std::apply(
@@ -85,7 +83,6 @@ public:
         );
     }
 
-    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t offset, extended_error& err)
     {
         // Advance to the next element, if required
@@ -99,13 +96,10 @@ public:
         });
     }
 
-    /// TODO: document
     const auto& handlers() const& { return handlers_; }
 
-    /// TODO: document
     auto& handlers() & { return handlers_; }
 
-    /// TODO: document
     auto&& handlers() && { return std::move(handlers_); }
 };
 

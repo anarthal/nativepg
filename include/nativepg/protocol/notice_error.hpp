@@ -8,11 +8,10 @@
 #ifndef NATIVEPG_PROTOCOL_NOTICE_ERROR_HPP
 #define NATIVEPG_PROTOCOL_NOTICE_ERROR_HPP
 
-#include <system_error>
-
 #include <optional>
 #include <span>
 #include <string_view>
+#include <system_error>
 
 namespace nativepg {
 namespace protocol {
@@ -53,8 +52,8 @@ struct error_notice_fields
     std::optional<std::string_view> position{};
 
     /// Internal position: this is defined the same as the P field, but it is used when the cursor position
-    /// refers to an internally generated command rather than the one submitted by the client. The q field will
-    /// always appear when this field appears.
+    /// refers to an internally generated command rather than the one submitted by the client. The q field
+    /// will always appear when this field appears.
     std::optional<std::string_view> internal_position{};
 
     /// Internal query: the text of a failed internally-generated command. This could be, for example, an SQL
@@ -83,8 +82,8 @@ struct error_notice_fields
     std::optional<std::string_view> data_type_name{};
 
     /// Constraint name: if the error was associated with a specific constraint, the name of the constraint.
-    /// Refer to fields listed above for the associated table or domain. (For this purpose, indexes are treated
-    /// as constraints, even if they weren't created with constraint syntax.)
+    /// Refer to fields listed above for the associated table or domain. (For this purpose, indexes are
+    /// treated as constraints, even if they weren't created with constraint syntax.)
     std::optional<std::string_view> constraint_name{};
 
     /// File: the file name of the source-code location where the error was reported.
@@ -92,7 +91,6 @@ struct error_notice_fields
 
     /// Line: the line number of the source-code location where the error was reported.
     std::optional<std::string_view> line_number{};
-    /// TODO: document
     std::optional<std::size_t> parsed_line_number() const;
 
     /// Routine: the name of the source-code routine reporting the error.

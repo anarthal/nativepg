@@ -42,7 +42,6 @@ struct read_response_fsm_impl
 class read_response_fsm
 {
 public:
-    /// TODO: document
     read_response_fsm(const request* req, response_handler_ref handler) noexcept : impl_{req, handler}
     {
         BOOST_ASSERT(req != nullptr);
@@ -51,7 +50,6 @@ public:
     // TODO: I don't like this. It's somehow specific to how _we_ handle Copy-in.
     // There could be other strategies.
 
-    /// TODO: document
     struct result_type
     {
         /// special: needs_more, copy_in
@@ -64,16 +62,12 @@ public:
         friend bool operator==(const result_type&, const result_type&) = default;
     };
 
-    /// TODO: document
     const request& get_request() const { return *impl_.req; }
 
-    /// TODO: document
     response_handler_ref get_handler() const { return impl_.handler; }
 
-    /// TODO: document
     const extended_error& get_handler_error() const { return impl_.handler_err; }
 
-    /// TODO: document
     std::span<const request_message_type> get_remaining_messages() const
     {
         return impl_.req->messages().subspan(impl_.current);

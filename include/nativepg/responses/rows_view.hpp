@@ -43,7 +43,6 @@ class rows_view
     }
 
 public:
-    /// TODO: document
     class iterator
     {
         const detail::offset_and_length* it_{};
@@ -144,24 +143,16 @@ public:
         }
     };
 
-    /// TODO: document
     using value_type = row_view;
-    /// TODO: document
     using size_type = std::size_t;
-    /// TODO: document
     using difference_type = std::ptrdiff_t;
-    /// TODO: document
     using reference = row_view;
-    /// TODO: document
     using const_reference = row_view;
-    /// TODO: document
     using const_iterator = iterator;
 
-    /// TODO: document
     rows_view() = default;
     // TODO: hide
 
-    /// TODO: document
     rows_view(
         std::span<const detail::offset_and_length> values,
         std::size_t num_columns,
@@ -191,9 +182,7 @@ public:
     }
     // TODO: at()
 
-    /// TODO: document
     reference front() const noexcept { return (*this)[0]; }
-    /// TODO: document
     reference back() const noexcept { return (*this)[size() - 1u]; }
 };
 

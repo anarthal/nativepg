@@ -24,7 +24,6 @@ namespace protocol {
 /// TODO: document
 struct parse_t
 {
-    /// TODO: document
     static constexpr unsigned char message_type = static_cast<unsigned char>('P');
 
     /// The name of the destination prepared statement (an empty string selects the unnamed prepared

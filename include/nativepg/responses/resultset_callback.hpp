@@ -281,14 +281,12 @@ class resultset_callback_t
     }
 
 public:
-    /// TODO: document
     template <std::invocable<T&&> Cb>
     explicit resultset_callback_t(Cb&& cb, command_info* out_info = nullptr)
         : cb_(std::forward<Cb>(cb)), info_(out_info)
     {
     }
 
-    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset)
     {
         state_ = state_t::parsing_meta;
@@ -297,7 +295,6 @@ public:
         return detail::resultset_setup(req, offset);
     }
 
-    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t, extended_error& err)
     {
         using kind = any_request_message::kind;

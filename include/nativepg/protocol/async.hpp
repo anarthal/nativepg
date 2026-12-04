@@ -42,7 +42,6 @@ struct notification_response
     /// The “payload” string passed from the notifying process.
     std::string_view payload;
 
-    /// TODO: document
     friend bool operator==(const notification_response&, const notification_response&) = default;
 };
 

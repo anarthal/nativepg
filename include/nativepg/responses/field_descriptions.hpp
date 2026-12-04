@@ -20,35 +20,26 @@ class field_descriptions
     std::vector<unsigned char> data_;
 
 public:
-    /// TODO: document
     using value_type = protocol::field_description;
 
-    /// TODO: document
     using size_type = std::size_t;
 
-    /// TODO: document
     using difference_type = std::ptrdiff_t;
 
-    /// TODO: document
     using reference = protocol::field_description;
 
-    /// TODO: document
     using const_reference = protocol::field_description;
 
-    /// TODO: document
     using iterator = field_descriptions_view::iterator;  // TODO
 
-    /// TODO: document
     using const_iterator = iterator;
 
-    /// TODO: document
     field_descriptions() = default;
 
     /// The elements and their referenced data are owned by us, so the view's
     /// pointers stay valid after the temporary view is gone.
     field_descriptions_view as_view() const noexcept { return {field_descr_, data_.data()}; }
 
-    /// TODO: document
     operator field_descriptions_view() const noexcept { return as_view(); }
 
     /// Removes all data, allowing for memory re-use

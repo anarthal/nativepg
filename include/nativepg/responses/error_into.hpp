@@ -28,21 +28,18 @@ class error_into
     extended_error* err_ptr_;
 
 public:
-    /// TODO: document
     template <class H>
         requires std::constructible_from<Handler, H&&>
     error_into(H&& handler, extended_error& err) : inner_(std::forward<H>(handler)), err_ptr_(&err)
     {
     }
 
-    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset)
     {
         *err_ptr_ = {};
         return inner_.setup(req, offset);
     }
 
-    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t offset, extended_error& err)
     {
         inner_.on_message(msg, offset, err);

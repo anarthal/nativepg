@@ -144,10 +144,8 @@ public:
     /// Precondition: `valid() == true`
     const co_connection& get() const noexcept { return detail::get_connection(*node_); }
 
-    /// TODO: document
     co_connection* operator->() noexcept { return &get(); }
 
-    /// TODO: document
     const co_connection* operator->() const noexcept { return &get(); }
 
     /// Returns the connection to the pool, asking to skip reset.
@@ -283,45 +281,34 @@ public:
     {
     }
 
-    /// TODO: document
     template <boost::capy::Executor Ex>
     co_connection_pool(const Ex& ex, pool_params params)
         : co_connection_pool(ex.context(), std::move(params), 0)
     {
     }
 
-    /// TODO: document
     co_connection_pool(const co_connection_pool&) = delete;
 
-    /// TODO: document
     co_connection_pool& operator=(const co_connection_pool&) = delete;
 
-    /// TODO: document
     co_connection_pool(co_connection_pool&& other) = default;
 
-    /// TODO: document
     co_connection_pool& operator=(co_connection_pool&& other) noexcept;
 
-    /// TODO: document
     ~co_connection_pool();
 
-    /// TODO: document
     bool valid() const noexcept { return impl_.get() != nullptr; }
 
-    /// TODO: document
     boost::capy::task<boost::capy::results<>> run();
 
-    /// TODO: document
     boost::capy::task<boost::capy::results<pooled_connection>> get_connection();
 
-    /// TODO: document
     boost::capy::task<boost::capy::results<>> exec(
         const request& req,
         response_handler_ref handler,
         diagnostics* diag = nullptr
     );
 
-    /// TODO: document
     template <response_handler ResponseHandler>
     boost::capy::task<boost::capy::results<>> exec(
         const request& req,

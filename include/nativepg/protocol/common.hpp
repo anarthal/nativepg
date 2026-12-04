@@ -8,10 +8,9 @@
 #ifndef NATIVEPG_PROTOCOL_COMMON_HPP
 #define NATIVEPG_PROTOCOL_COMMON_HPP
 
-#include <system_error>
-
 #include <cstdint>
 #include <span>
+#include <system_error>
 
 #include "nativepg/client_errc.hpp"
 
@@ -30,20 +29,16 @@ inline std::error_code check_empty(std::span<const unsigned char> data)
 /// TODO: document
 enum class format_code : std::int16_t
 {
-    /// TODO: document
     text = 0,
 
-    /// TODO: document
     binary = 1,
 };
 
 /// TODO: document
 enum class portal_or_statement : std::int8_t
 {
-    /// TODO: document
     statement = 'S',
 
-    /// TODO: document
     portal = 'P',
 };
 

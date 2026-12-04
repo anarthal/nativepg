@@ -32,25 +32,18 @@ namespace nativepg {
 class notification_vector
 {
 public:
-    /// TODO: document
     using value_type = protocol::notification_response;
 
-    /// TODO: document
     using size_type = std::size_t;
 
-    /// TODO: document
     using difference_type = std::ptrdiff_t;
 
-    /// TODO: document
     using reference = const value_type&;
 
-    /// TODO: document
     using const_reference = const value_type&;
 
-    /// TODO: document
     using pointer = const value_type*;
 
-    /// TODO: document
     using const_pointer = const value_type*;
 
     /// Elements are never modified in place, so both iterator flavours are const.
@@ -61,13 +54,10 @@ public:
     /// Guaranteed to be contiguous iterators; don't rely on them being pointers
     using const_iterator = const value_type*;
 
-    /// TODO: document
     using reverse_iterator = std::reverse_iterator<const_iterator>;
 
-    /// TODO: document
     using const_reverse_iterator = std::reverse_iterator<const_iterator>;
 
-    /// TODO: document
     notification_vector() = default;
 
     /// Moving is cheap: the strings keep their address, so the views don't need rebasing.
@@ -82,7 +72,6 @@ public:
     {
     }
 
-    /// TODO: document
     notification_vector& operator=(notification_vector&& other) noexcept
     {
         if (this != &other)
@@ -101,13 +90,10 @@ public:
 
     // TODO: these should really not be = delete
 
-    /// TODO: document
     notification_vector(const notification_vector&) = delete;
 
-    /// TODO: document
     notification_vector& operator=(const notification_vector&) = delete;
 
-    /// TODO: document
     void push_back(const protocol::notification_response& notif)
     {
         // Make room for both strings in one go, so that appending the second one
@@ -119,7 +105,6 @@ public:
         elms_.push_back({notif.process_id, channel_name, payload});
     }
 
-    /// TODO: document
     void clear()
     {
         // Capacity is retained, so re-using the vector doesn't allocate
@@ -164,7 +149,6 @@ public:
         return elms_[i];
     }
 
-    /// TODO: document
     const_reference at(size_type i) const
     {
         if (i >= size())
@@ -172,21 +156,18 @@ public:
         return elms_[i];
     }
 
-    /// TODO: document
     const_reference front() const noexcept
     {
         BOOST_ASSERT(!empty());
         return elms_.front();
     }
 
-    /// TODO: document
     const_reference back() const noexcept
     {
         BOOST_ASSERT(!empty());
         return elms_.back();
     }
 
-    /// TODO: document
     const_pointer data() const noexcept { return elms_.data(); }
 
 private:

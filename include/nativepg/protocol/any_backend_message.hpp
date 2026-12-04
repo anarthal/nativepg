@@ -37,7 +37,6 @@ class any_backend_message
     [[noreturn]] static void throw_invalid_argument();
 
 public:
-    /// TODO: document
     enum class kind
     {
         /// TODO: document
@@ -144,7 +143,6 @@ public:
 
         /// TODO: document
         row_description,
-
     };
 
     /// Default constructor: constructs an invalid message

@@ -18,13 +18,10 @@ namespace nativepg {
 class check
 {
 public:
-    /// TODO: document
     check() = default;
 
-    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t) { return req.messages().size(); }
 
-    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t, extended_error& err)
     {
         detail::maybe_store_error(msg, err);
@@ -39,13 +36,10 @@ class check_execute
     command_info* info_{};
 
 public:
-    /// TODO: document
     check_execute() = default;
 
-    /// TODO: document
     check_execute(command_info& info) noexcept : info_(&info) {}
 
-    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset)
     {
         if (info_)
@@ -53,7 +47,6 @@ public:
         return detail::resultset_setup(req, offset);
     }
 
-    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t, extended_error& err);
 };
 
@@ -62,13 +55,10 @@ public:
 class check_parse
 {
 public:
-    /// TODO: document
     check_parse() = default;
 
-    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset);
 
-    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t, extended_error& err)
     {
         detail::maybe_store_error(msg, err);
@@ -79,13 +69,10 @@ public:
 class check_close
 {
 public:
-    /// TODO: document
     check_close() = default;
 
-    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset);
 
-    /// TODO: document
     void on_message(const any_request_message& msg, std::size_t, extended_error& err)
     {
         detail::maybe_store_error(msg, err);

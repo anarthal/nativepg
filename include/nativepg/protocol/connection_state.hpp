@@ -47,13 +47,11 @@ struct connection_state
 
     // TODO: this is safe for now, but is there any case where it may not be?
 
-    /// TODO: document
     diagnostics shared_diag{};
 
     /// Updates GUCs as required
     void update_tracked(const any_backend_message& msg);
 
-    /// TODO: document
     void reset_tracked()
     {
         standard_conforming_strings.reset();
@@ -64,14 +62,12 @@ struct connection_state
         // shared_diag are transient by nature
     }
 
-    /// TODO: document
     void reset_buffers()
     {
         write_buffer.clear();
         read_buffer.reset();
     }
 
-    /// TODO: document
     void reset()
     {
         reset_tracked();

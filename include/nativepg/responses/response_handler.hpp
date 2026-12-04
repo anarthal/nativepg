@@ -25,19 +25,14 @@ class any_request_message;
 /// TODO: document
 struct handler_setup_result
 {
-    /// TODO: document
     std::error_code ec;
 
-    /// TODO: document
     std::size_t offset{};
 
-    /// TODO: document
     handler_setup_result(std::error_code ec) noexcept : ec(ec) {}
 
-    /// TODO: document
     handler_setup_result(std::size_t offset) noexcept : offset(offset) {}
 
-    /// TODO: document
     friend bool operator==(const handler_setup_result&, const handler_setup_result&) = default;
 };
 
@@ -82,16 +77,13 @@ class response_handler_ref
     }
 
 public:
-    /// TODO: document
     template <response_handler T>
     response_handler_ref(T* obj) noexcept : obj_(obj), setup_(&do_setup<T>), on_message_(&do_on_message<T>)
     {
     }
 
-    /// TODO: document
     handler_setup_result setup(const request& req, std::size_t offset) { return setup_(obj_, req, offset); }
 
-    /// TODO: document
     void on_message(const any_request_message& req, std::size_t offset, extended_error& err)
     {
         return on_message_(obj_, req, offset, err);

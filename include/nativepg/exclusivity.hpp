@@ -13,10 +13,8 @@ namespace nativepg {
 /// TODO: document
 enum class exclusivity
 {
-    /// TODO: document
     shared,
 
-    /// TODO: document
     exclusive,
 };
 

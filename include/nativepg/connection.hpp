@@ -160,16 +160,13 @@ class connection
     std::unique_ptr<detail::connection_impl> impl_;
 
 public:
-    /// TODO: document
     explicit connection(boost::asio::any_io_executor ex) : impl_(new detail::connection_impl{std::move(ex)})
     {
     }
     // TODO: ctor from execution context
 
-    /// TODO: document
     boost::asio::any_io_executor get_executor() { return impl_->sock.get_executor(); }
 
-    /// TODO: document
     template <
         boost::asio::completion_token_for<void(extended_error)> CompletionToken = boost::asio::deferred_t>
     auto async_connect(const connect_params& params, CompletionToken&& token = {})
@@ -181,7 +178,6 @@ public:
         );
     }
 
-    /// TODO: document
     template <
         boost::asio::completion_token_for<void(extended_error)> CompletionToken = boost::asio::deferred_t>
     auto async_exec(const request& req, response_handler_ref handler, CompletionToken&& token = {})
@@ -196,7 +192,6 @@ public:
         );
     }
 
-    /// TODO: document
     template <
         response_handler ResponseHandler,
         boost::asio::completion_token_for<void(extended_error)> CompletionToken = boost::asio::deferred_t>

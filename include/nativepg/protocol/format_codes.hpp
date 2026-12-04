@@ -24,7 +24,6 @@ class format_codes
     [[noreturn]] static void throw_invalid_argument();
 
 public:
-    /// TODO: document
     enum class kind
     {
         /// Applies the text format to all elements

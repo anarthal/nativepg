@@ -52,26 +52,20 @@ class co_connection
     std::unique_ptr<detail::co_connection_impl> impl_;
 
 public:
-    /// TODO: document
     explicit co_connection(boost::capy::execution_context& ctx);
 
-    /// TODO: document
     template <class Ex>
         requires(!std::same_as<Ex, co_connection> && boost::capy::Executor<Ex>)
     explicit co_connection(const Ex& ex) : co_connection{ex.context()}
     {
     }
 
-    /// TODO: document
     co_connection(co_connection&&) noexcept;
 
-    /// TODO: document
     co_connection(const co_connection&) = delete;
 
-    /// TODO: document
     co_connection& operator=(co_connection&&) noexcept;
 
-    /// TODO: document
     co_connection& operator=(const co_connection&) = delete;
 
     /// Destroys the connection. If any operation is in-flight, the behavior is undefined.
@@ -108,14 +102,12 @@ public:
     ///   and last_error() is empty.
     boost::capy::task<boost::capy::results<>> shutdown();
 
-    /// TODO: document
     boost::capy::task<boost::capy::results<>> exec(
         const request& req,
         response_handler_ref handler,
         diagnostics* diag = nullptr
     );
 
-    /// TODO: document
     template <response_handler ResponseHandler>
     boost::capy::task<boost::capy::results<>> exec(
         const request& req,

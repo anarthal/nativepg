@@ -28,7 +28,6 @@ struct command_info
     /// True if the max row count specified in an execute message was reached.
     bool portal_suspended{false};
 
-    /// TODO: document
     friend bool operator==(const command_info&, const command_info&) = default;
 };
 

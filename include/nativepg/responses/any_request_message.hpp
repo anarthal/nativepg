@@ -30,7 +30,6 @@ class any_request_message
     [[noreturn]] static void throw_invalid_argument();
 
 public:
-    /// TODO: document
     enum class kind
     {
         /// Actual messages

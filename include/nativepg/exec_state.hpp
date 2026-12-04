@@ -29,22 +29,16 @@ class exec_state
     friend struct detail::exec_state_access;
 
 public:
-    /// TODO: document
     exec_state() = default;
 
-    /// TODO: document
     exec_state(const exec_state&) = delete;
 
-    /// TODO: document
     exec_state(exec_state&&) = delete;
 
-    /// TODO: document
     exec_state& operator=(const exec_state&) = delete;
 
-    /// TODO: document
     exec_state& operator=(exec_state&&) = delete;
 
-    /// TODO: document
     ~exec_state() { impl_.reset(); }
 
     /// Did the user call prepare_request()?

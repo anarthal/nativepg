@@ -109,7 +109,6 @@ enum class client_errc : int
 
     // TODO: I don't like this
 
-    /// TODO: document
     unknown_openssl_error,
 
     /// The server sent us a message in a multiplexed connection that couldn't be matched to any pending

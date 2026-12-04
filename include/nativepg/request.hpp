@@ -36,28 +36,20 @@ namespace nativepg {
 /// TODO: document
 enum class request_message_type
 {
-    /// TODO: document
     bind,
 
-    /// TODO: document
     close,
 
-    /// TODO: document
     describe,
 
-    /// TODO: document
     execute,
 
-    /// TODO: document
     flush,
 
-    /// TODO: document
     parse,
 
-    /// TODO: document
     query,
 
-    /// TODO: document
     sync,
 };
 
@@ -65,7 +57,6 @@ enum class request_message_type
 template <serializable_field... Params>
 struct statement
 {
-    /// TODO: document
     std::string name;
 };
 
@@ -133,20 +124,16 @@ public:
     /// don't know what a sync message is.
     explicit request(bool autosync = true) noexcept : autosync_(autosync) {}
 
-    /// TODO: document
     bool autosync() const { return autosync_; }
-    /// TODO: document
     void set_autosync(bool value) { autosync_ = value; }
 
     /// Returns the serialized payload
     std::span<const unsigned char> payload() const { return buffer_; }
-    /// TODO: document
     std::span<const request_message_type> messages() const { return types_; }
 
     /// Adds a simple query (PQsendQuery)
     request& add_simple_query(std::string_view q) { return add(protocol::query{q}); }
 
-    /// TODO: document
     struct add_query_args
     {
         /// TODO: document
@@ -172,14 +159,12 @@ public:
         return add_query(q, add_query_args{}, params...);
     }
 
-    /// TODO: document
     template <serializable_field... Params>
     request& add_query(std::string_view q, const add_query_args& args, const Params&... params)
     {
         return add_query(q, make_serializable_refs(params...), detail::type_oids_for<Params...>, args);
     }
 
-    /// TODO: document
     request& add_query(
         std::string_view q,
         std::span<const protocol::serializable_ref> params,
@@ -203,14 +188,12 @@ public:
         return *this;
     }
 
-    /// TODO: document
     template <serializable_field... Params>
     request& add_prepare(std::string_view query, const statement<Params...>& stmt)
     {
         return add_prepare(query, stmt.name, detail::type_oids_for<Params...>);
     }
 
-    /// TODO: document
     struct add_execute_args
     {
         /// TODO: document
@@ -233,7 +216,6 @@ public:
         return add_execute(stmt, add_execute_args{}, params...);
     }
 
-    /// TODO: document
     template <serializable_field... Params>
     request& add_execute(
         const statement<Params...>& stmt,
@@ -244,7 +226,6 @@ public:
         return add_execute(stmt.name, make_serializable_refs(params...), args);
     }
 
-    /// TODO: document
     request& add_execute(
         std::string_view statement_name,
         std::span<const protocol::serializable_ref> params,
@@ -283,43 +264,34 @@ public:
         return *this;
     }
 
-    /// TODO: document
     request& add_sync() { return add(protocol::sync{}); }
 
-    /// TODO: document
     request& add(const protocol::bind& value) { return add_advanced_impl(value, request_message_type::bind); }
 
-    /// TODO: document
     request& add(const protocol::close& value)
     {
         return add_advanced_impl(value, request_message_type::close);
     }
 
-    /// TODO: document
     request& add(const protocol::describe& value)
     {
         return add_advanced_impl(value, request_message_type::describe);
     }
 
-    /// TODO: document
     request& add(const protocol::execute& value)
     {
         return add_advanced_impl(value, request_message_type::execute);
     }
 
-    /// TODO: document
     request& add(protocol::flush value) { return add_advanced_impl(value, request_message_type::flush); }
 
-    /// TODO: document
     request& add(const protocol::parse_t& value)
     {
         return add_advanced_impl(value, request_message_type::parse);
     }
 
-    /// TODO: document
     request& add(protocol::query value) { return add_advanced_impl(value, request_message_type::query); }
 
-    /// TODO: document
     request& add(protocol::sync value) { return add_advanced_impl(value, request_message_type::sync); }
 };
 

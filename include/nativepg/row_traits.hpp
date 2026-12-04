@@ -68,8 +68,8 @@ enum class mapping_mode
 //   template <> struct row_traits <employee> {
 //       static constexpr auto map_by = mapping_mode::by_position;
 //       static constexpr auto mappings = std::tuple{
-//           member<&employee::id>({}),
-//           member<&employee::name>({}),
+//           member<&employee::id>(),
+//           member<&employee::name>(),
 //       };
 //   };
 //
@@ -128,7 +128,7 @@ struct member_accessor
 //   and doesn't need to match the C++ member name. It can be any valid Postgres identifier.
 template <auto Member>
     requires std::is_member_object_pointer_v<decltype(Member)>
-constexpr auto member(std::string_view name)
+constexpr auto member(std::string_view name = {})
 {
     return field_mapping<member_accessor<Member>>{
         .accessor = {},

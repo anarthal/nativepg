@@ -13,6 +13,7 @@
 #include "nativepg/detail/exec_state_impl.hpp"
 #include "nativepg/extended_error.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 namespace detail {

@@ -14,6 +14,7 @@
 #include <span>
 #include <string_view>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 /// A view over a serialized field returned by the database.

@@ -15,6 +15,7 @@
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 class diagnostics;

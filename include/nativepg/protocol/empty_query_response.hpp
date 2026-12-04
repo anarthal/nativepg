@@ -8,12 +8,12 @@
 #ifndef NATIVEPG_PROTOCOL_EMPTY_QUERY_RESPONSE_HPP
 #define NATIVEPG_PROTOCOL_EMPTY_QUERY_RESPONSE_HPP
 
-#include <system_error>
-
 #include <span>
+#include <system_error>
 
 #include "nativepg/protocol/common.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 

@@ -19,6 +19,7 @@
 #include "nativepg/extended_error.hpp"
 #include "nativepg/responses/response_handler.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 namespace detail {

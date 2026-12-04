@@ -8,6 +8,7 @@
 #ifndef NATIVEPG_WRITE_STATUS_HPP
 #define NATIVEPG_WRITE_STATUS_HPP
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 /// What should the writer side of an exec operation do next?

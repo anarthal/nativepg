@@ -13,6 +13,7 @@
 #include <string_view>
 #include <system_error>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 namespace detail {

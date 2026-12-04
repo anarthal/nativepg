@@ -27,6 +27,7 @@
 #include "nativepg/protocol/ready_for_query.hpp"
 #include "nativepg/protocol/startup.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 

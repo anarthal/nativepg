@@ -8,11 +8,11 @@
 #ifndef NATIVEPG_PROTOCOL_CANCEL_REQUEST_HPP
 #define NATIVEPG_PROTOCOL_CANCEL_REQUEST_HPP
 
-#include <system_error>
-
 #include <cstdint>
+#include <system_error>
 #include <vector>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 

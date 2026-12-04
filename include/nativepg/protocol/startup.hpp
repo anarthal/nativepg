@@ -8,17 +8,17 @@
 #ifndef NATIVEPG_PROTOCOL_STARTUP_HPP
 #define NATIVEPG_PROTOCOL_STARTUP_HPP
 
-#include <system_error>
-
 #include <array>
 #include <optional>
 #include <span>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
 #include "nativepg/protocol/common.hpp"
 #include "nativepg/protocol/views.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 namespace detail {
@@ -165,10 +165,7 @@ struct authentication_sasl_continue
 };
 
 /// TODO: document
-inline std::error_code parse(
-    std::span<const unsigned char> data,
-    authentication_sasl_continue& to
-)
+inline std::error_code parse(std::span<const unsigned char> data, authentication_sasl_continue& to)
 {
     to.data = data;
     return {};

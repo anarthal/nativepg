@@ -23,6 +23,7 @@
 #include "nativepg/client_errc.hpp"
 #include "nativepg/field_view.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace types {
 

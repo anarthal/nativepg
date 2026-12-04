@@ -30,6 +30,7 @@ inline constexpr std::int32_t numeric_oid = 1700;
 
 }  // namespace nativepg::detail
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 // --- Parse

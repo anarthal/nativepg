@@ -10,7 +10,6 @@
 
 #include <boost/assert.hpp>
 #include <boost/endian/conversion.hpp>
-#include <system_error>
 
 #include <array>
 #include <cstddef>
@@ -18,8 +17,10 @@
 #include <limits>
 #include <span>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 namespace detail {

@@ -10,6 +10,7 @@
 
 #include "nativepg/responses/field_descriptions_view.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 /// An owning, random-access range of field descriptions (one per column).

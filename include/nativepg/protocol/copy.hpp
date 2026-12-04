@@ -16,6 +16,7 @@
 #include "nativepg/protocol/common.hpp"
 #include "nativepg/protocol/views.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 namespace detail {

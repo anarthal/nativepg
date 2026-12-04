@@ -8,11 +8,11 @@
 #ifndef NATIVEPG_PROTOCOL_QUERY_HPP
 #define NATIVEPG_PROTOCOL_QUERY_HPP
 
-#include <system_error>
-
 #include <string_view>
+#include <system_error>
 #include <vector>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 

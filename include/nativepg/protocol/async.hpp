@@ -14,6 +14,7 @@
 #include <span>
 #include <system_error>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 

@@ -16,6 +16,7 @@
 
 #include "nativepg/encoding.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 /// Escapes a string to be used by an identifier.

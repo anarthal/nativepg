@@ -22,6 +22,7 @@
 
 #include "nativepg/protocol/async.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 // TODO: unit test

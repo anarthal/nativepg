@@ -20,6 +20,7 @@
 #include <type_traits>
 #include <utility>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 namespace detail {

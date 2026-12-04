@@ -8,6 +8,7 @@
 #ifndef NATIVEPG_EXCLUSIVITY_HPP
 #define NATIVEPG_EXCLUSIVITY_HPP
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 /// TODO: document

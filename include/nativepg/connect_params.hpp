@@ -10,6 +10,7 @@
 
 #include <string>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 /// TODO: document

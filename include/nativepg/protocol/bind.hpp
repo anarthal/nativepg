@@ -18,6 +18,7 @@
 #include "nativepg/protocol/common.hpp"
 #include "nativepg/protocol/format_codes.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 

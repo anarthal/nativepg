@@ -33,6 +33,7 @@
 #include "nativepg/responses/detail/response_utils.hpp"
 #include "nativepg/row_traits.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 namespace detail {

@@ -14,6 +14,7 @@
 
 #include "nativepg/client_errc.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 

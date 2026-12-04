@@ -11,6 +11,7 @@
 #include <system_error>
 #include <vector>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 

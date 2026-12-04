@@ -14,6 +14,7 @@
 #include "nativepg/responses/field_descriptions_view.hpp"
 #include "nativepg/responses/rows_view.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 namespace detail {

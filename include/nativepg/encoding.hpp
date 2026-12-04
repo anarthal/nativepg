@@ -8,6 +8,7 @@
 #ifndef NATIVEPG_ENCODING_HPP
 #define NATIVEPG_ENCODING_HPP
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 /// TODO: document

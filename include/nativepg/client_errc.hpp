@@ -10,6 +10,7 @@
 
 #include <system_error>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 /// The client category

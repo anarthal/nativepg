@@ -12,6 +12,7 @@
 
 #include "nativepg/responses/detail/dynamic_utils.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 /// A random-access, span-like view over a row's values.

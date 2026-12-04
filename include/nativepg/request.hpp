@@ -31,6 +31,7 @@
 #include "protocol/query.hpp"
 #include "protocol/sync.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 /// TODO: document

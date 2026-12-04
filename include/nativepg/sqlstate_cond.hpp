@@ -12,6 +12,7 @@
 
 #include "nativepg/sqlstate.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 /// TODO: document

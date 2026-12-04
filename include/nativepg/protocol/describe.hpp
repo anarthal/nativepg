@@ -8,15 +8,15 @@
 #ifndef NATIVEPG_PROTOCOL_DESCRIBE_HPP
 #define NATIVEPG_PROTOCOL_DESCRIBE_HPP
 
-#include <system_error>
-
 #include <cstdint>
 #include <span>
+#include <system_error>
 #include <vector>
 
 #include "nativepg/protocol/common.hpp"
 #include "nativepg/protocol/views.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 

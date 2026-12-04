@@ -16,6 +16,7 @@
 #include "nativepg/field_view.hpp"
 #include "nativepg/protocol/common.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 namespace detail {

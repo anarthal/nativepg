@@ -14,6 +14,7 @@
 #include "nativepg/responses/response_handler.hpp"
 #include "nativepg/responses/resultsets.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 /// TODO: document

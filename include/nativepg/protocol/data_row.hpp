@@ -8,13 +8,13 @@
 #ifndef NATIVEPG_PROTOCOL_DATA_ROW_HPP
 #define NATIVEPG_PROTOCOL_DATA_ROW_HPP
 
-#include <system_error>
-
 #include <span>
+#include <system_error>
 
 #include "nativepg/field_view.hpp"
 #include "nativepg/protocol/views.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 namespace detail {

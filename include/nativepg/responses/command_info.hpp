@@ -12,6 +12,7 @@
 #include <optional>
 #include <string>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 /// Information about the execution of a command included in the

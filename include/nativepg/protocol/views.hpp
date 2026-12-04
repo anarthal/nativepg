@@ -19,6 +19,7 @@
 #include <iterator>
 #include <span>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 

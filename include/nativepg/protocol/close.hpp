@@ -8,13 +8,13 @@
 #ifndef NATIVEPG_PROTOCOL_CLOSE_HPP
 #define NATIVEPG_PROTOCOL_CLOSE_HPP
 
-#include <system_error>
-
 #include <span>
+#include <system_error>
 #include <vector>
 
 #include "nativepg/protocol/common.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 namespace protocol {
 

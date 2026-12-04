@@ -36,7 +36,7 @@
 #include "nativepg/request.hpp"
 #include "nativepg/responses/response_handler.hpp"
 
-/// The nativepg namespace (I know that this adds nothing, but it is required by MrDocs).
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 class exec_state;

@@ -62,6 +62,8 @@ struct by_name_options
 {
     // The name of the field as returned by the database query
     std::string_view name;
+
+    friend constexpr bool operator==(const by_name_options&, const by_name_options&) = default;
 };
 
 // Describes a mapping between a field in a database query and a field in a C++ object representing a row.

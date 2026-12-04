@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <ostream>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -19,6 +20,15 @@
 
 using namespace nativepg;
 using namespace std::string_view_literals;
+
+namespace nativepg {
+
+std::ostream& operator<<(std::ostream& os, const by_name_options& v)
+{
+    return os << "{ .name=" << v.name << " }";
+}
+
+}  // namespace nativepg
 
 namespace {
 
@@ -47,6 +57,13 @@ constexpr std::string_view member_name_at()
     return std::get<I>(row_traits<T>::mappings).name_options.name;
 }
 
+// The I-th mapping
+template <class T, std::size_t I>
+constexpr auto& mapping_at()
+{
+    return std::get<I>(row_traits<T>::mappings);
+}
+
 //
 // A plain struct: one descriptor per member, in declaration order
 //
@@ -67,14 +84,17 @@ static_assert(member_at<normal_row, 2> == &normal_row::d);
 
 void test_normal_type()
 {
-    BOOST_TEST_EQ((member_name_at<normal_row, 0>()), "i"sv);
+    normal_row row{};
+
+    // Accessors
+    BOOST_TEST_EQ(&(mapping_at<normal_row, 0>()).accessor(row), &row.i);
+    BOOST_TEST_EQ(&(mapping_at<normal_row, 1>()).accessor(row), &row.s);
+    BOOST_TEST_EQ(&(mapping_at<normal_row, 2>()).accessor(row), &row.d);
+
+    // Names
+    BOOST_TEST_EQ((mapping_at<normal_row, 0>().name_options), by_name_options{"i"});
     BOOST_TEST_EQ((member_name_at<normal_row, 1>()), "s"sv);
     BOOST_TEST_EQ((member_name_at<normal_row, 2>()), "d"sv);
-
-    // Sanity check: the pointers can be applied to a row object
-    normal_row row{};
-    row.*member_at<normal_row, 0> = 42;
-    BOOST_TEST_EQ(row.i, 42);
 }
 
 //

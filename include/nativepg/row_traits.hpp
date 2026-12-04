@@ -174,6 +174,16 @@ constexpr bool names_are_unique(std::span<const std::string_view> names)
     return true;
 }
 
+constexpr bool name_options_are_default(std::span<const by_name_options> opts)
+{
+    for (const auto& opt : opts)
+    {
+        if (opt != by_name_options{})
+            return false;
+    }
+    return true;
+}
+
 // Do the mappings in row_traits<T>::mappings declare distinct field names?
 // Only valid if T passed the is_mapping_tuple_v check
 template <class T>
@@ -181,6 +191,17 @@ inline constexpr bool row_names_are_unique_v = std::apply(
     [](const auto&... mappings) {
         std::array<std::string_view, sizeof...(mappings)> names{mappings.name_options.name...};
         return names_are_unique(names);
+    },
+    row_traits<T>::mappings
+);
+
+// Do the mappings in row_traits<T>::mappings have a default-constructed name_options?
+// Only valid if T passed the is_mapping_tuple_v check
+template <class T>
+inline constexpr bool row_name_options_are_default_v = std::apply(
+    [](const auto&... mappings) {
+        std::array<by_name_options, sizeof...(mappings)> opts{mappings.name_options...};
+        return name_options_are_default(opts);
     },
     row_traits<T>::mappings
 );
@@ -217,15 +238,21 @@ concept row_type =
         // A common cause is an accessor declared to return auto rather than auto&.
         requires detail::is_mapping_tuple_v<T, std::remove_cv_t<decltype(row_traits<T>::mappings)>>;
 
-        // If you are seeing an error message pointing to this expression, two or more
-        // of your mappings declare the same field name. Field names identify the
-        // query fields to map, so they must be unique within a row type.
+        // clang-format off
         // NOTE: this requirement must come after the is_mapping_tuple_v one, since
         // row_names_are_unique_v is only well-formed for types that passed it.
-        // TODO: this should be 'all by_name extra info is default constructed'
-        // TODO: update this description
-        requires(row_traits<T>::map_by == mapping_mode::by_name && detail::row_names_are_unique_v<T>) ||
-                    (row_traits<T>::map_by == mapping_mode::by_position && detail::row_names_are_unique_v<T>);
+        requires(
+            // If you are seeing an error message pointing to this expression, you are mapping by_name
+            // and two or more of your mappings declare the same field name. Field names identify the
+            // query fields to map, so they must be unique within a row type.
+            row_traits<T>::map_by == mapping_mode::by_name && detail::row_names_are_unique_v<T>
+        ) || (
+            // If you are seeing an error message pointing to this expression, you are mapping by position,
+            // but you specified a non-default-constructed by_name_options.
+            row_traits<T>::map_by == mapping_mode::by_position &&
+            detail::row_name_options_are_default_v<T>
+        );
+        // clang-format on
     };
 
 // Support for Boost.Describe
@@ -271,9 +298,9 @@ struct tuple_accessor
 };
 
 template <std::size_t... Is>
-constexpr auto make_tuple_accessors(std::index_sequence<Is...>)
+constexpr auto make_tuple_mappings(std::index_sequence<Is...>)
 {
-    return std::tuple{tuple_accessor<Is>{}...};
+    return std::tuple{field_mapping<tuple_accessor<Is>>{}...};
 }
 
 }  // namespace detail
@@ -282,7 +309,7 @@ template <class... Ts>
 struct row_traits<std::tuple<Ts...>>
 {
     static constexpr auto map_by = mapping_mode::by_position;
-    static constexpr auto mappings = detail::make_tuple_accessors(std::index_sequence_for<Ts...>());
+    static constexpr auto mappings = detail::make_tuple_mappings(std::index_sequence_for<Ts...>());
 };
 
 }  // namespace nativepg

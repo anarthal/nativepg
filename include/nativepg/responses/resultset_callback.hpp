@@ -133,8 +133,7 @@ struct resultset_callback_impl_by_name
 template <row_type T>
 struct resultset_callback_impl_by_position
 {
-    using tie_result = std::remove_cvref_t<decltype(row_traits<T>::tie(std::declval<T&>()))>;
-    inline static constexpr std::size_t num_fields = std::tuple_size_v<tie_result>;
+    inline static constexpr std::size_t num_fields = row_size_v<T>;
 
     std::array<pos_map_entry, num_fields> entries;  // TODO: de-couple pos map from metadata entries
 
@@ -157,7 +156,7 @@ struct resultset_callback_impl_by_position
         // Check types
         std::error_code ec;
         boost::mp11::mp_for_each<boost::mp11::mp_iota_c<num_fields>>([&](auto ic) {
-            using FieldType = std::remove_cvref_t<std::tuple_element_t<ic, tie_result>>;
+            using FieldType = detail::row_field_type_t<T, decltype(ic)::value>;
             if (ec)
                 return;
             ec = field_is_compatible<FieldType>(entries[ic].type_oid);

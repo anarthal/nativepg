@@ -10,8 +10,6 @@
 
 #include <boost/describe/members.hpp>
 #include <boost/describe/modifiers.hpp>
-#include <boost/mp11/list.hpp>
-#include <boost/mp11/tuple.hpp>
 
 #include <array>
 #include <concepts>
@@ -27,16 +25,6 @@ namespace detail {
 struct row_traits_is_unspecialized
 {
 };
-
-// Gets the member type, given a pointer-to-data-member type
-template <class T>
-struct member_object_type;
-
-template <class Object, class Member>
-struct member_object_type<Member Object::*>
-{
-    using type = Member;
-};
 }  // namespace detail
 
 // A type can be used as a row_type (i.e. as a target for into() and resultset_callback)
@@ -48,58 +36,108 @@ struct member_object_type<Member Object::*>
 //   - (TODO: implement this) std::tuple
 //   - (TODO: implement this) C++26 reflection
 // You can also implement the trait manually. (TODO: elaborate on why would anyone do this).
-// A specialized row_traits should have a static constexpr 'members' tuple with member_descriptor
+// A specialized row_traits should have a static constexpr 'mappings' tuple with field_mapping
 //   instantiations describing all the fields to be mapped in the C++ data structure, and
-//   the corresponding field names that the query will produce. For example, to map a type employee
+//   the corresponding field names that the query will produce. When dealing with struct members,
+//   member() can be used to create field_mapping objects easily. For example, to map a type employee
 //   with members employee::id and employee::name to database fields 'Id' and 'Name':
 //
 //   template <> struct row_traits <employee> {
-//       static constexpr auto members = std::tuple{
-//           member_descriptor<&employee::id>{"Id"},
-//           member_descriptor<&employee::name>{"Name"},
+//       static constexpr auto mappings = std::tuple{
+//           member<&employee::id>("Id"),
+//           member<&employee::name>("Name"),
 //       };
 //   };
 //
 // Note that names need not match the corresponding C++ member identifiers,
 //   although this is often a reasonable choice.
+// See field_mapping for more info.
 template <class T>
 struct row_traits : detail::row_traits_is_unspecialized
 {
 };
 
-// Describes a mapping between a C++ object member and a field in a database query.
+// Additional options for mappings by name
+struct by_name_options
+{
+    // The name of the field as returned by the database query
+    std::string_view name;
+
+    friend constexpr bool operator==(const by_name_options&, const by_name_options&) = default;
+};
+
+// Describes a mapping between a field in a database query and a field in a C++ object representing a row.
 // To be used with row_traits.
+// Accessor must be a function object that, given a reference to a row object,
+//   returns a non-const lvalue reference representing the C++ object to map the field to.
+template <class Accessor>
+struct field_mapping
+{
+    using accessor_type = Accessor;
+
+    // Retrieves a reference to the C++ object mapped to the database field, given a row object
+    [[no_unique_address]] Accessor accessor;
+
+    // Options that only apply when mapping fields by name
+    by_name_options name_options;
+};
+
+// A function object that accesses a data member of a row object.
+// Suitable to use as the Accessor template argument in field_mapping.
+// Member must be a pointer-to-data-member.
+template <auto Member>
+    requires std::is_member_object_pointer_v<decltype(Member)>
+struct member_accessor
+{
+    // The pointer to data member that this accessor uses
+    static constexpr auto pointer = Member;
+
+    // Returns a reference to the member within obj.
+    // Does not participate in overload resolution unless Member can be
+    // applied to a RowType object.
+    template <class RowType>
+    constexpr auto operator()(RowType& obj) const noexcept -> decltype(obj.*Member)
+    {
+        return obj.*Member;
+    }
+};
+
+// Creates a field_mapping for a data member of the row type.
 // Member must be a pointer-to-data-member identifying the field.
 // name must be the field name expected in the database query,
 //   and doesn't need to match the C++ member name. It can be any valid Postgres identifier.
 template <auto Member>
     requires std::is_member_object_pointer_v<decltype(Member)>
-struct member_descriptor
+constexpr auto member(std::string_view name)
 {
-    using type = typename detail::member_object_type<decltype(Member)>::type;
-    static constexpr auto member = Member;
-
-    std::string_view name;
-};
+    return field_mapping<member_accessor<Member>>{
+        .accessor = {},
+        .name_options = {.name = name},
+    };
+}
 
 namespace detail {
 
-// Can MemPtr be used as a pointer-to-member to a T object?
-// The member may have been declared by a base class of T.
-template <class T, auto MemPtr>
-inline constexpr bool is_member_object_pointer_of_v = requires(T& row) { row.*MemPtr; };
+template <class T>
+concept is_nonconst_lvalue_reference = std::is_lvalue_reference_v<T> &&
+                                       !std::is_const_v<std::remove_reference_t<T>>;
 
-// Is Members a std::tuple of member_descriptors, all of them applicable to a T object?
-template <class T, class Members>
-inline constexpr bool is_member_tuple_v = false;
+// Can Accessor be used to retrieve a field from a RowType object?
+template <class Accessor, class RowType>
+concept is_accessor_for = requires(const Accessor& accessor, RowType& row) {
+    { accessor(row) } -> is_nonconst_lvalue_reference;
+};
 
-template <class T, auto... MemPtr>
-inline constexpr bool is_member_tuple_v<
-    T,
-    std::tuple<member_descriptor<MemPtr>...>> = (is_member_object_pointer_of_v<T, MemPtr> && ...);
+// Is Mappings a std::tuple of field_mappings, all of them applicable to a T object?
+template <class T, class Mappings>
+inline constexpr bool is_mapping_tuple_v = false;
 
-// Are all the given field names distinct? Quadratic, but N is small and
-// string_view has no constexpr-friendly ordering we could sort by cheaply
+template <class T, class... Accessors>
+inline constexpr bool
+    is_mapping_tuple_v<T, std::tuple<field_mapping<Accessors>...>> = (is_accessor_for<Accessors, T> && ...);
+
+// Are all the given field names distinct? Quadratic, but N is small, and this
+// keeps us from including <algorithm> in a public header
 constexpr bool names_are_unique(std::span<const std::string_view> names)
 {
     for (std::size_t i = 0u; i < names.size(); ++i)
@@ -113,15 +151,15 @@ constexpr bool names_are_unique(std::span<const std::string_view> names)
     return true;
 }
 
-// Do the descriptors in row_traits<T>::members declare distinct field names?
-// Only valid if T passed the is_member_tuple_v check
+// Do the mappings in row_traits<T>::mappings declare distinct field names?
+// Only valid if T passed the is_mapping_tuple_v check
 template <class T>
 inline constexpr bool row_names_are_unique_v = std::apply(
-    [](const auto&... descriptors) {
-        std::array<std::string_view, sizeof...(descriptors)> names{descriptors.name...};
+    [](const auto&... mappings) {
+        std::array<std::string_view, sizeof...(mappings)> names{mappings.name_options.name...};
         return names_are_unique(names);
     },
-    row_traits<T>::members
+    row_traits<T>::mappings
 );
 
 }  // namespace detail
@@ -137,21 +175,24 @@ concept row_type =
 
     requires {
         // If you are seeing an error message pointing to this expression, your
-        // row_traits specialization is missing a members data member.
-        row_traits<T>::members;
+        // row_traits specialization is missing a mappings data member.
+        row_traits<T>::mappings;
 
-        // If you are seeing an error message pointing to this expression, members is
+        // If you are seeing an error message pointing to this expression, mappings is
         // a non-static data member. Declare it as static constexpr.
-        requires !std::is_member_pointer_v<decltype(&row_traits<T>::members)>;
+        requires !std::is_member_pointer_v<decltype(&row_traits<T>::mappings)>;
 
-        // If you are seeing an error message pointing to this expression, members is
-        // not a std::tuple of member_descriptor objects, or one of the descriptors
-        // refers to a member that does not belong to your row type.
-        requires detail::is_member_tuple_v<T, std::remove_cv_t<decltype(row_traits<T>::members)>>;
+        // If you are seeing an error message pointing to this expression, mappings is
+        // not a std::tuple of field_mapping objects, or one of the mappings has an
+        // accessor with an invalid signature.
+        // A common cause is an accessor declared to return auto rather than auto&.
+        requires detail::is_mapping_tuple_v<T, std::remove_cv_t<decltype(row_traits<T>::mappings)>>;
 
         // If you are seeing an error message pointing to this expression, two or more
-        // of your descriptors declare the same field name. Field names identify the
+        // of your mappings declare the same field name. Field names identify the
         // query fields to map, so they must be unique within a row type.
+        // NOTE: this requirement must come after the is_mapping_tuple_v one, since
+        // row_names_are_unique_v is only well-formed for types that passed it.
         requires detail::row_names_are_unique_v<T>;
     };
 
@@ -164,20 +205,10 @@ concept row_type =
 
 namespace detail {
 
-template <class RowType>
-constexpr auto make_describe_members()
+template <template <class...> class L, class... Descriptors>
+constexpr auto make_describe_mappings(L<Descriptors...>)
 {
-    using namespace boost::describe;
-    using namespace boost::mp11;
-    using row_members = describe_members<RowType, mod_public | mod_inherited>;
-    using members_as_tuple = mp_rename<row_members, std::tuple>;
-    return tuple_transform(
-        [](auto d) {
-            using D = decltype(d);
-            return member_descriptor<D::pointer>(D::name);
-        },
-        members_as_tuple{}
-    );
+    return std::tuple{member<Descriptors::pointer>(Descriptors::name)...};
 }
 
 }  // namespace detail
@@ -186,7 +217,9 @@ template <class T>
     requires(boost::describe::has_describe_members<T>::value)
 struct row_traits<T>
 {
-    inline static constexpr auto members = detail::make_describe_members<T>();
+    static constexpr auto mappings = detail::make_describe_mappings(
+        boost::describe::describe_members<T, boost::describe::mod_public | boost::describe::mod_inherited>{}
+    );
 };
 
 }  // namespace nativepg

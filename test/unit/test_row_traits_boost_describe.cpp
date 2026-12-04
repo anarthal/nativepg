@@ -10,24 +10,15 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <ostream>
 #include <string>
 #include <tuple>
 #include <type_traits>
 #include <utility>
 
 #include "nativepg/row_traits.hpp"
+#include "test_utils/printing.hpp"
 
 using namespace nativepg;
-
-namespace nativepg {
-
-std::ostream& operator<<(std::ostream& os, const by_name_options& v)
-{
-    return os << "{ .name=" << v.name << " }";
-}
-
-}  // namespace nativepg
 
 namespace {
 
@@ -46,9 +37,9 @@ constexpr auto& mapping_at()
     return std::get<I>(row_traits<T>::mappings);
 }
 
-// The C++ type that the I-th mapping maps its field to
+// The type that the I-th mapping's accessor returns, reference included
 template <class T, std::size_t I>
-using mapped_type_t = std::remove_reference_t<decltype(mapping_at<T, I>().accessor(std::declval<T&>()))>;
+using accessor_result_t = decltype(mapping_at<T, I>().accessor(std::declval<T&>()));
 
 //
 // A plain struct: one mapping per member, in declaration order
@@ -63,10 +54,11 @@ struct normal_row
 BOOST_DESCRIBE_STRUCT(normal_row, (), (i, s, d))
 
 static_assert(row_type<normal_row>);
+static_assert(row_traits<normal_row>::map_by == mapping_mode::by_name);
 static_assert(num_mappings_v<normal_row> == 3u);
-static_assert(std::is_same_v<mapped_type_t<normal_row, 0>, std::int32_t>);
-static_assert(std::is_same_v<mapped_type_t<normal_row, 1>, std::string>);
-static_assert(std::is_same_v<mapped_type_t<normal_row, 2>, double>);
+static_assert(std::is_same_v<accessor_result_t<normal_row, 0>, std::int32_t&>);
+static_assert(std::is_same_v<accessor_result_t<normal_row, 1>, std::string&>);
+static_assert(std::is_same_v<accessor_result_t<normal_row, 2>, double&>);
 
 void test_normal_type()
 {
@@ -95,8 +87,9 @@ struct base_row
 BOOST_DESCRIBE_STRUCT(base_row, (), (base_i))
 
 static_assert(row_type<base_row>);
+static_assert(row_traits<base_row>::map_by == mapping_mode::by_name);
 static_assert(num_mappings_v<base_row> == 1u);
-static_assert(std::is_same_v<mapped_type_t<base_row, 0>, std::int32_t>);
+static_assert(std::is_same_v<accessor_result_t<base_row, 0>, std::int32_t&>);
 
 struct derived_row : base_row
 {
@@ -105,9 +98,10 @@ struct derived_row : base_row
 BOOST_DESCRIBE_STRUCT(derived_row, (base_row), (derived_s))
 
 static_assert(row_type<derived_row>);
+static_assert(row_traits<derived_row>::map_by == mapping_mode::by_name);
 static_assert(num_mappings_v<derived_row> == 2u);
-static_assert(std::is_same_v<mapped_type_t<derived_row, 0>, std::int32_t>);
-static_assert(std::is_same_v<mapped_type_t<derived_row, 1>, std::string>);
+static_assert(std::is_same_v<accessor_result_t<derived_row, 0>, std::int32_t&>);
+static_assert(std::is_same_v<accessor_result_t<derived_row, 1>, std::string&>);
 
 void test_base_class()
 {
@@ -142,10 +136,11 @@ struct grandchild_row : derived_row
 BOOST_DESCRIBE_STRUCT(grandchild_row, (derived_row), (gc_d))
 
 static_assert(row_type<grandchild_row>);
+static_assert(row_traits<grandchild_row>::map_by == mapping_mode::by_name);
 static_assert(num_mappings_v<grandchild_row> == 3u);
-static_assert(std::is_same_v<mapped_type_t<grandchild_row, 0>, std::int32_t>);
-static_assert(std::is_same_v<mapped_type_t<grandchild_row, 1>, std::string>);
-static_assert(std::is_same_v<mapped_type_t<grandchild_row, 2>, double>);
+static_assert(std::is_same_v<accessor_result_t<grandchild_row, 0>, std::int32_t&>);
+static_assert(std::is_same_v<accessor_result_t<grandchild_row, 1>, std::string&>);
+static_assert(std::is_same_v<accessor_result_t<grandchild_row, 2>, double&>);
 
 void test_two_inheritance_levels()
 {
@@ -175,6 +170,7 @@ struct empty_row
 BOOST_DESCRIBE_STRUCT(empty_row, (), ())
 
 static_assert(row_type<empty_row>);
+static_assert(row_traits<empty_row>::map_by == mapping_mode::by_name);
 static_assert(num_mappings_v<empty_row> == 0u);
 
 //
@@ -193,9 +189,10 @@ BOOST_DESCRIBE_STRUCT(non_aggregate_row, (), (i, s))
 
 static_assert(!std::is_aggregate_v<non_aggregate_row>);
 static_assert(row_type<non_aggregate_row>);
+static_assert(row_traits<non_aggregate_row>::map_by == mapping_mode::by_name);
 static_assert(num_mappings_v<non_aggregate_row> == 2u);
-static_assert(std::is_same_v<mapped_type_t<non_aggregate_row, 0>, std::int32_t>);
-static_assert(std::is_same_v<mapped_type_t<non_aggregate_row, 1>, std::string>);
+static_assert(std::is_same_v<accessor_result_t<non_aggregate_row, 0>, std::int32_t&>);
+static_assert(std::is_same_v<accessor_result_t<non_aggregate_row, 1>, std::string&>);
 
 void test_non_aggregate_type()
 {
@@ -228,9 +225,10 @@ struct member_function_row
 BOOST_DESCRIBE_STRUCT(member_function_row, (), (i, s, static_field, get_i, make))
 
 static_assert(row_type<member_function_row>);
+static_assert(row_traits<member_function_row>::map_by == mapping_mode::by_name);
 static_assert(num_mappings_v<member_function_row> == 2u);
-static_assert(std::is_same_v<mapped_type_t<member_function_row, 0>, std::int32_t>);
-static_assert(std::is_same_v<mapped_type_t<member_function_row, 1>, std::string>);
+static_assert(std::is_same_v<accessor_result_t<member_function_row, 0>, std::int32_t&>);
+static_assert(std::is_same_v<accessor_result_t<member_function_row, 1>, std::string&>);
 
 void test_member_functions_excluded()
 {
@@ -264,9 +262,10 @@ public:
 };
 
 static_assert(row_type<access_row>);
+static_assert(row_traits<access_row>::map_by == mapping_mode::by_name);
 static_assert(num_mappings_v<access_row> == 2u);
-static_assert(std::is_same_v<mapped_type_t<access_row, 0>, std::int32_t>);
-static_assert(std::is_same_v<mapped_type_t<access_row, 1>, std::string>);
+static_assert(std::is_same_v<accessor_result_t<access_row, 0>, std::int32_t&>);
+static_assert(std::is_same_v<accessor_result_t<access_row, 1>, std::string&>);
 
 void test_non_public_members_excluded()
 {

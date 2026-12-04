@@ -51,8 +51,8 @@ template <>
 struct nativepg::row_traits<aggregate_row>
 {
     static constexpr auto members = std::tuple{
-        member_descriptor<&aggregate_row::i>("i"),
-        member_descriptor<&aggregate_row::s>("s"),
+        member<&aggregate_row::i>("i"),
+        member<&aggregate_row::s>("s"),
     };
 };
 static_assert(row_type<aggregate_row>);
@@ -90,8 +90,8 @@ template <>
 struct nativepg::row_traits<derived_class>
 {
     static constexpr auto members = std::tuple{
-        member_descriptor<&base_class::a>("a"),
-        member_descriptor<&derived_class::b>("b"),
+        member<&base_class::a>("a"),
+        member<&derived_class::b>("b"),
     };
 };
 static_assert(row_type<derived_class>);
@@ -100,7 +100,7 @@ static_assert(row_type<derived_class>);
 template <>
 struct nativepg::row_traits<base_class>
 {
-    static constexpr auto members = std::tuple{member_descriptor<&derived_class::b>("b")};
+    static constexpr auto members = std::tuple{member<&derived_class::b>("b")};
 };
 static_assert(!row_type<base_class>);
 
@@ -115,7 +115,7 @@ struct virtual_derived_class : virtual base_class
 template <>
 struct nativepg::row_traits<virtual_derived_class>
 {
-    static constexpr auto members = std::tuple{member_descriptor<&base_class::a>("a")};
+    static constexpr auto members = std::tuple{member<&base_class::a>("a")};
 };
 static_assert(row_type<virtual_derived_class>);
 
@@ -130,7 +130,7 @@ struct private_derived_class : private base_class
 template <>
 struct nativepg::row_traits<private_derived_class>
 {
-    static constexpr auto members = std::tuple{member_descriptor<&base_class::a>("a")};
+    static constexpr auto members = std::tuple{member<&base_class::a>("a")};
 };
 static_assert(!row_type<private_derived_class>);
 
@@ -150,7 +150,7 @@ struct ambiguous_derived_class : left_class, right_class
 template <>
 struct nativepg::row_traits<ambiguous_derived_class>
 {
-    static constexpr auto members = std::tuple{member_descriptor<&base_class::a>("a")};
+    static constexpr auto members = std::tuple{member<&base_class::a>("a")};
 };
 static_assert(!row_type<ambiguous_derived_class>);
 
@@ -165,7 +165,7 @@ struct foreign_descriptor_row
 template <>
 struct nativepg::row_traits<foreign_descriptor_row>
 {
-    static constexpr auto members = std::tuple{member_descriptor<&base_class::a>("a")};
+    static constexpr auto members = std::tuple{member<&base_class::a>("a")};
 };
 static_assert(!row_type<foreign_descriptor_row>);
 
@@ -194,7 +194,7 @@ struct nonstatic_members_row
 template <>
 struct nativepg::row_traits<nonstatic_members_row>
 {
-    std::tuple<member_descriptor<&nonstatic_members_row::i>> members;
+    std::tuple<field_mapping<member_accessor<&nonstatic_members_row::i>>> members;
 };
 static_assert(!row_type<nonstatic_members_row>);
 
@@ -240,7 +240,7 @@ template <>
 struct nativepg::row_traits<mixed_members_row>
 {
     static constexpr auto members = std::tuple{
-        member_descriptor<&mixed_members_row::i>("i"),
+        member<&mixed_members_row::i>("i"),
         42,
     };
 };
@@ -259,8 +259,8 @@ template <>
 struct nativepg::row_traits<duplicate_names_row>
 {
     static constexpr auto members = std::tuple{
-        member_descriptor<&duplicate_names_row::i>("f"),
-        member_descriptor<&duplicate_names_row::j>("f"),
+        member<&duplicate_names_row::i>("f"),
+        member<&duplicate_names_row::j>("f"),
     };
 };
 static_assert(!row_type<duplicate_names_row>);
@@ -279,9 +279,9 @@ template <>
 struct nativepg::row_traits<distant_duplicate_names_row>
 {
     static constexpr auto members = std::tuple{
-        member_descriptor<&distant_duplicate_names_row::i>("f1"),
-        member_descriptor<&distant_duplicate_names_row::j>("f2"),
-        member_descriptor<&distant_duplicate_names_row::k>("f1"),
+        member<&distant_duplicate_names_row::i>("f1"),
+        member<&distant_duplicate_names_row::j>("f2"),
+        member<&distant_duplicate_names_row::k>("f1"),
     };
 };
 static_assert(!row_type<distant_duplicate_names_row>);
@@ -300,10 +300,123 @@ template <>
 struct nativepg::row_traits<case_sensitive_names_row>
 {
     static constexpr auto members = std::tuple{
-        member_descriptor<&case_sensitive_names_row::i>("f"),
-        member_descriptor<&case_sensitive_names_row::j>("F"),
+        member<&case_sensitive_names_row::i>("f"),
+        member<&case_sensitive_names_row::j>("F"),
     };
 };
 static_assert(row_type<case_sensitive_names_row>);
+
+//
+// Accessors need not be member_accessor: any function object returning a
+// non-const lvalue reference to the field, given a row object, works
+//
+
+// A hand-written function object
+namespace {
+struct functor_row
+{
+    std::int32_t i;
+};
+
+struct i_accessor
+{
+    constexpr std::int32_t& operator()(functor_row& row) const { return row.i; }
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<functor_row>
+{
+    static constexpr auto members = std::tuple{
+        field_mapping<i_accessor>{.accessor = {}, .name_options = {.name = "i"}},
+    };
+};
+static_assert(row_type<functor_row>);
+
+// A lambda, reaching a member that no pointer-to-data-member could address
+namespace {
+struct inner_part
+{
+    std::int32_t value;
+};
+
+struct nested_row
+{
+    inner_part inner;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<nested_row>
+{
+    static constexpr auto members = std::tuple{
+        field_mapping{
+            [](nested_row& row) -> auto& { return row.inner.value; },
+            by_name_options{.name = "value"},
+        },
+    };
+};
+static_assert(row_type<nested_row>);
+
+// An accessor returning by value would make parsing write to a temporary,
+// silently discarding the value. Note that forgetting the & in auto& does this.
+namespace {
+struct by_value_accessor_row
+{
+    std::int32_t i;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<by_value_accessor_row>
+{
+    static constexpr auto members = std::tuple{
+        field_mapping{
+            [](by_value_accessor_row& row) { return row.i; },
+            by_name_options{.name = "i"},
+        },
+    };
+};
+static_assert(!row_type<by_value_accessor_row>);
+
+// An accessor returning a const reference can't be parsed into, either
+namespace {
+struct const_accessor_row
+{
+    std::int32_t i;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<const_accessor_row>
+{
+    static constexpr auto members = std::tuple{
+        field_mapping{
+            [](const const_accessor_row& row) -> const std::int32_t& { return row.i; },
+            by_name_options{.name = "i"},
+        },
+    };
+};
+static_assert(!row_type<const_accessor_row>);
+
+// An accessor that can't be invoked on a row object is rejected
+namespace {
+struct unrelated_accessor_row
+{
+    std::int32_t i;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<unrelated_accessor_row>
+{
+    static constexpr auto members = std::tuple{
+        field_mapping{
+            [](std::string& s) -> auto& { return s; },
+            by_name_options{.name = "i"},
+        },
+    };
+};
+static_assert(!row_type<unrelated_accessor_row>);
 
 int main() {}

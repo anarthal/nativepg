@@ -132,13 +132,14 @@ struct resultset_callback_impl_by_position
 {
     using tie_result = std::remove_cvref_t<decltype(row_traits<T>::tie(std::declval<T&>()))>;
     inline static constexpr std::size_t num_fields = std::tuple_size_v<tie_result>;
-    using field_types = boost::mp11::mp_transform<std::remove_reference_t, tie_result>;
 
     std::array<pos_map_entry, num_fields> entries;  // TODO: de-couple pos map from metadata entries
 
     std::error_code on_meta(const protocol::row_description& msg)
     {
         // Check size
+        // TODO: do we want to error on truncation?
+        // TODO: maybe other error code
         if (msg.field_descriptions.size() < num_fields)
             return client_errc::field_not_found;
 
@@ -156,7 +157,7 @@ struct resultset_callback_impl_by_position
             using FieldType = std::remove_cvref_t<std::tuple_element_t<ic, tie_result>>;
             if (ec)
                 return;
-            ec = field_is_compatible<FieldType>(entries[ic]);
+            ec = field_is_compatible<FieldType>(entries[ic].type_oid);
         });
         return ec;
     }
@@ -165,7 +166,7 @@ struct resultset_callback_impl_by_position
     {
         std::error_code ec;
         auto it = msg.columns.begin();
-        auto& tied = row_traits<T>::tie(row);
+        auto tied = row_traits<T>::tie(row);
         boost::mp11::mp_for_each<boost::mp11::mp_iota_c<num_fields>>([&](auto ic) {
             if (ec)
                 return;

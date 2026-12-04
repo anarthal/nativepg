@@ -157,7 +157,10 @@ concept row_type =
     // the BOOST_DESCRIBE_STRUCT invocation for your type is visible at this point.
     !std::derived_from<row_traits<T>, detail::row_traits_is_unspecialized> &&
 
-    requires {
+    (requires (T& row) {
+        // TODO: fix this at some point
+        row_traits<T>::tie(row);
+    } || requires {
         // If you are seeing an error message pointing to this expression, your
         // row_traits specialization is missing a members data member.
         row_traits<T>::members;
@@ -175,7 +178,7 @@ concept row_type =
         // of your descriptors declare the same field name. Field names identify the
         // query fields to map, so they must be unique within a row type.
         requires detail::row_names_are_unique_v<T>;
-    };
+    });
 
 // Support for Boost.Describe
 // TODO: do we want this included by default?
@@ -217,7 +220,10 @@ template <class... Ts>
 struct row_traits<std::tuple<Ts...>>
 {
     inline static constexpr auto map_by = mapping_mode::by_position;
-    static constexpr auto tie(std::tuple<Ts...>& obj) { return std::tuple<Ts&...>(obj); }
+    static constexpr auto tie(std::tuple<Ts...>& obj)
+    {
+        return std::apply([](auto&... refs) { return std::tuple<Ts...>{refs...}; }, obj);
+    }
 };
 
 }  // namespace nativepg

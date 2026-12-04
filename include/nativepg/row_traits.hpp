@@ -125,8 +125,15 @@ struct by_name_options
     /// The name of the field, as returned by the database query.
     std::string_view name;
 
-    /// Compares two objects for equality.
-    friend constexpr bool operator==(const by_name_options&, const by_name_options&) = default;
+    /**
+     * @brief Compares two objects for equality.
+     *
+     * @par Exception safety
+     * No-throw guarantee.
+     *
+     * @relates by_name_options
+     */
+    friend constexpr bool operator==(const by_name_options& lhs, const by_name_options& rhs) = default;
 };
 
 /**
@@ -179,8 +186,16 @@ struct member_accessor
      * Does not participate in overload resolution unless `Member` can be
      * applied to a `RowType` object.
      *
+     * @par Exception safety
+     * No-throw guarantee.
+     *
+     * @par Object lifetimes
+     * The returned reference is valid as long as `obj` is alive.
+     *
+     * @tparam RowType The type of the row object to access. `Member` must be
+     *         applicable to objects of this type.
      * @param obj The row object to access.
-     * @return A non-const lvalue reference to the relevant member of `obj`.
+     * @returns A non-const lvalue reference to the relevant member of `obj`.
      */
     template <class RowType>
     constexpr auto operator()(RowType& obj) const noexcept -> decltype(obj.*Member)
@@ -196,11 +211,15 @@ struct member_accessor
  * to the query field identified by `name`.
  * Leave the name empty or unspecified when using positional matching.
  *
+ * @par Exception safety
+ * No-throw guarantee.
+ *
+ *
  * @tparam Member A pointer-to-data-member identifying the field.
  * @param name The field name expected in the database query. It doesn't need to
  *        match the C++ member name, and can be any valid Postgres identifier.
  *        It must be left empty when mapping by position.
- * @return A @ref field_mapping object describing the mapping.
+ * @returns A @ref field_mapping object describing the mapping.
  */
 template <auto Member>
     requires std::is_member_object_pointer_v<decltype(Member)>

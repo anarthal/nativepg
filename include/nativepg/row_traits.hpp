@@ -49,12 +49,6 @@ struct pointer_to_member_traits<Member Object::*>
 };
 }  // namespace detail
 
-enum class mapping_type
-{
-    by_name,
-    by_position,
-};
-
 // A type can be used as a row_type (i.e. as a target for into() and resultset_callback)
 //   only if this trait is specialized for the type. The trait provides
 //   metadata, so the library knows what fields to expect, their names and their types.
@@ -85,12 +79,13 @@ struct row_traits : detail::row_traits_is_unspecialized
 };
 
 template <auto Member>
-struct member_accessor
+class member_accessor
 {
     static_assert(std::is_member_object_pointer_v<decltype(Member)>);
     using object_type = typename detail::pointer_to_member_traits<decltype(Member)>::object_type;
     using member_type = typename detail::pointer_to_member_traits<decltype(Member)>::member_type;
 
+public:
     static member_type& ref(object_type& obj) { return obj.*Member; }
 };
 
@@ -220,7 +215,6 @@ template <class T>
     requires(boost::describe::has_describe_members<T>::value)
 struct row_traits<T>
 {
-    inline static constexpr auto map_by = mapping_type::by_name;
     inline static constexpr auto members = detail::make_describe_members<T>();
 };
 

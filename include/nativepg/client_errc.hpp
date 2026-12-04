@@ -71,6 +71,10 @@ enum class client_errc : int
     // There was a field defined in a C++ type that wasn't present in the data returned by the query
     field_not_found,
 
+    // The number of fields returned by the query doesn't match the number of fields
+    // in the C++ type we're parsing into. Only relevant when matching fields by position.
+    incompatible_row_length,
+
     // We don't support this authentication method yet
     auth_kerberos_v5_unsupported,
 

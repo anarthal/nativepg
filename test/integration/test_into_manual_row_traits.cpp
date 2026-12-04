@@ -51,6 +51,8 @@ struct normal_row
 template <>
 struct nativepg::row_traits<normal_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
+
     // Not in the same order as the query fields or the C++ member order
     static constexpr auto mappings = std::tuple{
         member<&normal_row::s>("s"),
@@ -110,6 +112,7 @@ struct derived_row : base_row
 template <>
 struct nativepg::row_traits<derived_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         member<&derived_row::derived_s>("derived_s"),
         member<&base_row::base_i>("base_i"),
@@ -150,6 +153,7 @@ struct empty_row
 template <>
 struct nativepg::row_traits<empty_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr std::tuple<> mappings{};
 };
 
@@ -196,6 +200,7 @@ struct renamed_row
 template <>
 struct nativepg::row_traits<renamed_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         member<&renamed_row::id>("user id"),
         member<&renamed_row::total>("total amount"),
@@ -248,6 +253,7 @@ struct custom_accessor_row
 template <>
 struct nativepg::row_traits<custom_accessor_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         field_mapping{
                       .accessor = [](custom_accessor_row& r) -> double& { return std::get<1>(r.values); },

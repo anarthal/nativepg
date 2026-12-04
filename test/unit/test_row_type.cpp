@@ -50,6 +50,7 @@ struct aggregate_row
 template <>
 struct nativepg::row_traits<aggregate_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         member<&aggregate_row::i>("i"),
         member<&aggregate_row::s>("s"),
@@ -68,6 +69,7 @@ struct empty_row
 template <>
 struct nativepg::row_traits<empty_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr std::tuple<> mappings{};
 };
 static_assert(row_type<empty_row>);
@@ -89,6 +91,7 @@ struct derived_class : base_class
 template <>
 struct nativepg::row_traits<derived_class>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         member<&base_class::a>("a"),
         member<&derived_class::b>("b"),
@@ -100,6 +103,7 @@ static_assert(row_type<derived_class>);
 template <>
 struct nativepg::row_traits<base_class>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{member<&derived_class::b>("b")};
 };
 static_assert(!row_type<base_class>);
@@ -115,6 +119,7 @@ struct virtual_derived_class : virtual base_class
 template <>
 struct nativepg::row_traits<virtual_derived_class>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{member<&base_class::a>("a")};
 };
 static_assert(row_type<virtual_derived_class>);
@@ -130,6 +135,7 @@ struct private_derived_class : private base_class
 template <>
 struct nativepg::row_traits<private_derived_class>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{member<&base_class::a>("a")};
 };
 static_assert(!row_type<private_derived_class>);
@@ -150,6 +156,7 @@ struct ambiguous_derived_class : left_class, right_class
 template <>
 struct nativepg::row_traits<ambiguous_derived_class>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{member<&base_class::a>("a")};
 };
 static_assert(!row_type<ambiguous_derived_class>);
@@ -165,6 +172,7 @@ struct foreign_descriptor_row
 template <>
 struct nativepg::row_traits<foreign_descriptor_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{member<&base_class::a>("a")};
 };
 static_assert(!row_type<foreign_descriptor_row>);
@@ -179,6 +187,7 @@ struct no_mappings_row
 template <>
 struct nativepg::row_traits<no_mappings_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     [[maybe_unused]] static constexpr std::int32_t other = 0;
 };
 static_assert(!row_type<no_mappings_row>);
@@ -194,6 +203,7 @@ struct nonstatic_mappings_row
 template <>
 struct nativepg::row_traits<nonstatic_mappings_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     std::tuple<field_mapping<member_accessor<&nonstatic_mappings_row::i>>> mappings;
 };
 static_assert(!row_type<nonstatic_mappings_row>);
@@ -209,6 +219,7 @@ struct non_tuple_mappings_row
 template <>
 struct nativepg::row_traits<non_tuple_mappings_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr std::int32_t mappings = 0;
 };
 static_assert(!row_type<non_tuple_mappings_row>);
@@ -224,6 +235,7 @@ struct non_mapping_tuple_row
 template <>
 struct nativepg::row_traits<non_mapping_tuple_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr std::tuple<std::int32_t, double> mappings{};
 };
 static_assert(!row_type<non_mapping_tuple_row>);
@@ -239,6 +251,7 @@ struct mixed_mappings_row
 template <>
 struct nativepg::row_traits<mixed_mappings_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         member<&mixed_mappings_row::i>("i"),
         42,
@@ -258,6 +271,7 @@ struct duplicate_names_row
 template <>
 struct nativepg::row_traits<duplicate_names_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         member<&duplicate_names_row::i>("f"),
         member<&duplicate_names_row::j>("f"),
@@ -278,6 +292,7 @@ struct distant_duplicate_names_row
 template <>
 struct nativepg::row_traits<distant_duplicate_names_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         member<&distant_duplicate_names_row::i>("f1"),
         member<&distant_duplicate_names_row::j>("f2"),
@@ -299,6 +314,7 @@ struct case_sensitive_names_row
 template <>
 struct nativepg::row_traits<case_sensitive_names_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         member<&case_sensitive_names_row::i>("f"),
         member<&case_sensitive_names_row::j>("F"),
@@ -327,6 +343,7 @@ struct i_accessor
 template <>
 struct nativepg::row_traits<functor_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         field_mapping<i_accessor>{.accessor = {}, .name_options = {.name = "i"}},
     };
@@ -344,6 +361,7 @@ struct nested_row
 template <>
 struct nativepg::row_traits<nested_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         field_mapping{
                       [](nested_row& row) -> auto& { return row.value; },
@@ -364,6 +382,7 @@ struct by_value_accessor_row
 template <>
 struct nativepg::row_traits<by_value_accessor_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         field_mapping{
                       [](by_value_accessor_row& row) { return row.i; },
@@ -384,6 +403,7 @@ struct const_accessor_row
 template <>
 struct nativepg::row_traits<const_accessor_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         field_mapping{
                       [](const const_accessor_row& row) -> const std::int32_t& { return row.i; },
@@ -404,6 +424,7 @@ struct unrelated_accessor_row
 template <>
 struct nativepg::row_traits<unrelated_accessor_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         field_mapping{
                       [](std::string& s) -> auto& { return s; },
@@ -427,6 +448,7 @@ struct bad_accessor
 template <>
 struct nativepg::row_traits<accessor_non_callable_row>
 {
+    static constexpr auto map_by = mapping_mode::by_name;
     static constexpr auto mappings = std::tuple{
         field_mapping<bad_accessor>{{}, by_name_options{.name = "i"}},
     };

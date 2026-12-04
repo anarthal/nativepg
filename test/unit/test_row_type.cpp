@@ -455,4 +455,200 @@ struct nativepg::row_traits<accessor_non_callable_row>
 };
 static_assert(!row_type<accessor_non_callable_row>);
 
+//
+// map_by
+//
+
+// A specialization without a map_by member is rejected
+namespace {
+struct no_map_by_row
+{
+    std::int32_t i;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<no_map_by_row>
+{
+    [[maybe_unused]] static constexpr auto mappings = std::tuple{member<&no_map_by_row::i>("i")};
+};
+static_assert(!row_type<no_map_by_row>);
+
+// map_by must be convertible to mapping_mode. An int is not, since
+// mapping_mode is a scoped enum
+namespace {
+struct int_map_by_row
+{
+    std::int32_t i;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<int_map_by_row>
+{
+    static constexpr int map_by = 0;
+    [[maybe_unused]] static constexpr auto mappings = std::tuple{member<&int_map_by_row::i>("i")};
+};
+static_assert(!row_type<int_map_by_row>);
+
+// map_by is a non-static data member
+namespace {
+struct nonstatic_map_by_row
+{
+    std::int32_t i;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<nonstatic_map_by_row>
+{
+    mapping_mode map_by;
+    [[maybe_unused]] static constexpr auto mappings = std::tuple{member<&nonstatic_map_by_row::i>("i")};
+};
+static_assert(!row_type<nonstatic_map_by_row>);
+
+//
+// Mapping by position
+//
+
+// A regular positional row
+namespace {
+struct positional_row
+{
+    std::int32_t i;
+    std::string s;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<positional_row>
+{
+    static constexpr auto map_by = mapping_mode::by_position;
+    static constexpr auto mappings = std::tuple{
+        field_mapping<member_accessor<&positional_row::i>>{},
+        field_mapping<member_accessor<&positional_row::s>>{},
+    };
+};
+static_assert(row_type<positional_row>);
+
+// A positional row with no mappings
+namespace {
+struct empty_positional_row
+{
+    std::int32_t i;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<empty_positional_row>
+{
+    static constexpr auto map_by = mapping_mode::by_position;
+    static constexpr std::tuple<> mappings{};
+};
+static_assert(row_type<empty_positional_row>);
+
+// Accessors need not be member_accessor here, either
+namespace {
+struct positional_functor_row
+{
+    std::int32_t i;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<positional_functor_row>
+{
+    static constexpr auto map_by = mapping_mode::by_position;
+    static constexpr auto mappings = std::tuple{
+        field_mapping{
+                      [](positional_functor_row& row) -> auto& { return row.i; },
+                      by_name_options{},
+                      },
+    };
+};
+static_assert(row_type<positional_functor_row>);
+
+// Field names are meaningless when mapping by position, so specifying
+// them is an error
+namespace {
+struct positional_named_row
+{
+    std::int32_t i;
+    std::int32_t j;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<positional_named_row>
+{
+    static constexpr auto map_by = mapping_mode::by_position;
+    static constexpr auto mappings = std::tuple{
+        member<&positional_named_row::i>("i"),
+        member<&positional_named_row::j>("j"),
+    };
+};
+static_assert(!row_type<positional_named_row>);
+
+// It's an error even if only some of the mappings specify a name
+namespace {
+struct positional_partially_named_row
+{
+    std::int32_t i;
+    std::int32_t j;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<positional_partially_named_row>
+{
+    static constexpr auto map_by = mapping_mode::by_position;
+    static constexpr auto mappings = std::tuple{
+        field_mapping<member_accessor<&positional_partially_named_row::i>>{},
+        member<&positional_partially_named_row::j>("j"),
+    };
+};
+static_assert(!row_type<positional_partially_named_row>);
+
+// Accessors are checked when mapping by position, too
+namespace {
+struct positional_by_value_accessor_row
+{
+    std::int32_t i;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<positional_by_value_accessor_row>
+{
+    static constexpr auto map_by = mapping_mode::by_position;
+    static constexpr auto mappings = std::tuple{
+        field_mapping{
+                      [](positional_by_value_accessor_row& row) { return row.i; },
+                      by_name_options{},
+                      },
+    };
+};
+static_assert(!row_type<positional_by_value_accessor_row>);
+
+// An accessor that can't be invoked on a row object is rejected, too
+namespace {
+struct positional_unrelated_accessor_row
+{
+    std::int32_t i;
+};
+}  // namespace
+
+template <>
+struct nativepg::row_traits<positional_unrelated_accessor_row>
+{
+    static constexpr auto map_by = mapping_mode::by_position;
+    static constexpr auto mappings = std::tuple{
+        field_mapping{
+                      [](std::string& s) -> auto& { return s; },
+                      by_name_options{},
+                      },
+    };
+};
+static_assert(!row_type<positional_unrelated_accessor_row>);
+
 int main() {}

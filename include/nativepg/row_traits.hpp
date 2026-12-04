@@ -224,6 +224,10 @@ concept row_type =
         // or it has the wrong type
         { row_traits<T>::map_by } -> std::convertible_to<mapping_mode>;
 
+        // If you are seeing an error message pointing to this expression, map_by is
+        // a non-static data member. Declare it as static constexpr.
+        requires !std::is_member_pointer_v<decltype(&row_traits<T>::map_by)>;
+
         // If you are seeing an error message pointing to this expression, your
         // row_traits specialization is missing a mappings data member.
         row_traits<T>::mappings;

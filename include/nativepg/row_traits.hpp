@@ -44,7 +44,9 @@ enum class mapping_mode
 //   - (TODO: implement this) std::tuple
 //   - (TODO: implement this) C++26 reflection
 // You can also implement the trait manually. (TODO: elaborate on why would anyone do this).
-// A specialized row_traits should have a static constexpr 'mappings' tuple with field_mapping
+// A specialized row_traits should have a static constexpr 'map_by' to tell whether you want
+//   matching by name (looking at the field descriptions that the DB sends us) or by position.
+// In any case, it should have a static constexpr 'mappings' tuple with field_mapping
 //   instantiations describing all the fields to be mapped in the C++ data structure, and
 //   the corresponding field names that the query will produce. When dealing with struct members,
 //   member() can be used to create field_mapping objects easily. For example, to map a type employee
@@ -58,21 +60,20 @@ enum class mapping_mode
 //       };
 //   };
 //
-// You might also map fields by position. (TODO: this is all wrong) In this case, you should have a
-//   tie() static function that, given an instance of your row type,
-//   returns a std::tuple with references to the row fields, in the order
-//   they will appear in the query:
+// Note that names need not match the corresponding C++ member identifiers,
+//   although this is often a reasonable choice.
+//
+// For positional mapping, names must be omitted:
 //
 //   template <> struct row_traits <employee> {
 //       static constexpr auto map_by = mapping_mode::by_position;
-//       static constexpr auto tie(employee& emp) {
-//           return std::tie(emp.id, emp.name);
-//       }
+//       static constexpr auto mappings = std::tuple{
+//           member<&employee::id>({}),
+//           member<&employee::name>({}),
+//       };
 //   };
 //
-// Note that names need not match the corresponding C++ member identifiers,
-//   although this is often a reasonable choice.
-// See field_mapping for more info.
+// You might also create field_mapping instances manually. See field_mapping for more info.
 template <class T>
 struct row_traits : detail::row_traits_is_unspecialized
 {
@@ -99,7 +100,8 @@ struct field_mapping
     // Retrieves a reference to the C++ object mapped to the database field, given a row object
     [[no_unique_address]] Accessor accessor;
 
-    // Options that only apply when mapping fields by name
+    // Options that only apply when mapping fields by name.
+    // When matching by position, this must be a default-constructed object.
     by_name_options name_options;
 };
 

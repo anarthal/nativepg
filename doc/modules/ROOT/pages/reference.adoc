@@ -141,13 +141,21 @@ cpp:field_view[]
 
 cpp:field_is_compatible[]
 
+cpp:field_mapping[]
+
 cpp:field_parse[]
 
 cpp:field_serialize[]
 
 cpp:field_serialize_oid[]
 
-cpp:member_descriptor[]
+cpp:by_name_options[]
+
+cpp:mapping_mode[]
+
+cpp:member[]
+
+cpp:member_accessor[]
 
 cpp:parsable_field[]
 

@@ -30,6 +30,9 @@ std::ostream& operator<<(std::ostream& os, encoding);
 enum class write_status;
 std::ostream& operator<<(std::ostream& os, write_status);
 
+struct by_name_options;
+std::ostream& operator<<(std::ostream& os, const by_name_options&);
+
 namespace protocol {
 
 struct notification_response;

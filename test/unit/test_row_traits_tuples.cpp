@@ -9,24 +9,15 @@
 
 #include <cstddef>
 #include <cstdint>
-#include <ostream>
 #include <string>
 #include <tuple>
 #include <type_traits>
 #include <utility>
 
 #include "nativepg/row_traits.hpp"
+#include "test_utils/printing.hpp"
 
 using namespace nativepg;
-
-namespace nativepg {
-
-std::ostream& operator<<(std::ostream& os, const by_name_options& v)
-{
-    return os << "{ .name=" << v.name << " }";
-}
-
-}  // namespace nativepg
 
 namespace {
 

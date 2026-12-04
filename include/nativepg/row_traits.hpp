@@ -117,45 +117,50 @@ constexpr auto member(std::string_view name)
 
 namespace detail {
 
-// // Can MemPtr be used as a pointer-to-member to a T object?
-// // The member may have been declared by a base class of T.
-// template <class T, auto MemPtr>
-// inline constexpr bool is_member_object_pointer_of_v = requires(T& row) { row.*MemPtr; };
+template <class T>
+concept is_nonconst_lvalue_reference = std::is_lvalue_reference_v<T> &&
+                                       !std::is_const_v<std::remove_reference_t<T>>;
 
-// // Is Members a std::tuple of member_descriptors, all of them applicable to a T object?
-// template <class T, class Members>
-// inline constexpr bool is_member_tuple_v = false;
+// Can T be used as an Accessor type, for the given RowType?
+template <class T, class RowType>
+concept is_accessor_for = requires(RowType& row) {
+    { T::ref(row) } -> is_nonconst_lvalue_reference;
+};
 
-// template <class T, auto... MemPtr>
-// inline constexpr bool is_member_tuple_v<
-//     T,
-//     std::tuple<member_descriptor<MemPtr>...>> = (is_member_object_pointer_of_v<T, MemPtr> && ...);
+// Is Members a std::tuple of member_descriptors, all of them applicable to a T object?
+template <class T, class Members>
+inline constexpr bool is_member_tuple_v = false;
 
-// // Are all the given field names distinct? Quadratic, but N is small and
-// // string_view has no constexpr-friendly ordering we could sort by cheaply
-// constexpr bool names_are_unique(std::span<const std::string_view> names)
-// {
-//     for (std::size_t i = 0u; i < names.size(); ++i)
-//     {
-//         for (std::size_t j = i + 1u; j < names.size(); ++j)
-//         {
-//             if (names[i] == names[j])
-//                 return false;
-//         }
-//     }
-//     return true;
-// }
+template <class T, class... Accessors>
+inline constexpr bool is_member_tuple_v<
+    T,
+    std::tuple<member_descriptor<Accessors>...>> = (is_accessor_for<Accessors, T> && ...);
 
-// // Do the descriptors in row_traits<T>::members declare distinct field names?
-// // Only valid if T passed the is_member_tuple_v check
-// template <class T>
-// inline constexpr bool row_names_are_unique_v = std::apply(
-//     [](const auto&... descriptors) {
-//         std::array<std::string_view, sizeof...(descriptors)> names{descriptors.name...};
-//         return names_are_unique(names);
-//     },
-//     row_traits<T>::members
-// );
+// Are all the given field names distinct? Quadratic, but N is small and
+// string_view has no constexpr-friendly ordering we could sort by cheaply
+constexpr bool names_are_unique(std::span<const std::string_view> names)
+{
+    for (std::size_t i = 0u; i < names.size(); ++i)
+    {
+        for (std::size_t j = i + 1u; j < names.size(); ++j)
+        {
+            if (names[i] == names[j])
+                return false;
+        }
+    }
+    return true;
+}
+
+// Do the descriptors in row_traits<T>::members declare distinct field names?
+// Only valid if T passed the is_member_tuple_v check
+template <class T>
+inline constexpr bool row_names_are_unique_v = std::apply(
+    [](const auto&... descriptors) {
+        std::array<std::string_view, sizeof...(descriptors)> names{descriptors.name_options.name...};
+        return names_are_unique(names);
+    },
+    row_traits<T>::members
+);
 
 }  // namespace detail
 
@@ -173,21 +178,19 @@ concept row_type =
         // row_traits specialization is missing a members data member.
         row_traits<T>::members;
 
-        // // TODO: add a check for map_by
+        // If you are seeing an error message pointing to this expression, members is
+        // a non-static data member. Declare it as static constexpr.
+        requires !std::is_member_pointer_v<decltype(&row_traits<T>::members)>;
 
-        // // If you are seeing an error message pointing to this expression, members is
-        // // a non-static data member. Declare it as static constexpr.
-        // requires !std::is_member_pointer_v<decltype(&row_traits<T>::members)>;
+        // If you are seeing an error message pointing to this expression, members is
+        // not a std::tuple of member_descriptor objects, or one of the descriptors
+        // refers to a member that does not belong to your row type.
+        requires detail::is_member_tuple_v<T, std::remove_cv_t<decltype(row_traits<T>::members)>>;
 
-        // // If you are seeing an error message pointing to this expression, members is
-        // // not a std::tuple of member_descriptor objects, or one of the descriptors
-        // // refers to a member that does not belong to your row type.
-        // requires detail::is_member_tuple_v<T, std::remove_cv_t<decltype(row_traits<T>::members)>>;
-
-        // // If you are seeing an error message pointing to this expression, two or more
-        // // of your descriptors declare the same field name. Field names identify the
-        // // query fields to map, so they must be unique within a row type.
-        // requires detail::row_names_are_unique_v<T>;
+        // If you are seeing an error message pointing to this expression, two or more
+        // of your descriptors declare the same field name. Field names identify the
+        // query fields to map, so they must be unique within a row type.
+        requires detail::row_names_are_unique_v<T>;
     };
 
 // Support for Boost.Describe

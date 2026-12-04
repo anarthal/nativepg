@@ -22,6 +22,9 @@ using namespace nativepg;
 // declare the specialization in nativepg, and reopen test_row_type for the
 // checks.
 //
+// TODO: the tests about inheritance here are covering member(), not row_type.
+// For row_type, it is just a 'non-working accessor'.
+// They should be split to a separate file. Or removed, IDK if they add much now.
 
 // Types with no row_traits specialization are rejected
 namespace {

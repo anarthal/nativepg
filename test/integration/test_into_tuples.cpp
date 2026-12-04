@@ -8,6 +8,7 @@
 #include <boost/capy/task.hpp>
 #include <boost/core/lightweight_test.hpp>
 
+#include <array>
 #include <cstdint>
 #include <string>
 #include <system_error>
@@ -17,12 +18,13 @@
 #include "nativepg/client_errc.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/into.hpp"
+#include "test_utils/as_printable_tuples.hpp"
 #include "test_utils/co_connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
+#include "test_utils/test_range_eq.hpp"
 
 // Test that std::tuple can be used with into().
-// Unlike Boost.Describe rows, tuples are matched by position.
-// The bulk of the tuple row_traits tests are in test_row_traits_tuples.cpp
+// Smoke tests. We already have unit tests in test_row_traits_tuples.cpp
 
 namespace capy = boost::capy;
 using namespace nativepg;
@@ -50,14 +52,11 @@ capy::task<> test_success()
         co_return;
 
     // Check
-    if (!BOOST_TEST_EQ(rows.size(), 2u))
-        co_return;
-    BOOST_TEST_EQ(std::get<0>(rows[0]), 42);
-    BOOST_TEST_EQ(std::get<1>(rows[0]), "abc");
-    BOOST_TEST_EQ(std::get<2>(rows[0]), 1.5);
-    BOOST_TEST_EQ(std::get<0>(rows[1]), 10);
-    BOOST_TEST_EQ(std::get<1>(rows[1]), "def");
-    BOOST_TEST_EQ(std::get<2>(rows[1]), 2.5);
+    const std::array<normal_row, 2u> expected{
+        normal_row{42, "abc", 1.5},
+        normal_row{10, "def", 2.5},
+    };
+    test_range_eq(rows | as_printable_tuples, expected | as_printable_tuples);
 }
 
 // If the query returns more fields than the tuple has elements,
@@ -70,17 +69,18 @@ capy::task<> test_excess_fields_discarded()
     // The query returns 4 fields, but we only want the first two
     request req;
     req.add_query("SELECT 42, 'abc'::text, 1.5::float8, 'unused'::text");
-    std::vector<std::tuple<std::int32_t, std::string>> rows;
+    using row_t = std::tuple<std::int32_t, std::string>;
+    std::vector<row_t> rows;
 
     // Execute
     if (!co_await checked_exec(conn, req, into(rows)))
         co_return;
 
     // Check
-    if (!BOOST_TEST_EQ(rows.size(), 1u))
-        co_return;
-    BOOST_TEST_EQ(std::get<0>(rows[0]), 42);
-    BOOST_TEST_EQ(std::get<1>(rows[0]), "abc");
+    const std::array<row_t, 1u> expected{
+        row_t{42, "abc"},
+    };
+    test_range_eq(rows | as_printable_tuples, expected | as_printable_tuples);
 }
 
 // If the query returns less fields than the tuple has elements, it's an error

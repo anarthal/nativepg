@@ -39,6 +39,13 @@ struct member_object_type<Member Object::*>
 };
 }  // namespace detail
 
+// Should fields be mapped by name or by position?
+enum class mapping_mode
+{
+    by_name,
+    by_position,
+};
+
 // A type can be used as a row_type (i.e. as a target for into() and resultset_callback)
 //   only if this trait is specialized for the type. The trait provides
 //   metadata, so the library knows what fields to expect, their names and their types.
@@ -54,10 +61,23 @@ struct member_object_type<Member Object::*>
 //   with members employee::id and employee::name to database fields 'Id' and 'Name':
 //
 //   template <> struct row_traits <employee> {
+//       static constexpr auto map_by = mapping_mode::by_name;
 //       static constexpr auto members = std::tuple{
 //           member_descriptor<&employee::id>{"Id"},
 //           member_descriptor<&employee::name>{"Name"},
 //       };
+//   };
+//
+// You might also map fields by position. In this case, you should have a
+//   tie() static function that, given an instance of your row type,
+//   returns a std::tuple with references to the row fields, in the order
+//   they will appear in the query:
+//
+//   template <> struct row_traits <employee> {
+//       static constexpr auto map_by = mapping_mode::by_position;
+//       static constexpr auto tie(employee& emp) {
+//           return std::tie(emp.id, emp.name);
+//       }
 //   };
 //
 // Note that names need not match the corresponding C++ member identifiers,
@@ -72,6 +92,7 @@ struct row_traits : detail::row_traits_is_unspecialized
 // Member must be a pointer-to-data-member identifying the field.
 // name must be the field name expected in the database query,
 //   and doesn't need to match the C++ member name. It can be any valid Postgres identifier.
+// TODO: should be member_mapping?
 template <auto Member>
     requires std::is_member_object_pointer_v<decltype(Member)>
 struct member_descriptor
@@ -128,6 +149,7 @@ inline constexpr bool row_names_are_unique_v = std::apply(
 
 // A type satisfies this concept if it may be used as a row type - that is,
 // as the target of into() or resultset_callback().
+// TODO: add checking for positional
 template <class T>
 concept row_type =
     // If this concept is not satisfied, your type does not have the required
@@ -186,7 +208,16 @@ template <class T>
     requires(boost::describe::has_describe_members<T>::value)
 struct row_traits<T>
 {
+    inline static constexpr auto map_by = mapping_mode::by_name;
     inline static constexpr auto members = detail::make_describe_members<T>();
+};
+
+// Tuples
+template <class... Ts>
+struct row_traits<std::tuple<Ts...>>
+{
+    inline static constexpr auto map_by = mapping_mode::by_position;
+    static constexpr auto tie(std::tuple<Ts...>& obj) { return std::tuple<Ts&...>(obj); }
 };
 
 }  // namespace nativepg

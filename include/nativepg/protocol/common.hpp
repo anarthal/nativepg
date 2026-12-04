@@ -14,9 +14,8 @@
 
 #include "nativepg/client_errc.hpp"
 
-/// The nativepg namespace (this comment is required by MrDocs).
-namespace nativepg {
-namespace protocol {
+/// The nativepg::protocol namespace (this comment is required by MrDocs).
+namespace nativepg::protocol {
 
 namespace detail {
 
@@ -43,7 +42,6 @@ enum class portal_or_statement : std::int8_t
     portal = 'P',
 };
 
-}  // namespace protocol
-}  // namespace nativepg
+}  // namespace nativepg::protocol
 
 #endif

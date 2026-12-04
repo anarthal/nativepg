@@ -44,7 +44,7 @@ def main() -> None:
     )
 
     lines = [_LICENSE_HEADER, ""]
-    lines += [f'#include <{header}>' for header in headers]
+    lines += [f'#include "{header}"' for header in headers]
     _OUTPUT.write_text("\n".join(lines) + "\n")
 
     print(f"Wrote {len(headers)} includes to {_OUTPUT}")

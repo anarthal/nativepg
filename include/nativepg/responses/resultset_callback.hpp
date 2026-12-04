@@ -17,11 +17,13 @@
 #include <cstddef>
 #include <cstdint>
 #include <string_view>
+#include <system_error>
 #include <tuple>
 #include <type_traits>
 #include <utility>
 #include <vector>
 
+#include "nativepg/client_errc.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/field_traits.hpp"
 #include "nativepg/field_view.hpp"
@@ -37,27 +39,31 @@ namespace detail {
 
 // Helpers to interact with row_traits
 template <class T>
-using row_members_t = std::remove_cv_t<decltype(row_traits<T>::members)>;
+using row_mappings_t = std::remove_cv_t<decltype(row_traits<T>::mappings)>;
 
 template <class T>
-inline constexpr std::size_t row_size_v = std::tuple_size_v<row_members_t<T>>;
+inline constexpr std::size_t row_size_v = std::tuple_size_v<row_mappings_t<T>>;
 
-// The member descriptor for the I-th field in the row
-template <class T, std::size_t I>
-using row_descriptor_t = boost::mp11::mp_at_c<row_members_t<T>, I>;
+// Retrieves the I-th field in the given row
+template <std::size_t I, class T>
+constexpr auto& row_field(T& row)
+{
+    return std::get<I>(row_traits<T>::mappings).accessor(row);
+}
 
 // The C++ type of the I-th field in the row
 template <class T, std::size_t I>
-using row_field_type_t = typename row_descriptor_t<T, I>::type;
+using row_field_type_t = std::remove_reference_t<decltype(row_field<I>(std::declval<T&>()))>;
 
+// TODO: we have two impls of this
 template <class T>
 constexpr auto make_row_name_table()
 {
     return boost::mp11::tuple_apply(
-        [](const auto&... descriptors) {
-            return std::array<std::string_view, sizeof...(descriptors)>{descriptors.name...};
+        [](const auto&... mappings) {
+            return std::array<std::string_view, sizeof...(mappings)>{mappings.name_options.name...};
         },
-        row_traits<T>::members
+        row_traits<T>::mappings
     );
 }
 
@@ -83,6 +89,94 @@ std::error_code compute_pos_map(
     std::span<pos_map_entry> output
 );
 
+template <row_type T>
+struct resultset_callback_impl_by_name
+{
+    std::array<detail::pos_map_entry, detail::row_size_v<T>> pos_map;
+    std::vector<field_view> random_access_data;
+
+    std::error_code on_meta(const protocol::row_description& msg)
+    {
+        // Compute the row => C++ map
+        if (auto ec = detail::compute_pos_map(msg, detail::row_name_table_v<T>, pos_map))
+            return ec;
+
+        // Check types
+        std::error_code ec;
+        boost::mp11::mp_for_each<boost::mp11::mp_iota_c<detail::row_size_v<T>>>([&](auto ic) {
+            using FieldType = detail::row_field_type_t<T, decltype(ic)::value>;
+            if (!ec)
+                ec = field_is_compatible<FieldType>(pos_map[ic].type_oid);
+        });
+        return ec;
+    }
+
+    std::error_code parse_row(const protocol::data_row& msg, T& row)
+    {
+        // Copy the pointers to the data that we will be using to a random access collection
+        random_access_data.assign(msg.columns.begin(), msg.columns.end());
+
+        // Now invoke parse
+        std::error_code ec;
+        boost::mp11::mp_for_each<boost::mp11::mp_iota_c<detail::row_size_v<T>>>([&](auto ic) {
+            if (ec)
+                return;
+            const detail::pos_map_entry& ent = pos_map[ic];
+            const field_view fv = random_access_data.at(ent.db_index);
+            ec = field_parse(fv, ent.type_oid, ent.fmt_code, detail::row_field<decltype(ic)::value>(row));
+        });
+
+        return ec;
+    }
+};
+
+template <row_type T>
+struct resultset_callback_impl_by_position
+{
+    inline static constexpr std::size_t num_fields = row_size_v<T>;
+
+    std::array<pos_map_entry, num_fields> entries;  // TODO: de-couple pos map from metadata entries
+
+    std::error_code on_meta(const protocol::row_description& msg)
+    {
+        // C++ and DB size must match exactly
+        if (msg.field_descriptions.size() != num_fields)
+            return client_errc::incompatible_row_length;
+
+        // Assign
+        auto it = msg.field_descriptions.begin();
+        for (std::size_t i = 0u; i < num_fields; ++i, ++it)
+        {
+            const auto& desc = *it;
+            entries[i] = {.db_index = 0u, .type_oid = desc.type_oid, .fmt_code = desc.fmt_code};
+        }
+
+        // Check types
+        std::error_code ec;
+        boost::mp11::mp_for_each<boost::mp11::mp_iota_c<num_fields>>([&](auto ic) {
+            using FieldType = detail::row_field_type_t<T, decltype(ic)::value>;
+            if (ec)
+                return;
+            ec = field_is_compatible<FieldType>(entries[ic].type_oid);
+        });
+        return ec;
+    }
+
+    std::error_code parse_row(const protocol::data_row& msg, T& row)
+    {
+        std::error_code ec;
+        auto it = msg.columns.begin();
+        boost::mp11::mp_for_each<boost::mp11::mp_iota_c<num_fields>>([&](auto ic) {
+            if (ec)
+                return;
+            const detail::pos_map_entry& ent = entries[ic];
+            ec = field_parse(*it++, ent.type_oid, ent.fmt_code, detail::row_field<decltype(ic)::value>(row));
+        });
+
+        return ec;
+    }
+};
+
 }  // namespace detail
 
 // TODO: template argument validation could be better.
@@ -102,10 +196,13 @@ class resultset_callback_t
     };
 
     state_t state_{state_t::parsing_meta};
-    std::array<detail::pos_map_entry, detail::row_size_v<T>> pos_map_;
-    std::vector<field_view> random_access_data_;
     Callback cb_;
     command_info* info_{};
+    std::conditional_t<
+        row_traits<T>::map_by == mapping_mode::by_name,
+        detail::resultset_callback_impl_by_name<T>,
+        detail::resultset_callback_impl_by_position<T>>
+        impl_;
 
     // Metadata
     void on_row_description(const protocol::row_description& msg, extended_error& out_err)
@@ -114,26 +211,12 @@ class resultset_callback_t
         // TODO: this can trigger on multi-queries
         BOOST_ASSERT(state_ == state_t::parsing_meta);
 
-        // Compute the row => C++ map
-        if (auto ec = detail::compute_pos_map(msg, detail::row_name_table_v<T>, pos_map_))
+        // Metadata check
+        if (auto ec = impl_.on_meta(msg))
         {
             out_err.code = ec;
             state_ = state_t::failed;
             return;  // we will just ignore rows
-        }
-
-        // Metadata check
-        std::error_code ec;
-        boost::mp11::mp_for_each<boost::mp11::mp_iota_c<detail::row_size_v<T>>>([&](auto ic) {
-            using FieldType = detail::row_field_type_t<T, decltype(ic)::value>;
-            if (!ec)
-                ec = field_is_compatible<FieldType>(pos_map_[ic].type_oid);
-        });
-        if (ec)
-        {
-            state_ = state_t::failed;
-            out_err.code = ec;
-            return;
         }
 
         // We now expect the rows and the CommandComplete
@@ -151,22 +234,11 @@ class resultset_callback_t
 
         // TODO: check that data_row has the appropriate size
 
-        // Copy the pointers to the data that we will be using to a random access collection
-        random_access_data_.assign(msg.columns.begin(), msg.columns.end());
-
-        // Now invoke parse
+        // Invoke parse
+        // TODO: technically we don't require T to be default-constructible.
+        //   Either come up with something or require it.
         T row{};
-        std::error_code ec;
-        boost::mp11::mp_for_each<boost::mp11::mp_iota_c<detail::row_size_v<T>>>([&](auto ic) {
-            using Descriptor = detail::row_descriptor_t<T, decltype(ic)::value>;
-            if (ec)
-                return;
-            const detail::pos_map_entry& ent = pos_map_[ic];
-            const field_view fv = random_access_data_.at(ent.db_index);
-            ec = field_parse(fv, ent.type_oid, ent.fmt_code, row.*Descriptor::member);
-        });
-
-        if (ec)
+        if (auto ec = impl_.parse_row(msg, row))
         {
             out_err.code = ec;
             return;

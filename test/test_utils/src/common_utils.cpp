@@ -23,6 +23,7 @@
 #include "nativepg/responses/any_request_message.hpp"
 #include "nativepg/responses/command_info.hpp"
 #include "nativepg/responses/response_handler.hpp"
+#include "nativepg/row_traits.hpp"
 #include "nativepg/write_status.hpp"
 #include "test_utils/ci_server.hpp"
 #include "test_utils/exec_state_utils.hpp"
@@ -177,6 +178,11 @@ static const char* to_string(nativepg::protocol::transaction_status v)
 std::ostream& nativepg::protocol::operator<<(std::ostream& os, transaction_status v)
 {
     return os << to_string(v);
+}
+
+std::ostream& nativepg::operator<<(std::ostream& os, const by_name_options& v)
+{
+    return os << "{ .name=" << v.name << " }";
 }
 
 // --- CI server ---

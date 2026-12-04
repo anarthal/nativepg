@@ -64,7 +64,6 @@ struct pointer_to_member_traits<Member Object::*>
 //   with members employee::id and employee::name to database fields 'Id' and 'Name':
 //
 //   template <> struct row_traits <employee> {
-//       static constexpr auto map_by = mapping_type::by_name;
 //       static constexpr auto members = std::tuple{
 //           member_descriptor<&employee::id>{"Id"},
 //           member_descriptor<&employee::name>{"Name"},
@@ -89,6 +88,13 @@ public:
     static member_type& ref(object_type& obj) { return obj.*Member; }
 };
 
+// Additional options for mappings by name
+struct by_name_options
+{
+    // The name of the field as returned by the database query
+    std::string_view name;
+};
+
 // Describes a mapping between a C++ object member and a field in a database query.
 // To be used with row_traits.
 // Member must be a pointer-to-data-member identifying the field.
@@ -99,14 +105,14 @@ template <class Accessor>
 struct member_descriptor
 {
     using accessor_type = Accessor;
-    std::string_view name;
+    by_name_options name_options;
 };
 
 template <auto Member>
     requires std::is_member_object_pointer_v<decltype(Member)>
 constexpr auto member(std::string_view name)
 {
-    return member_descriptor<member_accessor<Member>>{name};
+    return member_descriptor<member_accessor<Member>>{{.name = name}};
 }
 
 namespace detail {

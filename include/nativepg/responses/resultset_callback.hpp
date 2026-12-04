@@ -56,7 +56,7 @@ constexpr auto make_row_name_table()
 {
     return boost::mp11::tuple_apply(
         [](const auto&... descriptors) {
-            return std::array<std::string_view, sizeof...(descriptors)>{descriptors.name...};
+            return std::array<std::string_view, sizeof...(descriptors)>{descriptors.name_options.name...};
         },
         row_traits<T>::members
     );

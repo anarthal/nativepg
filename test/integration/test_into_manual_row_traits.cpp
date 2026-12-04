@@ -53,9 +53,9 @@ struct nativepg::row_traits<normal_row>
 {
     // Not in the same order as the query fields or the C++ member order
     static constexpr auto members = std::tuple{
-        member_descriptor<&normal_row::s>("s"),
-        member_descriptor<&normal_row::i>("i"),
-        member_descriptor<&normal_row::d>("d"),
+        member<&normal_row::s>("s"),
+        member<&normal_row::i>("i"),
+        member<&normal_row::d>("d"),
     };
 };
 
@@ -111,8 +111,8 @@ template <>
 struct nativepg::row_traits<derived_row>
 {
     static constexpr auto members = std::tuple{
-        member_descriptor<&derived_row::derived_s>("derived_s"),
-        member_descriptor<&base_row::base_i>("base_i"),
+        member<&derived_row::derived_s>("derived_s"),
+        member<&base_row::base_i>("base_i"),
     };
 };
 
@@ -197,9 +197,9 @@ template <>
 struct nativepg::row_traits<renamed_row>
 {
     static constexpr auto members = std::tuple{
-        member_descriptor<&renamed_row::id>("user id"),
-        member_descriptor<&renamed_row::total>("total amount"),
-        member_descriptor<&renamed_row::label>("Label?"),
+        member<&renamed_row::id>("user id"),
+        member<&renamed_row::total>("total amount"),
+        member<&renamed_row::label>("Label?"),
     };
 };
 

@@ -32,19 +32,19 @@ using members_t = std::remove_cv_t<decltype(row_traits<T>::members)>;
 template <class T>
 inline constexpr std::size_t num_members_v = std::tuple_size_v<members_t<T>>;
 
-// The pointer to member held by the I-th descriptor
+// The pointer to member held by the I-th mapping's accessor
 template <class T, std::size_t I>
-inline constexpr auto member_at = std::tuple_element_t<I, members_t<T>>::member;
+inline constexpr auto member_at = std::tuple_element_t<I, members_t<T>>::accessor_type::pointer;
 
 // The type of the above, without the const that the static constexpr member adds
 template <class T, std::size_t I>
 using member_pointer_t = std::remove_cv_t<decltype(member_at<T, I>)>;
 
-// The name declared by the I-th descriptor
+// The name declared by the I-th mapping
 template <class T, std::size_t I>
 constexpr std::string_view member_name_at()
 {
-    return std::get<I>(row_traits<T>::members).name;
+    return std::get<I>(row_traits<T>::members).name_options.name;
 }
 
 //

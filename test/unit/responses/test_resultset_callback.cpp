@@ -10,12 +10,14 @@
 #include <boost/describe/class.hpp>
 #include <boost/describe/operators.hpp>
 
+#include <array>
 #include <cstdint>
 #include <initializer_list>
 #include <span>
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <tuple>
 #include <vector>
 
 #include "nativepg/client_errc.hpp"
@@ -33,8 +35,10 @@
 #include "nativepg/responses/into.hpp"
 #include "nativepg/responses/response_handler.hpp"
 #include "nativepg/responses/resultset_callback.hpp"
+#include "test_utils/as_printable_tuples.hpp"
 #include "test_utils/printing.hpp"
 #include "test_utils/response_handler_utils.hpp"
+#include "test_utils/test_range_eq.hpp"
 
 using namespace nativepg;
 using namespace nativepg::test;
@@ -577,6 +581,138 @@ void test_error_incompatible_field_type()
     BOOST_TEST_EQ(feed(cb, protocol::command_complete{}, 0u), extended_error{});
 }
 
+//
+// Matching by position (e.g. std::tuple row types)
+//
+
+using tuple_row = std::tuple<std::int32_t, std::string>;
+
+// Fields are matched by position, so the names the query uses are irrelevant
+void test_positional_success()
+{
+    // Setup
+    std::vector<tuple_row> rows;
+    auto cb = into(rows);
+    owning_row_description descrs({
+        // The names don't match the tuple elements in any way
+        make_field_descr("zzz", 23, format_code::text),
+        make_field_descr("yyy", 25, format_code::text),
+    });
+    request req;
+    req.add_simple_query("SELECT 1");
+    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+
+    // Messages
+    BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
+    BOOST_TEST_EQ(feed(cb, owning_data_row({"42", "perico"}), 0u), extended_error{});
+    BOOST_TEST_EQ(feed(cb, owning_data_row({"50", "pepe"}), 0u), extended_error{});
+    BOOST_TEST_EQ(feed(cb, protocol::command_complete{}, 0u), extended_error{});
+
+    // Rows
+    const std::array<tuple_row, 2u> expected{
+        tuple_row{42, "perico"},
+        tuple_row{50, "pepe"  },
+    };
+    test_range_eq(rows | as_printable_tuples, expected | as_printable_tuples);
+}
+
+// If the resultset has more fields than the row type, the extra trailing ones are discarded
+void test_positional_excess_fields_discarded()
+{
+    // Setup
+    std::vector<tuple_row> rows;
+    auto cb = into(rows);
+    owning_row_description descrs({
+        make_field_descr("id", 23, format_code::text),
+        make_field_descr("name", 25, format_code::text),
+        make_field_descr("other", 23, format_code::text),
+        make_field_descr("yet_another", 25, format_code::text),
+    });
+    request req;
+    req.add_simple_query("SELECT 1");
+    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+
+    // Messages
+    BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
+    BOOST_TEST_EQ(feed(cb, owning_data_row({"42", "perico", "90", "unused"}), 0u), extended_error{});
+    BOOST_TEST_EQ(feed(cb, protocol::command_complete{}, 0u), extended_error{});
+
+    // Rows: only the first two fields were used
+    const std::array<tuple_row, 1u> expected{
+        tuple_row{42, "perico"},
+    };
+    test_range_eq(rows | as_printable_tuples, expected | as_printable_tuples);
+}
+
+// A resultset with no rows is fine
+void test_positional_no_rows()
+{
+    // Setup
+    std::vector<tuple_row> rows;
+    auto cb = into(rows);
+    owning_row_description descrs({
+        make_field_descr("id", 23, format_code::text),
+        make_field_descr("name", 25, format_code::text),
+    });
+    request req;
+    req.add_simple_query("SELECT 1");
+    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+
+    // Messages: no DataRow at all
+    BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
+    BOOST_TEST_EQ(feed(cb, protocol::command_complete{}, 0u), extended_error{});
+
+    // Rows
+    BOOST_TEST_EQ(rows.size(), 0u);
+}
+
+// If the resultset has less fields than the row type, that's an error.
+// Since it's a user error, other messages for this resultset are accepted.
+void test_positional_error_not_enough_fields()
+{
+    // Setup
+    std::vector<tuple_row> rows;
+    auto cb = into(rows);
+    owning_row_description descrs({
+        make_field_descr("id", 23, format_code::text),  // the tuple has two elements
+    });
+    request req;
+    req.add_simple_query("SELECT 1");
+    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+
+    // Messages
+    BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{client_errc::field_not_found});
+    BOOST_TEST_EQ(feed(cb, owning_data_row({"42"}), 0u), extended_error{});
+    BOOST_TEST_EQ(feed(cb, protocol::command_complete{}, 0u), extended_error{});
+
+    // No rows were parsed
+    BOOST_TEST_EQ(rows.size(), 0u);
+}
+
+// If a field has a type that is incompatible with the element in that position,
+// we get an error while checking metadata
+void test_positional_error_incompatible_field_type()
+{
+    // Setup
+    std::vector<tuple_row> rows;
+    auto cb = into(rows);
+    owning_row_description descrs({
+        make_field_descr("id", 25, format_code::text),  // should be a number rather than text
+        make_field_descr("name", 25, format_code::text),
+    });
+    request req;
+    req.add_simple_query("SELECT 1");
+    BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
+
+    // Messages
+    BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{client_errc::incompatible_field_type});
+    BOOST_TEST_EQ(feed(cb, owning_data_row({"42", "perico"}), 0u), extended_error{});
+    BOOST_TEST_EQ(feed(cb, protocol::command_complete{}, 0u), extended_error{});
+
+    // No rows were parsed
+    BOOST_TEST_EQ(rows.size(), 0u);
+}
+
 // TODO: parsing errors
 // TODO: queries with no data
 // TODO: properly test all types and what they support
@@ -604,6 +740,12 @@ int main()
     test_command_info_portal_suspended();
     test_null_info_command_complete();
     test_null_info_portal_suspended();
+
+    test_positional_success();
+    test_positional_excess_fields_discarded();
+    test_positional_no_rows();
+    test_positional_error_not_enough_fields();
+    test_positional_error_incompatible_field_type();
 
     return boost::report_errors();
 }

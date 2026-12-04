@@ -8,13 +8,52 @@
 [#reference]
 = Reference
 
-[width=100%,cols="2*"]
+[width=100%,cols="4*"]
 |===
-| *High-level API*
-| *Protocol library*
+| *I/O-oriented API*
+| *Requests*
+| *Responses*
+| *Error handling*
 
 |
-cpp:any_request_message[]
+
+cpp:co_connection[]
+
+cpp:co_connection_pool[]
+
+cpp:connect_params[]
+
+cpp:connection[]
+
+cpp:dedicated_pool_params[]
+
+cpp:multiplexed_pool_params[]
+
+cpp:notification_vector[]
+
+cpp:pool_params[]
+
+cpp:pooled_connection[]
+
+cpp:write_status[]
+
+cpp:exclusivity[]
+
+cpp:exec_state[]
+
+|
+
+cpp:request[]
+
+cpp:request_message_type[]
+
+cpp:statement[]
+
+cpp:make_serializable_ref[]
+
+cpp:make_serializable_refs[]
+
+|
 
 cpp:check[]
 
@@ -24,17 +63,7 @@ cpp:check_execute[]
 
 cpp:check_parse[]
 
-cpp:client_errc[]
-
-cpp:co_connection[]
-
-cpp:co_connection_pool[]
-
 cpp:command_info[]
-
-cpp:connect_params[]
-
-cpp:connection[]
 
 cpp:copy_out_callback[]
 
@@ -44,73 +73,15 @@ cpp:copy_out_handler_t[]
 
 cpp:copy_out_visitor[]
 
-cpp:dedicated_pool_params[]
-
 cpp:describe_into[]
-
-cpp:diagnostics[]
-
-cpp:encoding[]
 
 cpp:error_into[]
 
-cpp:escape_identifier_body[]
-
-cpp:exclusivity[]
-
-cpp:exec_state[]
-
-cpp:extended_error[]
+cpp:into[]
 
 cpp:field_descriptions[]
 
 cpp:field_descriptions_view[]
-
-cpp:field_is_compatible[]
-
-cpp:field_parse[]
-
-cpp:field_serialize[]
-
-cpp:field_serialize_oid[]
-
-cpp:field_view[]
-
-cpp:get_client_category[]
-
-cpp:get_sqlstate_category[]
-
-cpp:handler_setup_result[]
-
-cpp:into[]
-
-cpp:make_error_code[]
-
-cpp:make_error_condition[]
-
-cpp:make_serializable_ref[]
-
-cpp:make_serializable_refs[]
-
-cpp:member_descriptor[]
-
-cpp:multiplexed_pool_params[]
-
-cpp:notification_vector[]
-
-cpp:parsable_field[]
-
-cpp:parse_field_traits[]
-
-cpp:parse_sqlstate[]
-
-cpp:pool_params[]
-
-cpp:pooled_connection[]
-
-cpp:request[]
-
-cpp:request_message_type[]
 
 cpp:response[]
 
@@ -128,25 +99,69 @@ cpp:resultsets[]
 
 cpp:resultsets_handler[]
 
-cpp:row_traits[]
+cpp:handler_setup_result[]
 
-cpp:row_type[]
+cpp:any_request_message[]
 
 cpp:row_view[]
 
 cpp:rows_view[]
 
+|
+
+cpp:diagnostics[]
+
+cpp:client_errc[]
+
+cpp:extended_error[]
+
+cpp:get_client_category[]
+
+cpp:get_sqlstate_category[]
+
+cpp:parse_sqlstate[]
+
+cpp:sqlstate_cond[]
+
+// TODO: these probably shouldn't be listed here, but as associated functions
+cpp:make_error_code[]
+
+cpp:make_error_condition[]
+
+cpp:throw_exception_from_error[]
+
+| *Parsing into user-defined objects*
+| *Type library*
+| *Protocol library: messages*
+| *Protocol library: other primitives*
+
+|
+
+cpp:field_view[]
+
+cpp:field_is_compatible[]
+
+cpp:field_parse[]
+
+cpp:field_serialize[]
+
+cpp:field_serialize_oid[]
+
+cpp:member_descriptor[]
+
+cpp:parsable_field[]
+
+cpp:parse_field_traits[]
+
+cpp:row_traits[]
+
+cpp:row_type[]
+
 cpp:serializable_field[]
 
 cpp:serialize_field_traits[]
 
-cpp:sqlstate_cond[]
-
-cpp:statement[]
-
-cpp:throw_exception_from_error[]
-
-cpp:write_status[]
+|
 
 cpp:types::pg_date[]
 
@@ -221,7 +236,6 @@ cpp:types::parse_text_interval[]
 cpp:types::parse_binary_interval[]
 
 |
-cpp:protocol::any_backend_message[]
 
 cpp:protocol::authentication_cleartext_password[]
 
@@ -339,13 +353,9 @@ cpp:protocol::query[]
 
 cpp:protocol::random_access_parsing_view[]
 
-cpp:protocol::read_response_fsm[]
-
 cpp:protocol::ready_for_query[]
 
 cpp:protocol::row_description[]
-
-cpp:protocol::serializable_ref[]
 
 cpp:protocol::serialize[]
 
@@ -353,13 +363,26 @@ cpp:protocol::serialize_header[]
 
 cpp:protocol::ssl_request[]
 
-cpp:protocol::startup_fsm[]
-
 cpp:protocol::startup_message[]
 
 cpp:protocol::sync[]
 
 cpp:protocol::terminate[]
+
+|
+
+// TODO: these are not exactly where they should be, but this is good enough for now
+cpp:protocol::read_response_fsm[]
+
+cpp:encoding[]
+
+cpp:escape_identifier_body[]
+
+cpp:protocol::any_backend_message[]
+
+cpp:protocol::serializable_ref[]
+
+cpp:protocol::startup_fsm[]
 
 cpp:protocol::transaction_status[]
 

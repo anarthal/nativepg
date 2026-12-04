@@ -35,6 +35,9 @@ struct myrow
 template <>
 struct nativepg::row_traits<myrow>
 {
+    // Fields must be matched by name, rather than by position
+    inline static constexpr auto map_by = mapping_mode::by_name;
+
     inline static constexpr auto members = std::tuple{
         // Database field named 'f1' will be mapped to 'first_field'
         nativepg::member_descriptor<&myrow::first_field>{"f1"},

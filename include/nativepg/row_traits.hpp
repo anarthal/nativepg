@@ -222,7 +222,7 @@ struct row_traits<std::tuple<Ts...>>
     inline static constexpr auto map_by = mapping_mode::by_position;
     static constexpr auto tie(std::tuple<Ts...>& obj)
     {
-        return std::apply([](auto&... refs) { return std::tuple<Ts...>{refs...}; }, obj);
+        return std::apply([](auto&... refs) { return std::tuple<Ts&...>{refs...}; }, obj);
     }
 };
 

@@ -112,10 +112,6 @@ template <auto Member>
     requires std::is_member_object_pointer_v<decltype(Member)>
 struct member_accessor
 {
-    // The pointer to data member that this accessor uses
-    // TODO: do we need this?
-    static constexpr auto pointer = Member;
-
     // Returns a reference to the member within obj.
     // Does not participate in overload resolution unless Member can be
     // applied to a RowType object.

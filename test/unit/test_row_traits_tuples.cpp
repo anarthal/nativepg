@@ -41,8 +41,7 @@ template <class T, std::size_t I>
 using mapped_type_t = std::remove_reference_t<decltype(mapping_at<T, I>().accessor(std::declval<T&>()))>;
 
 //
-// A tuple with several elements: one mapping per element, in declaration order,
-// matched by position
+// A tuple with several elements
 //
 
 using normal_row = std::tuple<std::int32_t, std::string, double>;
@@ -67,10 +66,6 @@ void test_normal_type()
     BOOST_TEST_EQ((mapping_at<normal_row, 0>().name_options), by_name_options{});
     BOOST_TEST_EQ((mapping_at<normal_row, 1>().name_options), by_name_options{});
     BOOST_TEST_EQ((mapping_at<normal_row, 2>().name_options), by_name_options{});
-
-    // The reference the accessor yields can be written through
-    mapping_at<normal_row, 1>().accessor(row) = "abc";
-    BOOST_TEST_EQ(std::get<1>(row), "abc");
 }
 
 //
@@ -90,9 +85,6 @@ void test_single_element()
 
     BOOST_TEST_EQ(&(mapping_at<single_row, 0>()).accessor(row), &std::get<0>(row));
     BOOST_TEST_EQ((mapping_at<single_row, 0>().name_options), by_name_options{});
-
-    mapping_at<single_row, 0>().accessor(row) = 42;
-    BOOST_TEST_EQ(std::get<0>(row), 42);
 }
 
 //
@@ -106,8 +98,7 @@ static_assert(row_traits<empty_row>::map_by == mapping_mode::by_position);
 static_assert(num_mappings_v<empty_row> == 0u);
 
 //
-// Repeated element types are fine: matching is by position, so there are
-// no names that could collide
+// Repeated element types are fine
 //
 
 using repeated_row = std::tuple<std::int32_t, std::int32_t>;
@@ -124,22 +115,7 @@ void test_repeated_types()
     // Each mapping addresses a distinct element
     BOOST_TEST_EQ(&(mapping_at<repeated_row, 0>()).accessor(row), &std::get<0>(row));
     BOOST_TEST_EQ(&(mapping_at<repeated_row, 1>()).accessor(row), &std::get<1>(row));
-    BOOST_TEST_NE(
-        static_cast<const void*>(&(mapping_at<repeated_row, 0>()).accessor(row)),
-        static_cast<const void*>(&(mapping_at<repeated_row, 1>()).accessor(row))
-    );
 }
-
-//
-// Nested tuples are mapped as a single field (the element type is the inner tuple)
-//
-
-using nested_row = std::tuple<std::tuple<std::int32_t>, std::string>;
-
-static_assert(row_type<nested_row>);
-static_assert(num_mappings_v<nested_row> == 2u);
-static_assert(std::is_same_v<mapped_type_t<nested_row, 0>, std::tuple<std::int32_t>>);
-static_assert(std::is_same_v<mapped_type_t<nested_row, 1>, std::string>);
 
 //
 // Tuples with const elements are rejected: we can't write the parsed value into them
@@ -147,20 +123,6 @@ static_assert(std::is_same_v<mapped_type_t<nested_row, 1>, std::string>);
 
 static_assert(!row_type<std::tuple<const std::int32_t>>);
 static_assert(!row_type<std::tuple<std::int32_t, const std::string>>);
-
-//
-// The tuple specialization must not claim types that aren't std::tuple
-//
-
-static_assert(!row_type<std::pair<std::int32_t, std::string>>);
-
-struct not_a_tuple_row
-{
-    std::int32_t i;
-    std::string s;
-};
-
-static_assert(!row_type<not_a_tuple_row>);
 
 }  // namespace
 

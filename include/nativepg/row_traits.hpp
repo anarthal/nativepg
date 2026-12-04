@@ -18,6 +18,7 @@
 #include <string_view>
 #include <tuple>
 #include <type_traits>
+#include <utility>
 
 namespace nativepg {
 
@@ -57,7 +58,7 @@ enum class mapping_mode
 //       };
 //   };
 //
-// You might also map fields by position. In this case, you should have a
+// You might also map fields by position. (TODO: this is all wrong) In this case, you should have a
 //   tie() static function that, given an instance of your row type,
 //   returns a std::tuple with references to the row fields, in the order
 //   they will appear in the query:
@@ -110,6 +111,7 @@ template <auto Member>
 struct member_accessor
 {
     // The pointer to data member that this accessor uses
+    // TODO: do we need this?
     static constexpr auto pointer = Member;
 
     // Returns a reference to the member within obj.
@@ -195,10 +197,12 @@ concept row_type =
     // the BOOST_DESCRIBE_STRUCT invocation for your type is visible at this point.
     !std::derived_from<row_traits<T>, detail::row_traits_is_unspecialized> &&
 
-    (requires (T& row) {
-        // TODO: fix this at some point
-        row_traits<T>::tie(row);
-    } || requires {
+    requires {
+        // If you are seeing an error message pointing to this expression, your
+        // row_traits specialization is missing a 'map_by' static constexpr member,
+        // or it has the wrong type
+        { row_traits<T>::map_by } -> std::convertible_to<mapping_mode>;
+
         // If you are seeing an error message pointing to this expression, your
         // row_traits specialization is missing a mappings data member.
         row_traits<T>::mappings;
@@ -218,8 +222,11 @@ concept row_type =
         // query fields to map, so they must be unique within a row type.
         // NOTE: this requirement must come after the is_mapping_tuple_v one, since
         // row_names_are_unique_v is only well-formed for types that passed it.
-        requires detail::row_names_are_unique_v<T>;
-    });
+        // TODO: this should be 'all by_name extra info is default constructed'
+        // TODO: update this description
+        requires(row_traits<T>::map_by == mapping_mode::by_name && detail::row_names_are_unique_v<T>) ||
+                    (row_traits<T>::map_by == mapping_mode::by_position && detail::row_names_are_unique_v<T>);
+    };
 
 // Support for Boost.Describe
 // TODO: do we want this included by default?
@@ -249,14 +256,33 @@ struct row_traits<T>
 };
 
 // Tuples
+
+namespace detail {
+
+template <std::size_t I>
+struct tuple_accessor
+{
+    // Returns a reference to the I-th member of the given tuple.
+    template <class... Ts>
+    constexpr auto& operator()(std::tuple<Ts...>& obj) const noexcept
+    {
+        return std::get<I>(obj);
+    }
+};
+
+template <std::size_t... Is>
+constexpr auto make_tuple_accessors(std::index_sequence<Is...>)
+{
+    return std::tuple{tuple_accessor<Is>{}...};
+}
+
+}  // namespace detail
+
 template <class... Ts>
 struct row_traits<std::tuple<Ts...>>
 {
     static constexpr auto map_by = mapping_mode::by_position;
-    static constexpr auto tie(std::tuple<Ts...>& obj)
-    {
-        return std::apply([](auto&... refs) { return std::tuple<Ts&...>{refs...}; }, obj);
-    }
+    static constexpr auto mappings = detail::make_tuple_accessors(std::index_sequence_for<Ts...>());
 };
 
 }  // namespace nativepg

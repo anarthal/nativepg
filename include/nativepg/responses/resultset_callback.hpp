@@ -169,12 +169,11 @@ struct resultset_callback_impl_by_position
     {
         std::error_code ec;
         auto it = msg.columns.begin();
-        auto tied = row_traits<T>::tie(row);
         boost::mp11::mp_for_each<boost::mp11::mp_iota_c<num_fields>>([&](auto ic) {
             if (ec)
                 return;
             const detail::pos_map_entry& ent = entries[ic];
-            ec = field_parse(*it++, ent.type_oid, ent.fmt_code, std::get<ic>(tied));
+            ec = field_parse(*it++, ent.type_oid, ent.fmt_code, detail::row_field<decltype(ic)::value>(row));
         });
 
         return ec;

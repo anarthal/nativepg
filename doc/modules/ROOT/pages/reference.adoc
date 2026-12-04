@@ -243,6 +243,14 @@ cpp:types::parse_text_interval[]
 
 cpp:types::parse_binary_interval[]
 
+cpp:types::parse_text_numeric[]
+
+cpp:types::parse_binary_numeric[]
+
+cpp:types::parse_json[]
+
+cpp:types::parse_binary_jsonb[]
+
 |
 
 cpp:protocol::authentication_cleartext_password[]

@@ -36,14 +36,14 @@ struct row_traits_is_unspecialized
 //   - (TODO: implement this) std::tuple
 //   - (TODO: implement this) C++26 reflection
 // You can also implement the trait manually. (TODO: elaborate on why would anyone do this).
-// A specialized row_traits should have a static constexpr 'members' tuple with field_mapping
+// A specialized row_traits should have a static constexpr 'mappings' tuple with field_mapping
 //   instantiations describing all the fields to be mapped in the C++ data structure, and
 //   the corresponding field names that the query will produce. When dealing with struct members,
 //   member() can be used to create field_mapping objects easily. For example, to map a type employee
 //   with members employee::id and employee::name to database fields 'Id' and 'Name':
 //
 //   template <> struct row_traits <employee> {
-//       static constexpr auto members = std::tuple{
+//       static constexpr auto mappings = std::tuple{
 //           member<&employee::id>("Id"),
 //           member<&employee::name>("Name"),
 //       };
@@ -126,13 +126,13 @@ concept is_accessor_for = requires(const Accessor& accessor, RowType& row) {
     { accessor(row) } -> is_nonconst_lvalue_reference;
 };
 
-// Is Members a std::tuple of field_mappings, all of them applicable to a T object?
-template <class T, class Members>
-inline constexpr bool is_member_tuple_v = false;
+// Is Mappings a std::tuple of field_mappings, all of them applicable to a T object?
+template <class T, class Mappings>
+inline constexpr bool is_mapping_tuple_v = false;
 
 template <class T, class... Accessors>
 inline constexpr bool
-    is_member_tuple_v<T, std::tuple<field_mapping<Accessors>...>> = (is_accessor_for<Accessors, T> && ...);
+    is_mapping_tuple_v<T, std::tuple<field_mapping<Accessors>...>> = (is_accessor_for<Accessors, T> && ...);
 
 // Are all the given field names distinct? Quadratic, but N is small, and this
 // keeps us from including <algorithm> in a public header
@@ -149,15 +149,15 @@ constexpr bool names_are_unique(std::span<const std::string_view> names)
     return true;
 }
 
-// Do the mappings in row_traits<T>::members declare distinct field names?
-// Only valid if T passed the is_member_tuple_v check
+// Do the mappings in row_traits<T>::mappings declare distinct field names?
+// Only valid if T passed the is_mapping_tuple_v check
 template <class T>
 inline constexpr bool row_names_are_unique_v = std::apply(
     [](const auto&... mappings) {
         std::array<std::string_view, sizeof...(mappings)> names{mappings.name_options.name...};
         return names_are_unique(names);
     },
-    row_traits<T>::members
+    row_traits<T>::mappings
 );
 
 }  // namespace detail
@@ -173,23 +173,23 @@ concept row_type =
 
     requires {
         // If you are seeing an error message pointing to this expression, your
-        // row_traits specialization is missing a members data member.
-        row_traits<T>::members;
+        // row_traits specialization is missing a mappings data member.
+        row_traits<T>::mappings;
 
-        // If you are seeing an error message pointing to this expression, members is
+        // If you are seeing an error message pointing to this expression, mappings is
         // a non-static data member. Declare it as static constexpr.
-        requires !std::is_member_pointer_v<decltype(&row_traits<T>::members)>;
+        requires !std::is_member_pointer_v<decltype(&row_traits<T>::mappings)>;
 
-        // If you are seeing an error message pointing to this expression, members is
+        // If you are seeing an error message pointing to this expression, mappings is
         // not a std::tuple of field_mapping objects, or one of the mappings has an
         // accessor with an invalid signature.
         // A common cause is an accessor declared to return auto rather than auto&.
-        requires detail::is_member_tuple_v<T, std::remove_cv_t<decltype(row_traits<T>::members)>>;
+        requires detail::is_mapping_tuple_v<T, std::remove_cv_t<decltype(row_traits<T>::mappings)>>;
 
         // If you are seeing an error message pointing to this expression, two or more
         // of your mappings declare the same field name. Field names identify the
         // query fields to map, so they must be unique within a row type.
-        // NOTE: this requirement must come after the is_member_tuple_v one, since
+        // NOTE: this requirement must come after the is_mapping_tuple_v one, since
         // row_names_are_unique_v is only well-formed for types that passed it.
         requires detail::row_names_are_unique_v<T>;
     };
@@ -204,7 +204,7 @@ concept row_type =
 namespace detail {
 
 template <template <class...> class L, class... Descriptors>
-constexpr auto make_describe_members(L<Descriptors...>)
+constexpr auto make_describe_mappings(L<Descriptors...>)
 {
     return std::tuple{member<Descriptors::pointer>(Descriptors::name)...};
 }
@@ -215,7 +215,7 @@ template <class T>
     requires(boost::describe::has_describe_members<T>::value)
 struct row_traits<T>
 {
-    static constexpr auto members = detail::make_describe_members(
+    static constexpr auto mappings = detail::make_describe_mappings(
         boost::describe::describe_members<T, boost::describe::mod_public | boost::describe::mod_inherited>{}
     );
 };

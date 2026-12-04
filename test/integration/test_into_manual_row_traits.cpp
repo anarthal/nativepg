@@ -52,7 +52,7 @@ template <>
 struct nativepg::row_traits<normal_row>
 {
     // Not in the same order as the query fields or the C++ member order
-    static constexpr auto members = std::tuple{
+    static constexpr auto mappings = std::tuple{
         member<&normal_row::s>("s"),
         member<&normal_row::i>("i"),
         member<&normal_row::d>("d"),
@@ -110,7 +110,7 @@ struct derived_row : base_row
 template <>
 struct nativepg::row_traits<derived_row>
 {
-    static constexpr auto members = std::tuple{
+    static constexpr auto mappings = std::tuple{
         member<&derived_row::derived_s>("derived_s"),
         member<&base_row::base_i>("base_i"),
     };
@@ -150,7 +150,7 @@ struct empty_row
 template <>
 struct nativepg::row_traits<empty_row>
 {
-    static constexpr std::tuple<> members{};
+    static constexpr std::tuple<> mappings{};
 };
 
 namespace {
@@ -196,7 +196,7 @@ struct renamed_row
 template <>
 struct nativepg::row_traits<renamed_row>
 {
-    static constexpr auto members = std::tuple{
+    static constexpr auto mappings = std::tuple{
         member<&renamed_row::id>("user id"),
         member<&renamed_row::total>("total amount"),
         member<&renamed_row::label>("Label?"),

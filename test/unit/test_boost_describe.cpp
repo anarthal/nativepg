@@ -27,14 +27,14 @@ namespace {
 //
 
 template <class T>
-using members_t = std::remove_cv_t<decltype(row_traits<T>::members)>;
+using mappings_t = std::remove_cv_t<decltype(row_traits<T>::mappings)>;
 
 template <class T>
-inline constexpr std::size_t num_members_v = std::tuple_size_v<members_t<T>>;
+inline constexpr std::size_t num_mappings_v = std::tuple_size_v<mappings_t<T>>;
 
 // The pointer to member held by the I-th mapping's accessor
 template <class T, std::size_t I>
-inline constexpr auto member_at = std::tuple_element_t<I, members_t<T>>::accessor_type::pointer;
+inline constexpr auto member_at = std::tuple_element_t<I, mappings_t<T>>::accessor_type::pointer;
 
 // The type of the above, without the const that the static constexpr member adds
 template <class T, std::size_t I>
@@ -44,7 +44,7 @@ using member_pointer_t = std::remove_cv_t<decltype(member_at<T, I>)>;
 template <class T, std::size_t I>
 constexpr std::string_view member_name_at()
 {
-    return std::get<I>(row_traits<T>::members).name_options.name;
+    return std::get<I>(row_traits<T>::mappings).name_options.name;
 }
 
 //
@@ -60,7 +60,7 @@ struct normal_row
 BOOST_DESCRIBE_STRUCT(normal_row, (), (i, s, d))
 
 static_assert(row_type<normal_row>);
-static_assert(num_members_v<normal_row> == 3u);
+static_assert(num_mappings_v<normal_row> == 3u);
 static_assert(member_at<normal_row, 0> == &normal_row::i);
 static_assert(member_at<normal_row, 1> == &normal_row::s);
 static_assert(member_at<normal_row, 2> == &normal_row::d);
@@ -89,7 +89,7 @@ struct base_row
 BOOST_DESCRIBE_STRUCT(base_row, (), (base_i))
 
 static_assert(row_type<base_row>);
-static_assert(num_members_v<base_row> == 1u);
+static_assert(num_mappings_v<base_row> == 1u);
 static_assert(member_at<base_row, 0> == &base_row::base_i);
 
 struct derived_row : base_row
@@ -99,7 +99,7 @@ struct derived_row : base_row
 BOOST_DESCRIBE_STRUCT(derived_row, (base_row), (derived_s))
 
 static_assert(row_type<derived_row>);
-static_assert(num_members_v<derived_row> == 2u);
+static_assert(num_mappings_v<derived_row> == 2u);
 static_assert(member_at<derived_row, 0> == &base_row::base_i);
 static_assert(member_at<derived_row, 1> == &derived_row::derived_s);
 
@@ -130,7 +130,7 @@ struct grandchild_row : derived_row
 BOOST_DESCRIBE_STRUCT(grandchild_row, (derived_row), (gc_d))
 
 static_assert(row_type<grandchild_row>);
-static_assert(num_members_v<grandchild_row> == 3u);
+static_assert(num_mappings_v<grandchild_row> == 3u);
 static_assert(member_at<grandchild_row, 0> == &base_row::base_i);
 static_assert(member_at<grandchild_row, 1> == &derived_row::derived_s);
 static_assert(member_at<grandchild_row, 2> == &grandchild_row::gc_d);
@@ -151,7 +151,7 @@ void test_two_inheritance_levels()
 }
 
 //
-// A type with no members yields an empty member tuple
+// A type with no members yields an empty mapping tuple
 //
 
 struct empty_row
@@ -160,8 +160,8 @@ struct empty_row
 BOOST_DESCRIBE_STRUCT(empty_row, (), ())
 
 static_assert(row_type<empty_row>);
-static_assert(num_members_v<empty_row> == 0u);
-static_assert(std::is_same_v<members_t<empty_row>, std::tuple<>>);
+static_assert(num_mappings_v<empty_row> == 0u);
+static_assert(std::is_same_v<mappings_t<empty_row>, std::tuple<>>);
 
 //
 // Types that are not aggregates are supported
@@ -179,7 +179,7 @@ BOOST_DESCRIBE_STRUCT(non_aggregate_row, (), (i, s))
 
 static_assert(!std::is_aggregate_v<non_aggregate_row>);
 static_assert(row_type<non_aggregate_row>);
-static_assert(num_members_v<non_aggregate_row> == 2u);
+static_assert(num_mappings_v<non_aggregate_row> == 2u);
 static_assert(member_at<non_aggregate_row, 0> == &non_aggregate_row::i);
 static_assert(member_at<non_aggregate_row, 1> == &non_aggregate_row::s);
 
@@ -209,7 +209,7 @@ struct member_function_row
 BOOST_DESCRIBE_STRUCT(member_function_row, (), (i, s, static_field, get_i, make))
 
 static_assert(row_type<member_function_row>);
-static_assert(num_members_v<member_function_row> == 2u);
+static_assert(num_mappings_v<member_function_row> == 2u);
 static_assert(member_at<member_function_row, 0> == &member_function_row::i);
 static_assert(member_at<member_function_row, 1> == &member_function_row::s);
 
@@ -238,7 +238,7 @@ public:
 };
 
 static_assert(row_type<access_row>);
-static_assert(num_members_v<access_row> == 2u);
+static_assert(num_mappings_v<access_row> == 2u);
 static_assert(member_at<access_row, 0> == &access_row::public_i);
 static_assert(member_at<access_row, 1> == &access_row::public_s);
 

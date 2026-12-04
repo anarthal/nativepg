@@ -37,16 +37,16 @@ namespace detail {
 
 // Helpers to interact with row_traits
 template <class T>
-using row_members_t = std::remove_cv_t<decltype(row_traits<T>::members)>;
+using row_mappings_t = std::remove_cv_t<decltype(row_traits<T>::mappings)>;
 
 template <class T>
-inline constexpr std::size_t row_size_v = std::tuple_size_v<row_members_t<T>>;
+inline constexpr std::size_t row_size_v = std::tuple_size_v<row_mappings_t<T>>;
 
 // Retrieves the I-th field in the given row
 template <std::size_t I, class T>
 constexpr auto& row_field(T& row)
 {
-    return std::get<I>(row_traits<T>::members).accessor(row);
+    return std::get<I>(row_traits<T>::mappings).accessor(row);
 }
 
 // The C++ type of the I-th field in the row
@@ -61,7 +61,7 @@ constexpr auto make_row_name_table()
         [](const auto&... mappings) {
             return std::array<std::string_view, sizeof...(mappings)>{mappings.name_options.name...};
         },
-        row_traits<T>::members
+        row_traits<T>::mappings
     );
 }
 

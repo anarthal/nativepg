@@ -36,9 +36,9 @@ constexpr auto& mapping_at()
     return std::get<I>(row_traits<T>::mappings);
 }
 
-// The C++ type that the I-th mapping maps its field to
+// The type that the I-th mapping's accessor returns, reference included
 template <class T, std::size_t I>
-using mapped_type_t = std::remove_reference_t<decltype(mapping_at<T, I>().accessor(std::declval<T&>()))>;
+using accessor_result_t = decltype(mapping_at<T, I>().accessor(std::declval<T&>()));
 
 //
 // A tuple with several elements
@@ -49,9 +49,9 @@ using normal_row = std::tuple<std::int32_t, std::string, double>;
 static_assert(row_type<normal_row>);
 static_assert(row_traits<normal_row>::map_by == mapping_mode::by_position);
 static_assert(num_mappings_v<normal_row> == 3u);
-static_assert(std::is_same_v<mapped_type_t<normal_row, 0>, std::int32_t>);
-static_assert(std::is_same_v<mapped_type_t<normal_row, 1>, std::string>);
-static_assert(std::is_same_v<mapped_type_t<normal_row, 2>, double>);
+static_assert(std::is_same_v<accessor_result_t<normal_row, 0>, std::int32_t&>);
+static_assert(std::is_same_v<accessor_result_t<normal_row, 1>, std::string&>);
+static_assert(std::is_same_v<accessor_result_t<normal_row, 2>, double&>);
 
 void test_normal_type()
 {
@@ -77,7 +77,7 @@ using single_row = std::tuple<std::int64_t>;
 static_assert(row_type<single_row>);
 static_assert(row_traits<single_row>::map_by == mapping_mode::by_position);
 static_assert(num_mappings_v<single_row> == 1u);
-static_assert(std::is_same_v<mapped_type_t<single_row, 0>, std::int64_t>);
+static_assert(std::is_same_v<accessor_result_t<single_row, 0>, std::int64_t&>);
 
 void test_single_element()
 {
@@ -105,8 +105,8 @@ using repeated_row = std::tuple<std::int32_t, std::int32_t>;
 
 static_assert(row_type<repeated_row>);
 static_assert(num_mappings_v<repeated_row> == 2u);
-static_assert(std::is_same_v<mapped_type_t<repeated_row, 0>, std::int32_t>);
-static_assert(std::is_same_v<mapped_type_t<repeated_row, 1>, std::int32_t>);
+static_assert(std::is_same_v<accessor_result_t<repeated_row, 0>, std::int32_t&>);
+static_assert(std::is_same_v<accessor_result_t<repeated_row, 1>, std::int32_t&>);
 
 void test_repeated_types()
 {

@@ -247,9 +247,8 @@ cpp:types::parse_text_numeric[]
 
 cpp:types::parse_binary_numeric[]
 
-cpp:types::parse_json[]
-
-cpp:types::parse_binary_jsonb[]
+// TODO: types::parse_json and types::parse_binary_jsonb are not listed here
+// because nativepg/types/json.hpp is excluded from mrdocs.cpp
 
 |
 

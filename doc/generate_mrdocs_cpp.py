@@ -8,8 +8,9 @@
 
 """Regenerates doc/mrdocs.cpp, which includes every public nativepg header.
 
-A header is public unless it lives under a 'detail' directory or under the
-capy-stub tree (which is a placeholder for upstream capy headers).
+A header is public unless it lives under a 'detail' directory, under the
+capy-stub tree (which is a placeholder for upstream capy headers), or is
+listed in _EXCLUDED_FILES.
 """
 
 from pathlib import Path
@@ -19,6 +20,10 @@ _INCLUDE_ROOT = _REPO_ROOT / "include"
 _OUTPUT = _REPO_ROOT / "doc" / "mrdocs.cpp"
 
 _EXCLUDED_DIRS = {"detail", "impl", "capy-stub"}
+
+# Individual headers that MrDocs can't currently process.
+# TODO: remove these when the underlying MrDocs problems get fixed.
+_EXCLUDED_FILES = {"nativepg/types/json.hpp"}
 
 _LICENSE_HEADER = """\
 //
@@ -33,6 +38,8 @@ _LICENSE_HEADER = """\
 
 
 def _is_public(relative_path: Path) -> bool:
+    if relative_path.as_posix() in _EXCLUDED_FILES:
+        return False
     return not _EXCLUDED_DIRS.intersection(relative_path.parent.parts)
 
 

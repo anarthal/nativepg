@@ -75,6 +75,5 @@
 #include "nativepg/types/base.hpp"
 #include "nativepg/types/datetime.hpp"
 #include "nativepg/types/decimal.hpp"
-#include "nativepg/types/json.hpp"
 #include "nativepg/types/numeric.hpp"
 #include "nativepg/write_status.hpp"

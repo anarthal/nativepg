@@ -28,6 +28,7 @@
 #include "nativepg/client_errc.hpp"
 #include "nativepg/field_view.hpp"
 
+/// The nativepg::types namespace (this comment is required by MrDocs).
 namespace nativepg::types {
 
 // clang-format off

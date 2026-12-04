@@ -13,6 +13,7 @@
 
 #include "nativepg/client_errc.hpp"
 
+/// The nativepg::types namespace (this comment is required by MrDocs).
 namespace nativepg::types {
 
 /*

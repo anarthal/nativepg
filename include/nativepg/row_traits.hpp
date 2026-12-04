@@ -126,7 +126,6 @@ struct member_accessor
 // Member must be a pointer-to-data-member identifying the field.
 // name must be the field name expected in the database query,
 //   and doesn't need to match the C++ member name. It can be any valid Postgres identifier.
-// TODO: should be member_mapping?
 template <auto Member>
     requires std::is_member_object_pointer_v<decltype(Member)>
 constexpr auto member(std::string_view name)

@@ -39,27 +39,31 @@ namespace detail {
 
 // Helpers to interact with row_traits
 template <class T>
-using row_members_t = std::remove_cv_t<decltype(row_traits<T>::members)>;
+using row_mappings_t = std::remove_cv_t<decltype(row_traits<T>::mappings)>;
 
 template <class T>
-inline constexpr std::size_t row_size_v = std::tuple_size_v<row_members_t<T>>;
+inline constexpr std::size_t row_size_v = std::tuple_size_v<row_mappings_t<T>>;
 
-// The member descriptor for the I-th field in the row
-template <class T, std::size_t I>
-using row_descriptor_t = boost::mp11::mp_at_c<row_members_t<T>, I>;
+// Retrieves the I-th field in the given row
+template <std::size_t I, class T>
+constexpr auto& row_field(T& row)
+{
+    return std::get<I>(row_traits<T>::mappings).accessor(row);
+}
 
 // The C++ type of the I-th field in the row
 template <class T, std::size_t I>
-using row_field_type_t = typename row_descriptor_t<T, I>::type;
+using row_field_type_t = std::remove_reference_t<decltype(row_field<I>(std::declval<T&>()))>;
 
+// TODO: we have two impls of this
 template <class T>
 constexpr auto make_row_name_table()
 {
     return boost::mp11::tuple_apply(
-        [](const auto&... descriptors) {
-            return std::array<std::string_view, sizeof...(descriptors)>{descriptors.name...};
+        [](const auto&... mappings) {
+            return std::array<std::string_view, sizeof...(mappings)>{mappings.name_options.name...};
         },
-        row_traits<T>::members
+        row_traits<T>::mappings
     );
 }
 
@@ -115,12 +119,11 @@ struct resultset_callback_impl_by_name
         // Now invoke parse
         std::error_code ec;
         boost::mp11::mp_for_each<boost::mp11::mp_iota_c<detail::row_size_v<T>>>([&](auto ic) {
-            using Descriptor = detail::row_descriptor_t<T, decltype(ic)::value>;
             if (ec)
                 return;
             const detail::pos_map_entry& ent = pos_map[ic];
             const field_view fv = random_access_data.at(ent.db_index);
-            ec = field_parse(fv, ent.type_oid, ent.fmt_code, row.*Descriptor::member);
+            ec = field_parse(fv, ent.type_oid, ent.fmt_code, detail::row_field<decltype(ic)::value>(row));
         });
 
         return ec;

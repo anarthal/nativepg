@@ -52,10 +52,10 @@ template <>
 struct nativepg::row_traits<normal_row>
 {
     // Not in the same order as the query fields or the C++ member order
-    static constexpr auto members = std::tuple{
-        member_descriptor<&normal_row::s>("s"),
-        member_descriptor<&normal_row::i>("i"),
-        member_descriptor<&normal_row::d>("d"),
+    static constexpr auto mappings = std::tuple{
+        member<&normal_row::s>("s"),
+        member<&normal_row::i>("i"),
+        member<&normal_row::d>("d"),
     };
 };
 
@@ -110,9 +110,9 @@ struct derived_row : base_row
 template <>
 struct nativepg::row_traits<derived_row>
 {
-    static constexpr auto members = std::tuple{
-        member_descriptor<&derived_row::derived_s>("derived_s"),
-        member_descriptor<&base_row::base_i>("base_i"),
+    static constexpr auto mappings = std::tuple{
+        member<&derived_row::derived_s>("derived_s"),
+        member<&base_row::base_i>("base_i"),
     };
 };
 
@@ -150,7 +150,7 @@ struct empty_row
 template <>
 struct nativepg::row_traits<empty_row>
 {
-    static constexpr std::tuple<> members{};
+    static constexpr std::tuple<> mappings{};
 };
 
 namespace {
@@ -196,10 +196,10 @@ struct renamed_row
 template <>
 struct nativepg::row_traits<renamed_row>
 {
-    static constexpr auto members = std::tuple{
-        member_descriptor<&renamed_row::id>("user id"),
-        member_descriptor<&renamed_row::total>("total amount"),
-        member_descriptor<&renamed_row::label>("Label?"),
+    static constexpr auto mappings = std::tuple{
+        member<&renamed_row::id>("user id"),
+        member<&renamed_row::total>("total amount"),
+        member<&renamed_row::label>("Label?"),
     };
 };
 
@@ -225,6 +225,65 @@ capy::task<> test_names_dont_match_members()
     test_range_eq(rows, expected);
 }
 
+//
+// We don't need to use member(). Any accessor functor works.
+//
+struct custom_accessor_row
+{
+    // id, total, label
+    std::tuple<std::int32_t, double, std::string> values;
+
+    friend constexpr bool operator==(const custom_accessor_row& lhs, const custom_accessor_row& rhs) =
+        default;
+
+    friend std::ostream& operator<<(std::ostream& os, const custom_accessor_row& v)
+    {
+        const auto& [id, total, label] = v.values;
+        return os << "{.id = " << id << ", .total = " << total << ", .label = " << label << "}";
+    }
+};
+
+}  // namespace
+
+template <>
+struct nativepg::row_traits<custom_accessor_row>
+{
+    static constexpr auto mappings = std::tuple{
+        field_mapping{
+                      .accessor = [](custom_accessor_row& r) -> double& { return std::get<1>(r.values); },
+                      .name_options = {"total"}
+        },
+        field_mapping{
+                      .accessor = [](custom_accessor_row& r) -> std::int32_t& { return std::get<0>(r.values); },
+                      .name_options = {"id"}
+        },
+        field_mapping{
+                      .accessor = [](custom_accessor_row& r) -> std::string& { return std::get<2>(r.values); },
+                      .name_options = {"label"}
+        },
+    };
+};
+
+namespace {
+
+capy::task<> test_custom_accessors()
+{
+    // Setup
+    auto conn = co_await establish_connection();
+
+    request req;
+    req.add_query("SELECT 'hello'::text AS label, 1.5::float8 AS total, 9 AS id");
+    std::vector<custom_accessor_row> rows;
+
+    // Execute
+    if (!co_await checked_exec(conn, req, into(rows)))
+        co_return;
+
+    // Check
+    const std::vector<custom_accessor_row> expected{{.values = {9, 1.5, "hello"}}};
+    test_range_eq(rows, expected);
+}
+
 }  // namespace
 
 int main()
@@ -233,6 +292,7 @@ int main()
     run_coroutine_test(test_inherited_fields());
     run_coroutine_test(test_empty_row());
     run_coroutine_test(test_names_dont_match_members());
+    run_coroutine_test(test_custom_accessors());
 
     return boost::report_errors();
 }

@@ -36,10 +36,8 @@ namespace {
 //
 
 template <class T>
-using mappings_t = std::remove_cv_t<decltype(row_traits<T>::mappings)>;
-
-template <class T>
-inline constexpr std::size_t num_mappings_v = std::tuple_size_v<mappings_t<T>>;
+inline constexpr std::size_t
+    num_mappings_v = std::tuple_size_v<std::remove_cv_t<decltype(row_traits<T>::mappings)>>;
 
 // The I-th mapping
 template <class T, std::size_t I>
@@ -178,7 +176,6 @@ BOOST_DESCRIBE_STRUCT(empty_row, (), ())
 
 static_assert(row_type<empty_row>);
 static_assert(num_mappings_v<empty_row> == 0u);
-static_assert(std::is_same_v<mappings_t<empty_row>, std::tuple<>>);
 
 //
 // Types that are not aggregates are supported

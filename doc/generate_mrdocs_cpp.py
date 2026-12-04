@@ -23,7 +23,7 @@ _EXCLUDED_DIRS = {"detail", "impl", "capy-stub"}
 
 # Individual headers that MrDocs can't currently process.
 # TODO: remove these when the underlying MrDocs problems get fixed.
-_EXCLUDED_FILES = {"nativepg/types/json.hpp"}
+_EXCLUDED_FILES = {"nativepg/types/decimal.hpp"}
 
 _LICENSE_HEADER = """\
 //

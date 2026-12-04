@@ -139,11 +139,9 @@ struct resultset_callback_impl_by_position
 
     std::error_code on_meta(const protocol::row_description& msg)
     {
-        // Check size
-        // TODO: do we want to error on truncation?
-        // TODO: maybe other error code
-        if (msg.field_descriptions.size() < num_fields)
-            return client_errc::field_not_found;
+        // C++ and DB size must match exactly
+        if (msg.field_descriptions.size() != num_fields)
+            return client_errc::incompatible_row_length;
 
         // Assign
         auto it = msg.field_descriptions.begin();
@@ -236,6 +234,8 @@ class resultset_callback_t
         // TODO: check that data_row has the appropriate size
 
         // Invoke parse
+        // TODO: technically we don't require T to be default-constructible.
+        //   Either come up with something or require it.
         T row{};
         if (auto ec = impl_.parse_row(msg, row))
         {

@@ -616,13 +616,15 @@ void test_positional_success()
     test_range_eq(rows | as_printable_tuples, expected | as_printable_tuples);
 }
 
-// If the resultset has more fields than the row type, the extra trailing ones are discarded
-void test_positional_excess_fields_discarded()
+// If the resultset has more fields than the row type, that's an error.
+// Since it's a user error, other messages for this resultset are accepted.
+void test_positional_error_too_many_fields()
 {
     // Setup
     std::vector<tuple_row> rows;
     auto cb = into(rows);
     owning_row_description descrs({
+        // The tuple has two elements
         make_field_descr("id", 23, format_code::text),
         make_field_descr("name", 25, format_code::text),
         make_field_descr("other", 23, format_code::text),
@@ -633,15 +635,12 @@ void test_positional_excess_fields_discarded()
     BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
 
     // Messages
-    BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{});
+    BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{client_errc::incompatible_row_length});
     BOOST_TEST_EQ(feed(cb, owning_data_row({"42", "perico", "90", "unused"}), 0u), extended_error{});
     BOOST_TEST_EQ(feed(cb, protocol::command_complete{}, 0u), extended_error{});
 
-    // Rows: only the first two fields were used
-    const std::array<tuple_row, 1u> expected{
-        tuple_row{42, "perico"},
-    };
-    test_range_eq(rows | as_printable_tuples, expected | as_printable_tuples);
+    // No rows were parsed
+    BOOST_TEST_EQ(rows.size(), 0u);
 }
 
 // A resultset with no rows is fine
@@ -681,7 +680,7 @@ void test_positional_error_not_enough_fields()
     BOOST_TEST_EQ(cb.setup(req, 0u), handler_setup_result(1u));
 
     // Messages
-    BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{client_errc::field_not_found});
+    BOOST_TEST_EQ(feed(cb, descrs, 0u), extended_error{client_errc::incompatible_row_length});
     BOOST_TEST_EQ(feed(cb, owning_data_row({"42"}), 0u), extended_error{});
     BOOST_TEST_EQ(feed(cb, protocol::command_complete{}, 0u), extended_error{});
 
@@ -742,7 +741,7 @@ int main()
     test_null_info_portal_suspended();
 
     test_positional_success();
-    test_positional_excess_fields_discarded();
+    test_positional_error_too_many_fields();
     test_positional_no_rows();
     test_positional_error_not_enough_fields();
     test_positional_error_incompatible_field_type();

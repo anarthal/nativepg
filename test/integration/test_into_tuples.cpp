@@ -59,28 +59,26 @@ capy::task<> test_success()
     test_range_eq(rows | as_printable_tuples, expected | as_printable_tuples);
 }
 
-// If the query returns more fields than the tuple has elements,
-// the extra trailing fields are discarded
-capy::task<> test_excess_fields_discarded()
+// If the query returns more fields than the tuple has elements, it's an error
+capy::task<> test_too_many_fields()
 {
     // Setup
     auto conn = co_await establish_connection();
 
-    // The query returns 4 fields, but we only want the first two
+    // The tuple has 3 elements, but the query returns 4
     request req;
     req.add_query("SELECT 42, 'abc'::text, 1.5::float8, 'unused'::text");
-    using row_t = std::tuple<std::int32_t, std::string>;
-    std::vector<row_t> rows;
+    std::vector<normal_row> rows;
 
     // Execute
-    if (!co_await checked_exec(conn, req, into(rows)))
-        co_return;
+    auto [ec] = co_await conn.exec(req, into(rows));
 
     // Check
-    const std::array<row_t, 1u> expected{
-        row_t{42, "abc"},
-    };
-    test_range_eq(rows | as_printable_tuples, expected | as_printable_tuples);
+    BOOST_TEST_EQ(ec, std::error_code(client_errc::incompatible_row_length));
+    BOOST_TEST_EQ(rows.size(), 0u);
+
+    // The error is detected client-side, so the connection is still usable
+    co_await check_connection_usable(conn);
 }
 
 // If the query returns less fields than the tuple has elements, it's an error
@@ -98,7 +96,7 @@ capy::task<> test_not_enough_fields()
     auto [ec] = co_await conn.exec(req, into(rows));
 
     // Check
-    BOOST_TEST_EQ(ec, std::error_code(client_errc::field_not_found));
+    BOOST_TEST_EQ(ec, std::error_code(client_errc::incompatible_row_length));
     BOOST_TEST_EQ(rows.size(), 0u);
 
     // The error is detected client-side, so the connection is still usable
@@ -133,7 +131,7 @@ capy::task<> test_metadata_error()
 int main()
 {
     run_coroutine_test(test_success());
-    run_coroutine_test(test_excess_fields_discarded());
+    run_coroutine_test(test_too_many_fields());
     run_coroutine_test(test_not_enough_fields());
     run_coroutine_test(test_metadata_error());
 

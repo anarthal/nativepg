@@ -10,7 +10,7 @@
 
 #include <boost/mp11/algorithm.hpp>
 
-#include <iostream>
+#include <cstddef>
 #include <ostream>
 #include <ranges>
 #include <tuple>

@@ -112,8 +112,9 @@ jobs:
 
   docs:
     name: Build the documentation
-    runs-on: ubuntu-latest
-    container: ghcr.io/anarthal/cpp-ci-containers/build-clang20
+    # No container because we need node, and ubuntu images have it.
+    # Version pinned because the OS determines the toolchain that builds the cached Boost
+    runs-on: ubuntu-26.04
     defaults:
       run:
         shell: bash
@@ -122,14 +123,19 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      # The cache key matches the one used by the clang20-debug job above,
-      # so we usually get a hit and don't need to build Boost here
+      # /opt is root-owned in the runners. Make it ours, so that both the cache
+      # action and b2 install can write there without sudo
+      - name: Create the Boost install directory
+        run: |
+          sudo mkdir -p /opt/boost
+          sudo chown "$(id -un)" /opt/boost
+
       - name: Restore Boost from cache
         id: restore-boost
         uses: actions/cache/restore@v5
         with:
           path: /opt/boost
-          key: clang20-debug-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
+          key: docs-ubuntu-26.04-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
 
       - name: Setup Boost
         if: steps.restore-boost.outputs.cache-hit != 'true'
@@ -140,7 +146,7 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: /opt/boost
-          key: clang20-debug-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
+          key: docs-ubuntu-26.04-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
 
       - name: Setup Node
         uses: actions/setup-node@v7

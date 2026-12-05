@@ -6,7 +6,7 @@
 # file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 #
 
-# Builds and installs the Boost distribution we depend on into /opt/boost.
+# Builds and installs the Boost distribution we depend on into ~/boost
 # capy and corosio aren't released yet, so they're grafted into the Boost
 # superproject before building.
 #
@@ -19,8 +19,6 @@ set -ex
 : "${BOOST_CAPY_COMMIT:?BOOST_CAPY_COMMIT must be set}"
 : "${BOOST_COROSIO_COMMIT:?BOOST_COROSIO_COMMIT must be set}"
 
-apt-get update
-apt-get install --no-install-recommends -y wget
 
 mkdir ~/boost-download
 cd ~/boost-download
@@ -45,4 +43,4 @@ git checkout FETCH_HEAD
 cd ../..
 
 ./bootstrap.sh
-./b2 cxxstd=20 --with-headers --with-capy --with-corosio --with-json --prefix=/opt/boost -d0 install
+./b2 cxxstd=20 --with-headers --with-capy --with-corosio --with-json --prefix=$HOME/boost -d0 install

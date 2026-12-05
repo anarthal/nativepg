@@ -10,6 +10,7 @@ compilation-database: ./CMakeLists.txt
 include-symbols:
   - "nativepg::**"
 sort-members: false
+# TODO: do we need to do sth about this?
 base-url: https://github.com/anarthal/nativepg/blob/master/include/
 use-system-libc: true
 use-system-stdlib: true

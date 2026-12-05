@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+        <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>html.fonts-loading{visibility:hidden;opacity:0}</style>
+<script>document.documentElement.classList.add('fonts-loading');</script>
+
+<link rel="preload" href="../../../_/font/NotoSansDisplay.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../../../_/font/NotoSansDisplay-Italic.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../../../_/font/MonaspaceNeon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../../../_/font/MonaspaceXenon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+
+<script>
+(function() {
+  'use strict';
+  
+  var revealed = false;
+  
+  var reveal = function() {
+    if (revealed) return;
+    revealed = true;
+    document.documentElement.classList.remove('fonts-loading');
+  };
+  
+  setTimeout(reveal, 3000);
+  
+  if (!('FontFace' in window) || !('fonts' in document)) {
+    setTimeout(reveal, 100);
+    return;
+  }
+  
+  var uiRoot = '../../../_';
+  var fonts = [
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay.woff2',
+      descriptors: { style: 'normal', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay-Italic.woff2',
+      descriptors: { style: 'italic', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Monaspace Neon', 
+      url: uiRoot + '/font/MonaspaceNeon-Var.woff2',
+      descriptors: { style: 'normal', weight: '400' }
+    },
+    { 
+      family: 'Monaspace Xenon', 
+      url: uiRoot + '/font/MonaspaceXenon-Var.woff2',
+      descriptors: { style: 'italic', weight: '400' }
+    }
+  ];
+  
+  var loadPromises = fonts.map(function(f) {
+    try {
+      var face = new FontFace(f.family, 'url("' + f.url + '")', f.descriptors);
+      return face.load().then(function(loaded) {
+        document.fonts.add(loaded);
+        return loaded;
+      }).catch(function() {
+        return null;
+      });
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  });
+  
+  Promise.all(loadPromises)
+    .then(function() {
+      return document.fonts.ready;
+    })
+    .then(reveal)
+    .catch(reveal);
+})();
+</script>    <title>nativepg::client&lowbar;errc :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/136/merge/nativepg/reference/nativepg/client_errc.html">
+  <meta name="generator" content="Antora 3.2.3">
+    <link rel="stylesheet" href="../../../_/css/boostlook.css">
+    <link rel="stylesheet" href="../../../_/css/site.css">
+    <link rel="stylesheet" href="../../../_/css/vendor/tabs.css">
+    <script>
+    (function() {
+      if (window.self !== window.top) return;
+      var theme = localStorage.getItem('antora-theme');
+      if (!theme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        theme = 'dark';
+      }
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+    })();
+    </script>
+    <script>var uiRootPath = '../../../_'</script>
+<link rel="icon" href="../../../_/img/favicons/favicon.ico" type="image/x-icon">
+    <!-- Favicon configuration -->
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../_/img/favicons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../_/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../_/img/favicons/favicon-16x16.png">
+    <link rel="manifest" href="../../../_/img/favicons/site.webmanifest">
+    <link rel="shortcut icon" href="../../../_/img/favicons/favicon.ico">
+  </head>
+  <body class="article toc2 toc-left">
+    <div class="boostlook">
+   <div id="header">
+      <div id="toc" class="nav-container toc2" data-component="nativepg" data-version="">
+  <aside class="nav">
+    <button class="nav-close"></button>
+    <div class="panels">
+      <div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+      <div class="title-row">
+        <h3 class="title"><a href="../../index.html">nativepg</a></h3>
+        <button class="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme" style="display:none">
+  <i class="fas fa-sun theme-icon-light"></i>
+  <i class="fas fa-moon theme-icon-dark"></i>
+</button>      </div>
+      <ul class="nav-list">
+        <ul class="nav-list">
+        <li class="" data-depth="1">
+            <a class="nav-link" href="../../index.html">Introduction</a>
+        </li>
+              <li class="" data-depth="1">
+            <a class="nav-link" href="../../reference.html">Reference</a>
+        </li>
+        </ul>
+  </ul>
+  </nav>
+</div>
+    </div>
+  </aside>
+</div>
+  </div>  <div id="content">
+    <article class="doc max-width-reset">
+  <div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li>
+      <a href="../../index.html" aria-label="Home: nativepg">
+        <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
+      </a>
+    </li>
+    <li><a href="client_errc.html"><a href="../nativepg.html">nativepg</a>::client&lowbar;errc</a></li>
+  </ul>
+</nav>
+<div class="spirit-nav">
+    <a class="disabled" accesskey="u" aria-disabled="true" tabindex="-1">
+      <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
+    </a>
+</div></div>
+    <h1 class="page"><a href="../nativepg.html">nativepg</a>::client&lowbar;errc</h1>
+  <div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>TODO&colon; document</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_synopsis"><a class="anchor" href="#_synopsis"></a>Synopsis</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/client_errc.hpp#L20">nativepg&sol;client&lowbar;errc&period;hpp</a>&gt;</code></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">enum class client&lowbar;errc : int;</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_members"><a class="anchor" href="#_members"></a>Members</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>incomplete&lowbar;message</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">An incomplete message was received from the server (indicates a deserialization error or packet mismatch)&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>protocol&lowbar;value&lowbar;error</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">An unexpected value was found in a server&hyphen;received message (indicates a deserialization error or packet mismatch)&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>extra&lowbar;bytes</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Unexpected extra bytes at the end of a message were received (indicates a deserialization error or packet mismatch)&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>value&lowbar;too&lowbar;big</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">You passed a collection whose size exceeds a protocol max</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>invalid&lowbar;base64</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Decoding base64 failed because of malformed input</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>invalid&lowbar;scram&lowbar;message</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Parsing a SCRAM message failed</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>mandatory&lowbar;scram&lowbar;extension&lowbar;not&lowbar;supported</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">We found a mandatory SCRAM extension (&apos;m&apos;), which requires us to fail authentication in the current version</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>scram&lowbar;mechanisms&lowbar;unsupported</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">We don&apos;t support any of the SCRAM authentication mechanisms that the server does&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>scram&lowbar;invalid&lowbar;nonce</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The server sent us a nonce that didn&apos;t match what we generated</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>scram&lowbar;invalid&lowbar;server&lowbar;signature</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The server signature check failed</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>unexpected&lowbar;message</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">We got a message type that wasn&apos;t supposed to appear in the state we are&period; This is a protocol violation&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>incompatible&lowbar;response&lowbar;length</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">We expected a number of responses different to the one we got&period; Review that your request and response types match&period; This is a user error&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>incompatible&lowbar;response&lowbar;type</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The response type is not compatible with the request that was sent to the server&period; Review that your request and response types match&period; This is a user error&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>unexpected&lowbar;null</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">We got a NULL, but the C&plus;&plus; type where we&apos;re parsing into doesn&apos;t support NULLs</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>incompatible&lowbar;field&lowbar;type</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The fields returned by the query are not compatible with the C&plus;&plus; types we&apos;re parsing into</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>field&lowbar;not&lowbar;found</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">There was a field defined in a C&plus;&plus; type that wasn&apos;t present in the data returned by the query</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>incompatible&lowbar;row&lowbar;length</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The number of fields returned by the query doesn&apos;t match the number of fields in the C&plus;&plus; type we&apos;re parsing into&period; Only relevant when matching fields by position&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>auth&lowbar;kerberos&lowbar;v5&lowbar;unsupported</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">We don&apos;t support this authentication method yet</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>auth&lowbar;cleartext&lowbar;password&lowbar;unsupported</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">We don&apos;t support this authentication method yet</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>auth&lowbar;md5&lowbar;password&lowbar;unsupported</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">We don&apos;t support this authentication method yet</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>auth&lowbar;gss&lowbar;unsupported</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">We don&apos;t support this authentication method yet</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>auth&lowbar;sspi&lowbar;unsupported</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">We don&apos;t support this authentication method yet</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>empty&lowbar;request</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Empty requests are not allowed</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>request&lowbar;ends&lowbar;without&lowbar;sync</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Requests must currently end with a sync&period; This restriction may be lifted in the future</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>request&lowbar;mixes&lowbar;simple&lowbar;advanced&lowbar;protocols</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Request violates the restrictions when mixing the simple query and advanced query protocols&period; Currently, a request can mix both protocols only if all the advanced query protocol messages are separated from simple query messages by syncs (this is the default behavior unless you deactivated request autosync)&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>step&lowbar;skipped</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A pipeline step was skipped because of a previous error</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>unknown&lowbar;openssl&lowbar;error</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A pipeline step was skipped because of a previous error</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>unmatched&lowbar;request</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The server sent us a message in a multiplexed connection that couldn&apos;t be matched to any pending request</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>needs&lowbar;more</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">We need more input</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>num&lowbar;format&lowbar;codes&lowbar;mismatch</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">There is a mismatch between the number of format codes and parameters passed to a bind message&period; Either use a single format code for all parameters, or the same number of codes than parameters&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>serialize&lowbar;null</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A serialization function tried to serialize a value, but the value is NULL&period; Mostly used as a sentinel by serialization functions to signal that a NULL should be serialized&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>unsupported&lowbar;encoding</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">An operation (e&period;g&period; escaping) was attempted on a connection using a character encoding that we don&apos;t support yet&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>null&lowbar;byte</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A string to be escaped contains a NULL byte (0x00)&period; Strings containing NULL bytes are not supported by the wire protocol because they cause string truncation&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>already&lowbar;running</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Another instance of the invoked async operation is already running&period; Both instances can&apos;t run in parallel (e&period;g&period; no two receive() operations in parallel)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>invalid&lowbar;state</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">An operation was attempted on an object whose state doesn&apos;t match the state required by the operation (e&period;g&period; write&lowbar;request but the request has already been written)&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>copy&lowbar;in</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The server accepted a COPY &period;&period;&period; FROM STDIN statement and is now expecting copy data from us (i&period;e&period; it sent a CopyInResponse)&period; This is not a failure&colon; it signals that the client must now drive the copy&lowbar;data&sol;copy&lowbar;done&sol;copy&lowbar;fail flow&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>copy&lowbar;in&lowbar;not&lowbar;last</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A request containing a COPY &period;&period;&period; FROM STDIN issued through the extended query protocol has messages other than Flush or Sync after the Execute that started the copy&period; Such messages reach a backend that is already in copy&hyphen;in mode, which desyncs the connection&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>requires&lowbar;exclusive</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Exclusive mode is required to run this request (e&period;g&period; COPY &period;&period;&period; FROM STDIN) Specify exclusivity&colon;&colon;exclusive in prepare&lowbar;request</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>copy&lowbar;incomplete&lowbar;transfer</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">An operation that triggered Copy&hyphen;in hasn&apos;t been properly completed&period; Might happen if write&lowbar;copy&lowbar;done() is called before all bytes passed to write&lowbar;some&lowbar;data() are transferred, in the presence of partial writes&period; Or if an operation that triggers Copy&hyphen;in is abandoned before completion&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>not&lowbar;connected</code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The operation requires an established connection&period; Call connect() before invoking this function&period; Can happen after a fatal error is encountered by the connection&period;</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_non_member_functions"><a class="anchor" href="#_non_member_functions"></a>Non-Member Functions</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="make_error_code.html" class="xref page"><code>make&lowbar;error&lowbar;code</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Creates an error&lowbar;code from a <code>client&lowbar;errc</code>&period;</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><span class="small">Created with <a href="https://www.mrdocs.com">MrDocs</a></span></p>
+</div>
+</div>
+</div>
+  <div class="edit-this-page">
+  </div>
+  </article>
+</div>
+  <div id="footer">
+  <script id="site-script" src="../../../_/js/site.js" data-ui-root-path="../../../_"></script>
+<script async src="../../../_/js/vendor/highlight.js"></script>
+<script async src="../../../_/js/vendor/tabs.js" data-sync-storage-key="preferred-tab"></script>
+</div>
+</div>
+  </body>
+</html>

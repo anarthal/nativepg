@@ -1,0 +1,1166 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+        <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>html.fonts-loading{visibility:hidden;opacity:0}</style>
+<script>document.documentElement.classList.add('fonts-loading');</script>
+
+<link rel="preload" href="../../_/font/NotoSansDisplay.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../../_/font/NotoSansDisplay-Italic.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../../_/font/MonaspaceNeon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../../_/font/MonaspaceXenon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+
+<script>
+(function() {
+  'use strict';
+  
+  var revealed = false;
+  
+  var reveal = function() {
+    if (revealed) return;
+    revealed = true;
+    document.documentElement.classList.remove('fonts-loading');
+  };
+  
+  setTimeout(reveal, 3000);
+  
+  if (!('FontFace' in window) || !('fonts' in document)) {
+    setTimeout(reveal, 100);
+    return;
+  }
+  
+  var uiRoot = '../../_';
+  var fonts = [
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay.woff2',
+      descriptors: { style: 'normal', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay-Italic.woff2',
+      descriptors: { style: 'italic', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Monaspace Neon', 
+      url: uiRoot + '/font/MonaspaceNeon-Var.woff2',
+      descriptors: { style: 'normal', weight: '400' }
+    },
+    { 
+      family: 'Monaspace Xenon', 
+      url: uiRoot + '/font/MonaspaceXenon-Var.woff2',
+      descriptors: { style: 'italic', weight: '400' }
+    }
+  ];
+  
+  var loadPromises = fonts.map(function(f) {
+    try {
+      var face = new FontFace(f.family, 'url("' + f.url + '")', f.descriptors);
+      return face.load().then(function(loaded) {
+        document.fonts.add(loaded);
+        return loaded;
+      }).catch(function() {
+        return null;
+      });
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  });
+  
+  Promise.all(loadPromises)
+    .then(function() {
+      return document.fonts.ready;
+    })
+    .then(reveal)
+    .catch(reveal);
+})();
+</script>    <title>Global namespace :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/136/merge/nativepg/reference/index.html">
+  <meta name="generator" content="Antora 3.2.3">
+    <link rel="stylesheet" href="../../_/css/boostlook.css">
+    <link rel="stylesheet" href="../../_/css/site.css">
+    <link rel="stylesheet" href="../../_/css/vendor/tabs.css">
+    <script>
+    (function() {
+      if (window.self !== window.top) return;
+      var theme = localStorage.getItem('antora-theme');
+      if (!theme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        theme = 'dark';
+      }
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+    })();
+    </script>
+    <script>var uiRootPath = '../../_'</script>
+<link rel="icon" href="../../_/img/favicons/favicon.ico" type="image/x-icon">
+    <!-- Favicon configuration -->
+    <link rel="apple-touch-icon" sizes="180x180" href="../../_/img/favicons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../_/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../_/img/favicons/favicon-16x16.png">
+    <link rel="manifest" href="../../_/img/favicons/site.webmanifest">
+    <link rel="shortcut icon" href="../../_/img/favicons/favicon.ico">
+  </head>
+  <body class="article toc2 toc-left">
+    <div class="boostlook">
+   <div id="header">
+      <div id="toc" class="nav-container toc2" data-component="nativepg" data-version="">
+  <aside class="nav">
+    <button class="nav-close"></button>
+    <div class="panels">
+      <div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+      <div class="title-row">
+        <h3 class="title"><a href="../index.html">nativepg</a></h3>
+        <button class="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme" style="display:none">
+  <i class="fas fa-sun theme-icon-light"></i>
+  <i class="fas fa-moon theme-icon-dark"></i>
+</button>      </div>
+      <ul class="nav-list">
+        <ul class="nav-list">
+        <li class="" data-depth="1">
+            <a class="nav-link" href="../index.html">Introduction</a>
+        </li>
+              <li class="" data-depth="1">
+            <a class="nav-link" href="../reference.html">Reference</a>
+        </li>
+        </ul>
+  </ul>
+  </nav>
+</div>
+    </div>
+  </aside>
+</div>
+  </div>  <div id="content">
+    <article class="doc max-width-reset">
+  <div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li>
+      <a href="../index.html" aria-label="Home: nativepg">
+        <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
+      </a>
+    </li>
+    <li><a href="index.html">Global namespace</a></li>
+  </ul>
+</nav>
+<div class="spirit-nav">
+    <a class="disabled" accesskey="u" aria-disabled="true" tabindex="-1">
+      <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
+    </a>
+</div></div>
+    <h1 class="page">Global namespace</h1>
+  <div class="sect1">
+<h2 id="_namespaces"><a class="anchor" href="#_namespaces"></a>Namespaces</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg.html" class="xref page"><code>nativepg</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The nativepg namespace (this comment is required by MrDocs)&period;</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_nativepg_namespace"><a class="anchor" href="#_nativepg_namespace"></a><a href="nativepg.html" class="xref page">nativepg</a> namespace</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The nativepg namespace (this comment is required by MrDocs)&period;</p>
+</div>
+<div class="sect2">
+<h3 id="_namespaces_2"><a class="anchor" href="#_namespaces_2"></a>Namespaces</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol.html" class="xref page"><code>protocol</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The nativepg&colon;&colon;protocol namespace (this comment is required by MrDocs)&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types.html" class="xref page"><code>types</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The nativepg&colon;&colon;types namespace (this comment is required by MrDocs)&period;</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_types"><a class="anchor" href="#_types"></a>Types</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/any_request_message.html" class="xref page"><code>any&lowbar;request&lowbar;message</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Contains any of the messages that a response handler may observe&period; Hand&hyphen;rolled variant&hyphen;like type&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/by_name_options.html" class="xref page"><code>by&lowbar;name&lowbar;options</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Additional options for mappings by name&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/check.html" class="xref page"><code>check</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A response type that checks that no operation resulted in an error</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/check_close.html" class="xref page"><code>check&lowbar;close</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A response that checks that a single close didn&apos;t produce an error</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/check_execute.html" class="xref page"><code>check&lowbar;execute</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A response type that checks that a single resultset didn&apos;t produce an error, skipping any produced rows&period; May output a command&lowbar;info structure containing data like affected rows</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/check_parse.html" class="xref page"><code>check&lowbar;parse</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A response that checks that a single parse (e&period;g&period; when preparing a statement) didn&apos;t produce an error</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/co_connection.html" class="xref page"><code>co&lowbar;connection</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A connection type&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/co_connection_pool.html" class="xref page"><code>co&lowbar;connection&lowbar;pool</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Connection creation&colon; also performed by run()&period; Happens lazily, when the first exec() is called, so if you never call exec(), you don&apos;t pay for them&period; At that point, pool&lowbar;params&colon;&colon;multiplexed&period;size connections are created&period; The pool doesn&apos;t add or remove connections afterwards, although broken ones are re&hyphen;established&period; Connections are created using the execution&lowbar;context passed to the pool&apos;s constructor&period; Connections used for multiplexing are never used for dedicated purposes, and vice versa&period; Establishing a connection&colon; performed in the background by run(), using co&lowbar;connection&colon;&colon;connect&period; If session establishment fails or times out, pool&lowbar;params&colon;&colon;retry&lowbar;interval is waited before trying again&period; There is no retry limit&period; Keeping a connection healthy&colon; TODO&colon; implement this&period; Using a connection with exec()&colon; the pool routes the request to one of its multiplexed connections, acting as a load balancer&period; co&lowbar;connection&colon;&colon;exec() is used to execute the request&period; You don&apos;t get to choose which connection executes the request&semi; if you need to, use a dedicated connection&period; Load balancing&colon; the pool routes exec()&apos;s to the connection that it considers least loaded&period; In the current implementation, the (healthy) connection with the smallest number of outstanding exec()&apos;s is chosen&period; This assumes that all requests take a similar amount of work&period; Future implementations might change the strategy&period; Error handling&colon; if the connection executing exec() encounters an error, it is propagated&period; Requests are never retried, as they may have partially executed&period; If all connections are unhealthy&colon; exec() waits until one connection becomes healthy&period; If the server never becomes available, exec() blocks indefinitely, so you may want to set a timeout&period; Calling exec() before run() waits until run() is called and a connection becomes healthy, rather than failing&period; Calling exec() after run() completes fails with an error that compares equal to capy&colon;&colon;cond&colon;&colon;canceled&period; exec()&apos;s that are waiting for a healthy connection when run() completes fail with that same error&period; Lifetime rules&colon; destroying a pool with outstanding exec() operations results in undefined behavior&period; It is safe for run() to complete before all exec() operations complete&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/command_info.html" class="xref page"><code>command&lowbar;info</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Information about the execution of a command included in the CommandComplete &sol; PortalSuspended</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/connect_params.html" class="xref page"><code>connect&lowbar;params</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/connection.html" class="xref page"><code>connection</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/copy_out_handler_t.html" class="xref page"><code>copy&lowbar;out&lowbar;handler&lowbar;t</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Handles a single COPY OUT operation by invoking a user&hyphen;supplied visitor</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/dedicated_pool_params.html" class="xref page"><code>dedicated&lowbar;pool&lowbar;params</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Configuration for the dedicated connections of the pool&period; I&period;e&period; the ones handed out by co&lowbar;connection&lowbar;pool&colon;&colon;get&lowbar;connection()</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/describe_into.html" class="xref page"><code>describe&lowbar;into</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/diagnostics.html" class="xref page"><code>diagnostics</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/error_into-06.html" class="xref page"><code>error&lowbar;into</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Wrapper response handler that allows extracting individual errors&period; Use it when executing a pipeline with multiple, independent steps, some of which may fail independently of the others&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/exec_state.html" class="xref page"><code>exec&lowbar;state</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Tracks a single exec operation&period; Owns whatever the operation holds in the connection, and releases it on destruction, so an abandoned operation leaves the connection usable&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/extended_error.html" class="xref page"><code>extended&lowbar;error</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/field_descriptions.html" class="xref page"><code>field&lowbar;descriptions</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">An owning, random&hyphen;access range of field descriptions (one per column)&period; Elements are materialized on access&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/field_descriptions_view.html" class="xref page"><code>field&lowbar;descriptions&lowbar;view</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A random&hyphen;access, span&hyphen;like view over a range of field descriptions&period; Elements are materialized on access&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/field_mapping.html" class="xref page"><code>field&lowbar;mapping</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Describes a mapping between a field in a database query and a field in a C&plus;&plus; row object&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/field_view.html" class="xref page"><code>field&lowbar;view</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A view over a serialized field returned by the database&period; Might point to a (potentially empty) byte array, or be NULL (and these are two separate cases)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/handler_setup_result.html" class="xref page"><code>handler&lowbar;setup&lowbar;result</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/member_accessor.html" class="xref page"><code>member&lowbar;accessor</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A function object that accesses a data member of a row object&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/multiplexed_pool_params.html" class="xref page"><code>multiplexed&lowbar;pool&lowbar;params</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Configuration for the multiplexed connections of the pool&period; I&period;e&period; the ones used by co&lowbar;connection&lowbar;pool&colon;&colon;exec()</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/notification_vector.html" class="xref page"><code>notification&lowbar;vector</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A container of notifications that owns the strings they point to&period; Strings live in a single block, so re&hyphen;using a vector amortizes to no allocations</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/parse_field_traits.html" class="xref page"><code>parse&lowbar;field&lowbar;traits</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Specialize this template to add parsing support for your own types&period; Such types can then be used in structs to be passed to <code>into</code>, for example&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/pool_params.html" class="xref page"><code>pool&lowbar;params</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Configuration for the pool</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/pooled_connection.html" class="xref page"><code>pooled&lowbar;connection</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Type returned by get&lowbar;connection&period; Acts as a unique handle into a connection&period; Once the handle is destroyed, the connection is returned to the pool&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/request.html" class="xref page"><code>request</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/response-04.html" class="xref page"><code>response</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/response_handler_ref.html" class="xref page"><code>response&lowbar;handler&lowbar;ref</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Type&hyphen;erased reference to a response handler</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/resultset_callback_t.html" class="xref page"><code>resultset&lowbar;callback&lowbar;t</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Handles a resultset (i&period;e&period; a row&lowbar;description &plus; data&lowbar;rows &plus; command&lowbar;complete) by invoking a user&hyphen;supplied callback</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/resultset_view.html" class="xref page"><code>resultset&lowbar;view</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A view into a single resultset&period; The element type of resultsets</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/resultsets.html" class="xref page"><code>resultsets</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A sequence of resultsets&period; Can accommodate the response to any number of SQL commands</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/resultsets_handler.html" class="xref page"><code>resultsets&lowbar;handler</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/row_traits.html" class="xref page"><code>row&lowbar;traits</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Metadata describing how to map a database query row into a C&plus;&plus; type&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/row_view.html" class="xref page"><code>row&lowbar;view</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A random&hyphen;access, span&hyphen;like view over a row&apos;s values&period; Elements are materialized on access&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/rows_view.html" class="xref page"><code>rows&lowbar;view</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A random&hyphen;access, span&hyphen;like view over the rows of a resultset&period; Values are stored flat (row&hyphen;major), so each element is a row&lowbar;view over a num&lowbar;columns&lowbar;&hyphen;sized slice, materialized on access&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/serialize_field_traits.html" class="xref page"><code>serialize&lowbar;field&lowbar;traits</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Specialize this template to add serialization support for your own types&period; Such types can then be used as parameters in <code>request</code>, for example&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/statement.html" class="xref page"><code>statement</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_enums"><a class="anchor" href="#_enums"></a>Enums</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/client_errc.html" class="xref page"><code>client&lowbar;errc</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/encoding.html" class="xref page"><code>encoding</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/exclusivity.html" class="xref page"><code>exclusivity</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/mapping_mode.html" class="xref page"><code>mapping&lowbar;mode</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Should fields be mapped by name or by position?</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/request_message_type.html" class="xref page"><code>request&lowbar;message&lowbar;type</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/sqlstate_cond.html" class="xref page"><code>sqlstate&lowbar;cond</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/write_status.html" class="xref page"><code>write&lowbar;status</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">What should the writer side of an exec operation do next? Check doc&sol;write&lowbar;status&period;svg for the possible state transitions&period;</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_functions"><a class="anchor" href="#_functions"></a>Functions</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/copy_out_handler-00.html" class="xref page"><code>copy&lowbar;out&lowbar;handler</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/escape_identifier_body-0f.html" class="xref page"><code>escape&lowbar;identifier&lowbar;body</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code>escape&lowbar;identifier&lowbar;body</code> overloads</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/field_is_compatible.html" class="xref page"><code>field&lowbar;is&lowbar;compatible</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Now if you, as a user, want to add support for a type, you specialize any of these&period; But if you need to call the functionality here, don&apos;t invoke the traits structs directly, but use these functions, as they invoke concept checking&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/field_parse.html" class="xref page"><code>field&lowbar;parse</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/field_serialize.html" class="xref page"><code>field&lowbar;serialize</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/get_client_category.html" class="xref page"><code>get&lowbar;client&lowbar;category</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The client category</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/get_sqlstate_category.html" class="xref page"><code>get&lowbar;sqlstate&lowbar;category</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/into.html" class="xref page"><code>into</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Resultset callback that output rows into a vector</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/make_error_code.html" class="xref page"><code>make&lowbar;error&lowbar;code</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Creates an error&lowbar;code from a <a href="nativepg/client_errc.html" class="xref page"><code>client&lowbar;errc</code></a>&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/make_error_condition.html" class="xref page"><code>make&lowbar;error&lowbar;condition</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">std interop</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/make_serializable_ref.html" class="xref page"><code>make&lowbar;serializable&lowbar;ref</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/make_serializable_refs.html" class="xref page"><code>make&lowbar;serializable&lowbar;refs</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Type&hyphen;erases each parameter into a serializable&lowbar;ref&period; The returned refs point into params, so the pointees must outlive the returned array</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/member.html" class="xref page"><code>member</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Creates a <a href="nativepg/field_mapping.html" class="xref page"><code>field&lowbar;mapping</code></a> for a data member of the row type&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/operator_sqlstate.html" class="xref page"><code>operator&quot;&quot;&lowbar;sqlstate</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Compile&hyphen;time parsing</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/parse_sqlstate.html" class="xref page"><code>parse&lowbar;sqlstate</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Runtime parsing</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/resultset_callback.html" class="xref page"><code>resultset&lowbar;callback</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Helper to create resultset callbacks</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/throw_exception_from_error.html" class="xref page"><code>throw&lowbar;exception&lowbar;from&lowbar;error</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Make extended&lowbar;error interoperable with boost&colon;&colon;system&colon;&colon;result</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/operator_eq.html" class="xref page"><code>operator&equals;&equals;</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Compares two objects for equality&period;</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_variables"><a class="anchor" href="#_variables"></a>Variables</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/field_serialize_oid.html" class="xref page"><code>field&lowbar;serialize&lowbar;oid</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_concepts"><a class="anchor" href="#_concepts"></a>Concepts</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/copy_out_callback.html" class="xref page"><code>copy&lowbar;out&lowbar;callback</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/copy_out_visitor.html" class="xref page"><code>copy&lowbar;out&lowbar;visitor</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/parsable_field.html" class="xref page"><code>parsable&lowbar;field</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A type satisfies this concept if it may be used as a target for field parsing&period; For instance, as a member in a struct to be used with into()&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/response_handler.html" class="xref page"><code>response&lowbar;handler</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/row_type.html" class="xref page"><code>row&lowbar;type</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A type satisfies this concept if it may be used as a row type (e&period;g&period; for <code>into()</code>)&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/serializable_field.html" class="xref page"><code>serializable&lowbar;field</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_nativepgprotocol_namespace"><a class="anchor" href="#_nativepgprotocol_namespace"></a><a href="nativepg/protocol.html" class="xref page">nativepg::protocol</a> namespace</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The nativepg&colon;&colon;protocol namespace (this comment is required by MrDocs)&period;</p>
+</div>
+<div class="sect2">
+<h3 id="_types_2"><a class="anchor" href="#_types_2"></a>Types</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/any_backend_message.html" class="xref page"><code>any&lowbar;backend&lowbar;message</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Contains any of the messages that we may receive from the backend&period; Hand&hyphen;rolled variant&hyphen;like type&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/authentication_cleartext_password.html" class="xref page"><code>authentication&lowbar;cleartext&lowbar;password</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/authentication_gss.html" class="xref page"><code>authentication&lowbar;gss</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/authentication_gss_continue.html" class="xref page"><code>authentication&lowbar;gss&lowbar;continue</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/authentication_kerberos_v5.html" class="xref page"><code>authentication&lowbar;kerberos&lowbar;v5</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/authentication_md5_password.html" class="xref page"><code>authentication&lowbar;md5&lowbar;password</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/authentication_ok.html" class="xref page"><code>authentication&lowbar;ok</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Authentication messages require parsing the following 4 bytes, too</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/authentication_sasl.html" class="xref page"><code>authentication&lowbar;sasl</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/authentication_sasl_continue.html" class="xref page"><code>authentication&lowbar;sasl&lowbar;continue</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/authentication_sasl_final.html" class="xref page"><code>authentication&lowbar;sasl&lowbar;final</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/authentication_sspi.html" class="xref page"><code>authentication&lowbar;sspi</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/backend_key_data.html" class="xref page"><code>backend&lowbar;key&lowbar;data</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/bind.html" class="xref page"><code>bind</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/bind_complete.html" class="xref page"><code>bind&lowbar;complete</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/cancel_request.html" class="xref page"><code>cancel&lowbar;request</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/close.html" class="xref page"><code>close</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Requests to close a prepared statement or portal</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/close_complete.html" class="xref page"><code>close&lowbar;complete</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Response</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/command_complete.html" class="xref page"><code>command&lowbar;complete</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/connection_state.html" class="xref page"><code>connection&lowbar;state</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/copy_both_response.html" class="xref page"><code>copy&lowbar;both&lowbar;response</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/copy_data.html" class="xref page"><code>copy&lowbar;data</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/copy_done.html" class="xref page"><code>copy&lowbar;done</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/copy_fail.html" class="xref page"><code>copy&lowbar;fail</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/copy_in_response.html" class="xref page"><code>copy&lowbar;in&lowbar;response</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/copy_out_response.html" class="xref page"><code>copy&lowbar;out&lowbar;response</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/data_row.html" class="xref page"><code>data&lowbar;row</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/describe.html" class="xref page"><code>describe</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Request to describe a statement or parameter</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/empty_query_response.html" class="xref page"><code>empty&lowbar;query&lowbar;response</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/error_notice_fields.html" class="xref page"><code>error&lowbar;notice&lowbar;fields</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Errors and notices&period; error&lowbar;response and notice&lowbar;response share the same structure All of the fields are optional, and user&hyphen;defined functions may use them as they like, so we tolerate almost anything in them</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/error_response.html" class="xref page"><code>error&lowbar;response</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/execute.html" class="xref page"><code>execute</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/field_description.html" class="xref page"><code>field&lowbar;description</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A description of a single field</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/flush.html" class="xref page"><code>flush</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/format_codes.html" class="xref page"><code>format&lowbar;codes</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">The format codes for a set of parameters or result columns&colon; either a single code, applied to all of them, or one code per element&period; Hand&hyphen;rolled variant&hyphen;like type&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/forward_parsing_view.html" class="xref page"><code>forward&lowbar;parsing&lowbar;view</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">View over a serialized collections of items of variable size</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/message_header.html" class="xref page"><code>message&lowbar;header</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Message header operations</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/negotiate_protocol_version.html" class="xref page"><code>negotiate&lowbar;protocol&lowbar;version</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/no_data.html" class="xref page"><code>no&lowbar;data</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Returned if a statement or portal doesn&apos;t return data</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/notice_response.html" class="xref page"><code>notice&lowbar;response</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/notification_response.html" class="xref page"><code>notification&lowbar;response</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/parameter_description.html" class="xref page"><code>parameter&lowbar;description</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Describes the parameters of a statement</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/parameter_status.html" class="xref page"><code>parameter&lowbar;status</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sent when a config parameter that might interest us changes value (e&period;g&period; character set)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/parse_complete.html" class="xref page"><code>parse&lowbar;complete</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/parse_message_result.html" class="xref page"><code>parse&lowbar;message&lowbar;result</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/parse_t.html" class="xref page"><code>parse&lowbar;t</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/password.html" class="xref page"><code>password</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/portal_suspended.html" class="xref page"><code>portal&lowbar;suspended</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">May only be sent as a response to execute</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/query.html" class="xref page"><code>query</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/random_access_parsing_view.html" class="xref page"><code>random&lowbar;access&lowbar;parsing&lowbar;view</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">View over a collection of fixed&hyphen;size items</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/read_response_fsm.html" class="xref page"><code>read&lowbar;response&lowbar;fsm</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/ready_for_query.html" class="xref page"><code>ready&lowbar;for&lowbar;query</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/row_description.html" class="xref page"><code>row&lowbar;description</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/ssl_request.html" class="xref page"><code>ssl&lowbar;request</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/startup_fsm.html" class="xref page"><code>startup&lowbar;fsm</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/startup_message.html" class="xref page"><code>startup&lowbar;message</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/sync.html" class="xref page"><code>sync</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/terminate.html" class="xref page"><code>terminate</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_type_aliases"><a class="anchor" href="#_type_aliases"></a>Type Aliases</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/serializable_ref.html" class="xref page"><code>serializable&lowbar;ref</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A type&hyphen;erased reference to a bind parameter value&period;</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_enums_2"><a class="anchor" href="#_enums_2"></a>Enums</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/format_code.html" class="xref page"><code>format&lowbar;code</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/portal_or_statement.html" class="xref page"><code>portal&lowbar;or&lowbar;statement</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/transaction_status.html" class="xref page"><code>transaction&lowbar;status</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Sent when operations complete</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_functions_2"><a class="anchor" href="#_functions_2"></a>Functions</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/message_missing_bytes.html" class="xref page"><code>message&lowbar;missing&lowbar;bytes</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Gets how many bytes we&apos;re missing to have a complete message in data&period; This function should be called iteratively until it returns 0&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/parse-00.html" class="xref page"><code>parse</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/parse_any_message.html" class="xref page"><code>parse&lowbar;any&lowbar;message</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/parse_command_complete_tag.html" class="xref page"><code>parse&lowbar;command&lowbar;complete&lowbar;tag</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Parses the tag that the server sends, which contains useful info if the command contains certain statements&period; If the tag does not conform to the spec, returns an error and clears the optional&period; https&colon;&sol;&sol;www&period;postgresql&period;org&sol;docs&sol;current&sol;protocol&hyphen;message&hyphen;formats&period;html&num;PROTOCOL&hyphen;MESSAGE&hyphen;FORMATS&hyphen;COMMANDCOMPLETE</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/parse_encoding.html" class="xref page"><code>parse&lowbar;encoding</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Parses a client&lowbar;encoding value, as reported by the server in a ParameterStatus message&period; Returns an empty optional if the name is not one of the encodings we know about&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/parse_header.html" class="xref page"><code>parse&lowbar;header</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/parse_message.html" class="xref page"><code>parse&lowbar;message</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/serialize-0ef3.html" class="xref page"><code>serialize</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/serialize_header.html" class="xref page"><code>serialize&lowbar;header</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Might fail if length is too big</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_variables_2"><a class="anchor" href="#_variables_2"></a>Variables</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/protocol/copy_data_message_type.html" class="xref page"><code>copy&lowbar;data&lowbar;message&lowbar;type</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">We don&apos;t provide a serialization function for copy&lowbar;data&period; The body is a chunk of user&hyphen;supplied data that might be large, and is likely better sent using scatter&sol;gather I&sol;O&period; Use serialize&lowbar;header with this message type byte</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_nativepgtypes_namespace"><a class="anchor" href="#_nativepgtypes_namespace"></a><a href="nativepg/types.html" class="xref page">nativepg::types</a> namespace</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The nativepg&colon;&colon;types namespace (this comment is required by MrDocs)&period;</p>
+</div>
+<div class="sect2">
+<h3 id="_types_3"><a class="anchor" href="#_types_3"></a>Types</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/pg_interval.html" class="xref page"><code>pg&lowbar;interval</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/pg_timetz.html" class="xref page"><code>pg&lowbar;timetz</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_type_aliases_2"><a class="anchor" href="#_type_aliases_2"></a>Type Aliases</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/pg_date.html" class="xref page"><code>pg&lowbar;date</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Type mapping</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/pg_time.html" class="xref page"><code>pg&lowbar;time</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/pg_timestamp.html" class="xref page"><code>pg&lowbar;timestamp</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/pg_timestamptz.html" class="xref page"><code>pg&lowbar;timestamptz</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+<div class="sect2">
+<h3 id="_functions_3"><a class="anchor" href="#_functions_3"></a>Functions</h3>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_bool.html" class="xref page"><code>parse&lowbar;binary&lowbar;bool</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_bytea.html" class="xref page"><code>parse&lowbar;binary&lowbar;bytea</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_char.html" class="xref page"><code>parse&lowbar;binary&lowbar;char</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_date.html" class="xref page"><code>parse&lowbar;binary&lowbar;date</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DATE &equals;&gt; std&colon;&colon;chrono&colon;&colon;sys&lowbar;days&period; (BINARY)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_float.html" class="xref page"><code>parse&lowbar;binary&lowbar;float</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_int.html" class="xref page"><code>parse&lowbar;binary&lowbar;int</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_interval.html" class="xref page"><code>parse&lowbar;binary&lowbar;interval</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">INTERVAL &equals;&gt; pg&lowbar;interval (BINARY)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_jsonb.html" class="xref page"><code>parse&lowbar;binary&lowbar;jsonb</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">JSONB &equals;&gt; boost&colon;&colon;json&colon;&colon;value (BINARY) PostgreSQL JSONB binary has a 1&hyphen;byte version prefix (always 0x01), followed by JSON text&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_numeric.html" class="xref page"><code>parse&lowbar;binary&lowbar;numeric</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_oid.html" class="xref page"><code>parse&lowbar;binary&lowbar;oid</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_text.html" class="xref page"><code>parse&lowbar;binary&lowbar;text</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_time.html" class="xref page"><code>parse&lowbar;binary&lowbar;time</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TIME &equals;&gt; std&colon;&colon;chrono&colon;&colon;microseconds (BINARY)&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_timestamp.html" class="xref page"><code>parse&lowbar;binary&lowbar;timestamp</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TIMESTAMP &equals;&gt; pg&lowbar;timestamp (BINARY)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_timestamptz.html" class="xref page"><code>parse&lowbar;binary&lowbar;timestamptz</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TIMESTAMPTZ &equals;&gt; pg&lowbar;timestamp (BINARY)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_binary_timetz.html" class="xref page"><code>parse&lowbar;binary&lowbar;timetz</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TIMETZ &equals;&gt; pg&lowbar;timetz (BINARY)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_json.html" class="xref page"><code>parse&lowbar;json</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_bool.html" class="xref page"><code>parse&lowbar;text&lowbar;bool</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BOOL &equals;&gt; bool&semi;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_bytea.html" class="xref page"><code>parse&lowbar;text&lowbar;bytea</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">BYTEA &equals;&gt; std&colon;&colon;vector&lt;std&colon;&colon;byte&gt;&gt;&semi;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_char.html" class="xref page"><code>parse&lowbar;text&lowbar;char</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">&quot;CHAR&quot; &equals;&gt; char (INTERNAL CHAR NOT CHAR(N) &sol; CHARACTER(N)!)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_date.html" class="xref page"><code>parse&lowbar;text&lowbar;date</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">DATE &equals;&gt; std&colon;&colon;chrono&colon;&colon;sys&lowbar;days&period; (TEXT)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_float.html" class="xref page"><code>parse&lowbar;text&lowbar;float</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">FLOAT &equals;&gt; float</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_int.html" class="xref page"><code>parse&lowbar;text&lowbar;int</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">INT &equals;&gt; std&colon;&colon;int&lowbar;t</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_interval.html" class="xref page"><code>parse&lowbar;text&lowbar;interval</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">INTERVAL &equals;&gt; pg&lowbar;interval (TEXT)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_numeric.html" class="xref page"><code>parse&lowbar;text&lowbar;numeric</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_oid.html" class="xref page"><code>parse&lowbar;text&lowbar;oid</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">OID &equals;&gt; std&colon;&colon;uint32&lowbar;t</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_text.html" class="xref page"><code>parse&lowbar;text&lowbar;text</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TEXT &verbar; VARCHAR &equals;&gt; std&colon;&colon;string</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_time.html" class="xref page"><code>parse&lowbar;text&lowbar;time</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TIME &equals;&gt; std&colon;&colon;chrono&colon;&colon;microseconds (TEXT)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_timestamp.html" class="xref page"><code>parse&lowbar;text&lowbar;timestamp</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TIMESTAMP &equals;&gt; pg&lowbar;timestamp &sol; std&colon;&colon;chrono&colon;&colon;local&lowbar;time&lt;microseconds&gt; (TEXT)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_timestamptz.html" class="xref page"><code>parse&lowbar;text&lowbar;timestamptz</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TIMESTAMPTZ &equals;&gt; pg&lowbar;timestamptz (TEXT)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/parse_text_timetz.html" class="xref page"><code>parse&lowbar;text&lowbar;timetz</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TIMETZ &equals;&gt; pg&lowbar;timetz (TEXT)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/serialize_binary_int.html" class="xref page"><code>serialize&lowbar;binary&lowbar;int</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/serialize_binary_text.html" class="xref page"><code>serialize&lowbar;binary&lowbar;text</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/serialize_text_int.html" class="xref page"><code>serialize&lowbar;text&lowbar;int</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/types/serialize_text_text.html" class="xref page"><code>serialize&lowbar;text&lowbar;text</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><span class="small">Created with <a href="https://www.mrdocs.com">MrDocs</a></span></p>
+</div>
+</div>
+</div>
+</div>
+  <div class="edit-this-page">
+  </div>
+  </article>
+</div>
+  <div id="footer">
+  <script id="site-script" src="../../_/js/site.js" data-ui-root-path="../../_"></script>
+<script async src="../../_/js/vendor/highlight.js"></script>
+<script async src="../../_/js/vendor/tabs.js" data-sync-storage-key="preferred-tab"></script>
+</div>
+</div>
+  </body>
+</html>

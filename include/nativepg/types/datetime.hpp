@@ -13,8 +13,11 @@
 
 #include "nativepg/client_errc.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::types namespace (this comment is required by MrDocs).
-namespace nativepg::types {
+namespace types {
 
 /*
 | Type        | Category | OID  | Storage size | Precision | Minimum value                  | Maximum value |
@@ -716,6 +719,7 @@ std::error_code parse_binary_interval(std::span<const unsigned char> from, T& to
     return {};
 }
 
-}  // namespace nativepg::types
+}  // namespace types
+}  // namespace nativepg
 
 #endif  // NATIVEPG_TYPES_DATETIME_HPP

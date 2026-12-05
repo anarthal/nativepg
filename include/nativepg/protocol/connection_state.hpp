@@ -17,8 +17,11 @@
 #include "nativepg/protocol/detail/read_buffer.hpp"
 #include "nativepg/protocol/ready_for_query.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 class any_backend_message;
 
@@ -76,6 +79,7 @@ struct connection_state
     }
 };
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

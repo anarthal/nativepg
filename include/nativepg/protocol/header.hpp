@@ -12,8 +12,11 @@
 #include <span>
 #include <system_error>
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 /// Message header operations
 struct message_header
@@ -31,6 +34,7 @@ std::error_code parse_header(std::span<const unsigned char, 5> from, message_hea
 /// Might fail if length is too big
 std::error_code serialize_header(const message_header& header, std::span<unsigned char, 5u> to);
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

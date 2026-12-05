@@ -17,8 +17,11 @@
 
 // Functions to parse a stream of messages into any_backend_message
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 /// TODO: document
 struct parse_message_result
@@ -41,6 +44,7 @@ parse_message_result parse_message(std::span<const unsigned char> data);
 /// This function should be called iteratively until it returns 0.
 std::size_t message_missing_bytes(std::span<const unsigned char> data);
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

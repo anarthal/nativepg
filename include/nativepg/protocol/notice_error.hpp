@@ -13,8 +13,11 @@
 #include <string_view>
 #include <system_error>
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 // TODO: should we make these const char*?
 
@@ -113,6 +116,7 @@ struct notice_response : error_notice_fields
 /// TODO: document
 std::error_code parse(std::span<const unsigned char> data, notice_response& to);
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

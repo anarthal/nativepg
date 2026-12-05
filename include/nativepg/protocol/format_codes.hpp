@@ -14,8 +14,11 @@
 
 #include "nativepg/protocol/common.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 /// The format codes for a set of parameters or result columns: either a single
 /// code, applied to all of them, or one code per element.
@@ -71,6 +74,7 @@ private:
     std::span<const format_code> list_;
 };
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

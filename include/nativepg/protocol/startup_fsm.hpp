@@ -20,8 +20,11 @@
 #include "nativepg/protocol/connection_state.hpp"
 #include "nativepg/protocol/detail/scram_sha256_fsm.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 namespace detail {
 
@@ -135,6 +138,7 @@ private:
     detail::startup_fsm_impl impl_;
 };
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

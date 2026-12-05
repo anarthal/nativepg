@@ -11,8 +11,11 @@
 #include <span>
 #include <system_error>
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 /// Sent when operations complete
 enum class transaction_status : unsigned char
@@ -37,6 +40,7 @@ struct ready_for_query
 /// TODO: document
 std::error_code parse(std::span<const unsigned char> data, ready_for_query& to);
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

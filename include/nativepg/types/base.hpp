@@ -23,8 +23,11 @@
 #include "nativepg/client_errc.hpp"
 #include "nativepg/field_view.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::types namespace (this comment is required by MrDocs).
-namespace nativepg::types {
+namespace types {
 
 // clang-format off
 /*
@@ -255,6 +258,7 @@ std::error_code parse_binary_oid(const field_view& from, T& to)
     return {};
 }
 
-}  // namespace nativepg::types
+}  // namespace types
+}  // namespace nativepg
 
 #endif  // NATIVEPG_TYPES_BASE_HPP

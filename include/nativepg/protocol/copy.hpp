@@ -16,8 +16,11 @@
 #include "nativepg/protocol/common.hpp"
 #include "nativepg/protocol/views.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 namespace detail {
 
 // Collections
@@ -116,6 +119,7 @@ struct copy_both_response
 /// TODO: document
 std::error_code parse(std::span<const unsigned char> data, copy_both_response& to);
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

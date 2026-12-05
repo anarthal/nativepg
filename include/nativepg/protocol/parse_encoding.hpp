@@ -13,13 +13,17 @@
 
 #include "nativepg/encoding.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 /// Parses a client_encoding value, as reported by the server in a ParameterStatus message.
 /// Returns an empty optional if the name is not one of the encodings we know about.
 std::optional<encoding> parse_encoding(std::string_view name);
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

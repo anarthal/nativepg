@@ -14,8 +14,11 @@
 #include <optional>
 #include <string_view>
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 /// Parses the tag that the server sends, which contains
 /// useful info if the command contains certain statements.
@@ -26,6 +29,7 @@ std::error_code parse_command_complete_tag(
     std::optional<std::uint64_t>& affected_rows
 );
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

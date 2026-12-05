@@ -18,8 +18,11 @@
 #include "nativepg/protocol/common.hpp"
 #include "nativepg/protocol/format_codes.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 /// A type-erased reference to a bind parameter value.
 using serializable_ref = boost::compat::function_ref<
@@ -59,6 +62,7 @@ inline std::error_code parse(std::span<const unsigned char> data, bind_complete&
     return detail::check_empty(data);
 }
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

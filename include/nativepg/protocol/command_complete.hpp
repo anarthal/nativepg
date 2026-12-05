@@ -12,8 +12,11 @@
 #include <string_view>
 #include <system_error>
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 /// TODO: document
 struct command_complete
@@ -25,6 +28,7 @@ struct command_complete
 /// TODO: document
 std::error_code parse(std::span<const unsigned char> data, command_complete& to);
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

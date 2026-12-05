@@ -19,8 +19,11 @@
 #include <iterator>
 #include <span>
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 namespace detail {
 
@@ -290,6 +293,7 @@ public:
     iterator end() const { return iterator(data_ + sizeof(T) * size_); }
 };
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

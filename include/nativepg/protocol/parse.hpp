@@ -16,8 +16,11 @@
 
 #include "nativepg/protocol/common.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 // TODO: rename parse functions
 
@@ -51,6 +54,7 @@ inline std::error_code parse(std::span<const unsigned char> data, parse_complete
     return detail::check_empty(data);
 }
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

@@ -11,8 +11,11 @@
 #include <system_error>
 #include <vector>
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 /// TODO: document
 struct terminate
@@ -22,6 +25,7 @@ struct terminate
 /// TODO: document
 std::error_code serialize(terminate, std::vector<unsigned char>& to);
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

@@ -27,8 +27,11 @@
 #include "nativepg/protocol/ready_for_query.hpp"
 #include "nativepg/protocol/startup.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
 /// The nativepg::protocol namespace (this comment is required by MrDocs).
-namespace nativepg::protocol {
+namespace protocol {
 
 /// Contains any of the messages that we may receive from the backend.
 /// Hand-rolled variant-like type.
@@ -785,6 +788,7 @@ std::error_code parse_any_message(
     any_backend_message& to
 );
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

@@ -17,8 +17,13 @@
 #include "nativepg/client_errc.hpp"
 #include "nativepg/field_view.hpp"
 
-namespace nativepg::types {
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
 
+/// The nativepg::types namespace (this comment is required by MrDocs).
+namespace types {
+
+/// TODO: document
 inline std::error_code parse_json(const std::string_view& json_text, boost::json::value& to)
 {
     if (json_text.empty())
@@ -28,8 +33,8 @@ inline std::error_code parse_json(const std::string_view& json_text, boost::json
     return ec;
 }
 
-// JSONB => boost::json::value (BINARY)
-// PostgreSQL JSONB binary has a 1-byte version prefix (always 0x01), followed by JSON text.
+/// JSONB => boost::json::value (BINARY)
+/// PostgreSQL JSONB binary has a 1-byte version prefix (always 0x01), followed by JSON text.
 inline std::error_code parse_binary_jsonb(const field_view& from, boost::json::value& to)
 {
     const auto bytes = from.data();
@@ -38,7 +43,8 @@ inline std::error_code parse_binary_jsonb(const field_view& from, boost::json::v
     return parse_json(std::string_view{reinterpret_cast<const char*>(bytes.data() + 1), bytes.size() - 1}, to);
 }
 
-}  // namespace nativepg::types
+}  // namespace types
+}  // namespace nativepg
 
 // Registers parse_field_traits<T> specializations for boost::json::value. Included here (rather than
 // force-included by field_traits.hpp) so that only TUs opting into this header pay for it.

@@ -3,9 +3,16 @@ name: CI
 on:
   pull_request:
   push:
-    branches: master
+    branches: [master]
+    tags: ["*"]
 
 # TODO: Windows
+
+env:
+  # Dependency versions. Shared by all jobs, and part of the Boost cache key
+  BOOST_CAPY_COMMIT: ef6386260446a29fe7111dbc8db67082c37a8ab4
+  BOOST_COROSIO_COMMIT: 280074acf68b7212d0a2a844d27d070f3b401328
+  BOOST_VERSION: "1.92.0"
 
 jobs:
   posix-cmake:
@@ -53,9 +60,6 @@ jobs:
       CXXFLAGS: ${{matrix.cxxflags}} -Wall -Wextra
       LDFLAGS: ${{matrix.ldflags}}
       CMAKE_BUILD_PARALLEL_LEVEL: 4
-      BOOST_CAPY_COMMIT: ef6386260446a29fe7111dbc8db67082c37a8ab4
-      BOOST_COROSIO_COMMIT: 280074acf68b7212d0a2a844d27d070f3b401328
-      BOOST_VERSION: "1.92.0"
     services:
       postgres:
         image: postgres:17
@@ -75,46 +79,23 @@ jobs:
         id: restore-boost
         uses: actions/cache/restore@v5
         with:
-          path: /opt/boost
-          key: ${{ matrix.id }}-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
+          path: ~/boost
+          key: boost-${{ matrix.id }}-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
 
       - name: Setup Boost
         if: steps.restore-boost.outputs.cache-hit != 'true'
         run: |
+          set -e
           apt-get update
-          apt-get install --no-install-recommends -y wget
-
-          mkdir ~/boost-download
-          cd ~/boost-download
-          wget -q https://github.com/boostorg/boost/releases/download/boost-${BOOST_VERSION}/boost-${BOOST_VERSION}-b2-nodocs.tar.gz
-          tar -xf boost-${BOOST_VERSION}-b2-nodocs.tar.gz
-          cd boost-${BOOST_VERSION}
-
-          mkdir libs/capy
-          cd libs/capy
-          git init .
-          git remote add origin https://github.com/cppalliance/capy.git
-          git fetch --depth 1 origin $BOOST_CAPY_COMMIT
-          git checkout FETCH_HEAD
-          cd ../..
-
-          mkdir libs/corosio
-          cd libs/corosio
-          git init .
-          git remote add origin https://github.com/cppalliance/corosio.git
-          git fetch --depth 1 origin $BOOST_COROSIO_COMMIT
-          git checkout FETCH_HEAD
-          cd ../..
-
-          ./bootstrap.sh
-          ./b2 cxxstd=20 --with-headers --with-capy --with-corosio --with-json --prefix=/opt/boost -d0 install
+          apt-get install --no-install-recommends -y wget # required by the script below
+          ./tools/setup-boost.sh
 
       - name: Save Boost to cache
         if: steps.restore-boost.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
-          path: /opt/boost
-          key: ${{ matrix.id }}-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
+          path: ~/boost
+          key: boost-${{ matrix.id }}-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
 
       - name: Build the code and run the tests
         env:
@@ -124,7 +105,7 @@ jobs:
           cd __build
           cmake \
             -G Ninja \
-            -DCMAKE_PREFIX_PATH=/opt/boost \
+            -DCMAKE_PREFIX_PATH=$HOME/boost \
             -DCMAKE_BUILD_TYPE=${{ matrix.build-type }} \
             -DCMAKE_CXX_STANDARD=${{ matrix.cxxstd }} \
             -DNATIVEPG_COROSIO_API=ON \
@@ -132,3 +113,101 @@ jobs:
             ..
           cmake --build .
           ctest --output-on-failure
+
+  docs:
+    name: Build the documentation
+    # No container because we need node, and ubuntu images have it.
+    # Version pinned because the OS determines the toolchain that builds the cached Boost
+    runs-on: ubuntu-26.04
+    defaults:
+      run:
+        shell: bash
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Restore Boost from cache
+        id: restore-boost
+        uses: actions/cache/restore@v5
+        with:
+          path: ~/boost
+          key: boost-docs-ubuntu-26.04-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
+
+      - name: Setup Boost
+        if: steps.restore-boost.outputs.cache-hit != 'true'
+        run: tools/setup-boost.sh
+
+      - name: Save Boost to cache
+        if: steps.restore-boost.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ~/boost
+          key: boost-docs-ubuntu-26.04-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
+
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          cache: npm
+          cache-dependency-path: doc/package-lock.json
+
+      - name: Build the documentation
+        working-directory: doc
+        env:
+          # Used by the C++ reference extension to query the MrDocs releases
+          # without hitting GitHub's anonymous rate limits
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          export CMAKE_PREFIX_PATH=$HOME/boost # Required by MrDocs
+          npm ci
+          npx antora --url "https://anarthal.github.io/nativepg/docs/${{ github.ref_name }}" --log-format=pretty --stacktrace --log-level info playbook.yml
+
+      - name: Upload the generated site
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-html
+          path: doc/html
+          if-no-files-found: error
+
+  docs-deploy:
+    name: Publish the documentation to GitHub Pages
+    needs: docs
+    if: github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+
+    # Never run two deployments at once: they all push to the same branch
+    concurrency:
+      group: docs-deploy
+      cancel-in-progress: false
+
+    env:
+      # "master" for pushes to master, the tag name for tags
+      DOCS_VERSION: ${{ github.ref_name }}
+      # The version the site root redirects to
+      DEFAULT_VERSION: master
+
+    steps:
+      # Required by the deploy action
+      - name: Checkout
+        uses: actions/checkout@v6
+
+      - name: Download the generated site
+        uses: actions/download-artifact@v4
+        with:
+          name: docs-html
+          path: site
+
+      - name: Publish this version
+        uses: JamesIves/github-pages-deploy-action@v4
+        with:
+          branch: gh-pages
+          folder: site
+          target-folder: docs/${{ env.DOCS_VERSION }}
+          clean: true # only deletes stale files under target-folder. Doesn't affect other versions
+          commit-message: "Deploy docs for ${{ env.DOCS_VERSION }} (${{ github.sha }})"

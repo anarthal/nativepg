@@ -33,6 +33,7 @@
 #include "nativepg/request.hpp"
 #include "nativepg/responses/response_handler.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 namespace detail {
@@ -154,6 +155,7 @@ struct exec_op
 
 }  // namespace detail
 
+/// TODO: document
 class connection
 {
     std::unique_ptr<detail::connection_impl> impl_;

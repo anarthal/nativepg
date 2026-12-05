@@ -10,17 +10,25 @@
 
 #include <string>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
+/// TODO: document
 struct connect_params
 {
     // TODO: UNIX sockets
     // TODO: TLS
+
     std::string hostname{"localhost"};
+
     unsigned short port{5432};
+
     std::string username{"postgres"};
+
     std::string password{};
+
     std::string database{"postgres"};
+
     // TODO: support arbitrary startup params?
 };
 

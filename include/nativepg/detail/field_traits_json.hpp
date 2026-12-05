@@ -30,6 +30,7 @@ inline constexpr std::int32_t jsonb_oid = 3802;
 
 }  // namespace nativepg::detail
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 // --- Parse

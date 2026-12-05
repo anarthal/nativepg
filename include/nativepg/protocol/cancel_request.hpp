@@ -8,22 +8,27 @@
 #ifndef NATIVEPG_PROTOCOL_CANCEL_REQUEST_HPP
 #define NATIVEPG_PROTOCOL_CANCEL_REQUEST_HPP
 
-#include <system_error>
-
 #include <cstdint>
+#include <system_error>
 #include <vector>
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
+
+/// The nativepg::protocol namespace (this comment is required by MrDocs).
 namespace protocol {
 
+/// TODO: document
 struct cancel_request
 {
-    // The process ID of the target backend.
+    /// The process ID of the target backend.
     std::int32_t process_id;
 
-    // The secret key for the target backend.
+    /// The secret key for the target backend.
     std::int32_t secret_key;
 };
+
+/// TODO: document
 std::error_code serialize(const cancel_request& msg, std::vector<unsigned char>& to);
 
 }  // namespace protocol

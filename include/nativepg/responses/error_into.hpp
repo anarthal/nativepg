@@ -16,11 +16,12 @@
 #include "nativepg/extended_error.hpp"
 #include "nativepg/responses/response_handler.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
-// Wrapper response handler that allows extracting individual errors.
-// Use it when executing a pipeline with multiple, independent steps,
-// some of which may fail independently of the others.
+/// Wrapper response handler that allows extracting individual errors.
+/// Use it when executing a pipeline with multiple, independent steps,
+/// some of which may fail independently of the others.
 template <response_handler Handler>
 class error_into
 {
@@ -47,11 +48,14 @@ public:
             *err_ptr_ = err;
     }
 
-    // Access the inner handler
+    /// Access the inner handler
     Handler& handler() noexcept { return inner_; }
+
+    /// Access the inner handler
     const Handler& handler() const noexcept { return inner_; }
 };
 
+/// TODO: document
 template <class H>
 error_into(H&&, extended_error&) -> error_into<std::decay_t<H>>;
 

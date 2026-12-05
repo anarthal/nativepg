@@ -31,7 +31,11 @@
 #include "nativepg/client_errc.hpp"
 #include "nativepg/field_view.hpp"
 
-namespace nativepg::types {
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
+/// The nativepg::types namespace (this comment is required by MrDocs).
+namespace types {
 
 /*
  Type mapping
@@ -46,6 +50,7 @@ namespace detail {
 
 }
 
+/// TODO: document
 template <class T>
     requires std::same_as<T, boost::decimal::decimal32_t> || std::same_as<T, boost::decimal::decimal64_t> ||
              std::same_as<T, boost::decimal::decimal128_t>
@@ -61,6 +66,7 @@ std::error_code parse_text_decimal(const field_view& from, T& to)
     return {};
 }
 
+/// TODO: document
 template <class T>
     requires std::same_as<T, boost::decimal::decimal32_t> || std::same_as<T, boost::decimal::decimal64_t> ||
              std::same_as<T, boost::decimal::decimal128_t>
@@ -147,7 +153,8 @@ std::error_code parse_binary_decimal(const field_view& from, T& to)
     return {};
 }
 
-}  // namespace nativepg::types
+}  // namespace types
+}  // namespace nativepg
 
 // Registers parse_field_traits<T> specializations for boost::decimal types. Included here (rather than
 // force-included by field_traits.hpp) so that only TUs opting into this header pay for it.

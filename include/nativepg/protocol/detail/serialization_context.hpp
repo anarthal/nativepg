@@ -10,7 +10,6 @@
 
 #include <boost/assert.hpp>
 #include <boost/endian/conversion.hpp>
-#include <system_error>
 
 #include <array>
 #include <cstddef>
@@ -18,11 +17,10 @@
 #include <limits>
 #include <span>
 #include <string_view>
+#include <system_error>
 #include <vector>
 
-namespace nativepg {
-namespace protocol {
-namespace detail {
+namespace nativepg::protocol::detail {
 
 class serialization_context
 {
@@ -115,8 +113,6 @@ public:
     }
 };
 
-}  // namespace detail
-}  // namespace protocol
-}  // namespace nativepg
+}  // namespace nativepg::protocol::detail
 
 #endif

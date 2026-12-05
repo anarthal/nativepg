@@ -54,6 +54,7 @@ inline constexpr bool is_string_oid(std::int32_t type_oid)
 
 }  // namespace nativepg::detail
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 // --- Parse

@@ -14,8 +14,10 @@
 #include "nativepg/responses/response_handler.hpp"
 #include "nativepg/responses/resultsets.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
+/// TODO: document
 class resultsets_handler
 {
     enum class state_t
@@ -40,6 +42,7 @@ public:
     resultsets_handler(resultsets& r) noexcept : obj_(&r) {}
 
     handler_setup_result setup(const request& req, std::size_t offset);
+
     void on_message(const any_request_message& msg, std::size_t, extended_error& err);
 };
 

@@ -8,14 +8,16 @@
 #ifndef NATIVEPG_PROTOCOL_DATA_ROW_HPP
 #define NATIVEPG_PROTOCOL_DATA_ROW_HPP
 
-#include <system_error>
-
 #include <span>
+#include <system_error>
 
 #include "nativepg/field_view.hpp"
 #include "nativepg/protocol/views.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
+
+/// The nativepg::protocol namespace (this comment is required by MrDocs).
 namespace protocol {
 namespace detail {
 
@@ -29,12 +31,15 @@ struct forward_traits<field_view>
 
 }  // namespace detail
 
+/// TODO: document
 struct data_row
 {
-    // The actual values. Contains a field_view per column,
-    // containing the serialized value, or a NULL
+    /// The actual values. Contains a field_view per column,
+    /// containing the serialized value, or a NULL
     forward_parsing_view<field_view> columns;
 };
+
+/// TODO: document
 std::error_code parse(std::span<const unsigned char> data, data_row& to);
 
 }  // namespace protocol

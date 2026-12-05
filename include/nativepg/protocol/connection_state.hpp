@@ -17,35 +17,43 @@
 #include "nativepg/protocol/detail/read_buffer.hpp"
 #include "nativepg/protocol/ready_for_query.hpp"
 
-namespace nativepg::protocol {
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
+/// The nativepg::protocol namespace (this comment is required by MrDocs).
+namespace protocol {
 
 class any_backend_message;
 
+/// TODO: document
 struct connection_state
 {
-    // Write buffer for operations that require it (e.g. startup)
+    /// Write buffer for operations that require it (e.g. startup)
     std::vector<unsigned char> write_buffer{};
 
-    // Read buffer. TODO: make this configurable
+    /// Read buffer. TODO: make this configurable
     detail::read_buffer read_buffer{4096};
 
-    // The ID of the process that is managing our connection (aka connection ID)
+    /// The ID of the process that is managing our connection (aka connection ID)
     std::int32_t backend_process_id{};
 
-    // A key that can be used for cancellations
+    /// A key that can be used for cancellations
     std::int32_t backend_secret_key{};
 
-    // GUCs reported via ParameterStatus
+    /// GUCs reported via ParameterStatus
     std::optional<bool> standard_conforming_strings{};
+
+    /// GUCs reported via ParameterStatus
     std::optional<encoding> client_encoding{};
 
-    // Reported by the last ReadyForQuery we read
+    /// Reported by the last ReadyForQuery we read
     transaction_status txn_status{transaction_status::idle};
 
     // TODO: this is safe for now, but is there any case where it may not be?
+
     diagnostics shared_diag{};
 
-    // Updates GUCs as required
+    /// Updates GUCs as required
     void update_tracked(const any_backend_message& msg);
 
     void reset_tracked()
@@ -71,6 +79,7 @@ struct connection_state
     }
 };
 
-}  // namespace nativepg::protocol
+}  // namespace protocol
+}  // namespace nativepg
 
 #endif

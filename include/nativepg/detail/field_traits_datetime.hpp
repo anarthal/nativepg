@@ -36,6 +36,7 @@ inline constexpr std::int32_t daterange_oid = 3912;
 
 }  // namespace nativepg::detail
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 // --- Parse

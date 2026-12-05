@@ -14,6 +14,7 @@
 #include "nativepg/responses/field_descriptions_view.hpp"
 #include "nativepg/responses/rows_view.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 namespace detail {
@@ -29,7 +30,7 @@ struct resultset_descriptor
 
 }  // namespace detail
 
-// A view into a single resultset. The element type of resultsets
+/// A view into a single resultset. The element type of resultsets
 class resultset_view
 {
     const detail::offsetted_field_description* descr_{};
@@ -39,7 +40,9 @@ class resultset_view
 
 public:
     resultset_view() = default;
+
     // TODO: hide
+
     resultset_view(
         const detail::offsetted_field_description* descr,
         const detail::offset_and_length* values,

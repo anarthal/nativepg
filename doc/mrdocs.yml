@@ -1,0 +1,20 @@
+#
+# Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+#
+# Distributed under the Boost Software License, Version 1.0. (See accompanying
+# file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+#
+
+source-root: ../include
+compilation-database: ./CMakeLists.txt
+include-symbols:
+  - "nativepg::**"
+sort-members: false
+# TODO: do we need to do sth about this?
+base-url: https://github.com/anarthal/nativepg/blob/master/include/
+use-system-libc: true
+use-system-stdlib: true
+warn-as-error: true
+warn-if-undocumented: false
+warn-no-paramdoc: false
+extract-all: false

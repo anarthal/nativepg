@@ -17,8 +17,10 @@
 
 #include "nativepg/protocol/notice_error.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
+/// TODO: document
 class diagnostics
 {
     std::string msg_;
@@ -37,15 +39,17 @@ public:
     friend bool operator==(const diagnostics& lhs, const diagnostics& rhs) noexcept = default;
 };
 
+/// TODO: document
 struct extended_error
 {
     std::error_code code;
+
     diagnostics diag{};
 
     friend bool operator==(const extended_error& lhs, const extended_error& rhs) noexcept = default;
 };
 
-// Make extended_error interoperable with boost::system::result
+/// Make extended_error interoperable with boost::system::result
 void throw_exception_from_error(const extended_error& err, boost::source_location loc);
 
 }  // namespace nativepg

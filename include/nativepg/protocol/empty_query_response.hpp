@@ -8,18 +8,23 @@
 #ifndef NATIVEPG_PROTOCOL_EMPTY_QUERY_RESPONSE_HPP
 #define NATIVEPG_PROTOCOL_EMPTY_QUERY_RESPONSE_HPP
 
-#include <system_error>
-
 #include <span>
+#include <system_error>
 
 #include "nativepg/protocol/common.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
+
+/// The nativepg::protocol namespace (this comment is required by MrDocs).
 namespace protocol {
 
+/// TODO: document
 struct empty_query_response
 {
 };
+
+/// TODO: document
 inline std::error_code parse(std::span<const unsigned char> data, empty_query_response&)
 {
     return detail::check_empty(data);

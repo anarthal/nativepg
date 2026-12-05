@@ -15,23 +15,29 @@
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 class diagnostics;
 class any_request_message;
 
 // TODO: improve API
+
+/// TODO: document
 struct handler_setup_result
 {
     std::error_code ec;
+
     std::size_t offset{};
 
     handler_setup_result(std::error_code ec) noexcept : ec(ec) {}
+
     handler_setup_result(std::size_t offset) noexcept : offset(offset) {}
 
     friend bool operator==(const handler_setup_result&, const handler_setup_result&) = default;
 };
 
+/// TODO: document
 template <class T>
 concept response_handler = requires(
     T& handler,
@@ -44,7 +50,7 @@ concept response_handler = requires(
     { handler.on_message(msg, offset, err) };
 };
 
-// Type-erased reference to a response handler
+/// Type-erased reference to a response handler
 class response_handler_ref
 {
     using setup_fn = handler_setup_result (*)(void*, const request&, std::size_t);
@@ -78,6 +84,7 @@ public:
     }
 
     handler_setup_result setup(const request& req, std::size_t offset) { return setup_(obj_, req, offset); }
+
     void on_message(const any_request_message& req, std::size_t offset, extended_error& err)
     {
         return on_message_(obj_, req, offset, err);

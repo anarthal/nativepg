@@ -79,8 +79,8 @@ jobs:
         id: restore-boost
         uses: actions/cache/restore@v5
         with:
-          path: /opt/boost
-          key: ${{ matrix.id }}-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
+          path: ~/boost
+          key: boost-${{ matrix.id }}-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
 
       - name: Setup Boost
         if: steps.restore-boost.outputs.cache-hit != 'true'
@@ -90,8 +90,8 @@ jobs:
         if: steps.restore-boost.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
-          path: /opt/boost
-          key: ${{ matrix.id }}-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
+          path: ~/boost
+          key: boost-${{ matrix.id }}-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
 
       - name: Build the code and run the tests
         env:
@@ -101,7 +101,7 @@ jobs:
           cd __build
           cmake \
             -G Ninja \
-            -DCMAKE_PREFIX_PATH=/opt/boost \
+            -DCMAKE_PREFIX_PATH=$HOME/boost \
             -DCMAKE_BUILD_TYPE=${{ matrix.build-type }} \
             -DCMAKE_CXX_STANDARD=${{ matrix.cxxstd }} \
             -DNATIVEPG_COROSIO_API=ON \
@@ -123,19 +123,12 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
 
-      # /opt is root-owned in the runners. Make it ours, so that both the cache
-      # action and b2 install can write there without sudo
-      - name: Create the Boost install directory
-        run: |
-          sudo mkdir -p /opt/boost
-          sudo chown "$(id -un)" /opt/boost
-
       - name: Restore Boost from cache
         id: restore-boost
         uses: actions/cache/restore@v5
         with:
-          path: /opt/boost
-          key: docs-ubuntu-26.04-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
+          path: ~/boost
+          key: boost-docs-ubuntu-26.04-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
 
       - name: Setup Boost
         if: steps.restore-boost.outputs.cache-hit != 'true'
@@ -145,8 +138,8 @@ jobs:
         if: steps.restore-boost.outputs.cache-hit != 'true'
         uses: actions/cache/save@v5
         with:
-          path: /opt/boost
-          key: docs-ubuntu-26.04-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
+          path: ~/boost
+          key: boost-docs-ubuntu-26.04-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
 
       - name: Setup Node
         uses: actions/setup-node@v7
@@ -162,7 +155,7 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -e
-          export CMAKE_PREFIX_PATH=/opt/boost # Required by MrDocs
+          export CMAKE_PREFIX_PATH=$HOME/boost # Required by MrDocs
           npm ci
           npx antora --url "https://anarthal.github.io/nativepg/docs/${{ github.ref_name }}" --log-format=pretty --stacktrace --log-level info playbook.yml
 

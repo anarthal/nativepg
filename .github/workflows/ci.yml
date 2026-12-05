@@ -200,48 +200,11 @@ jobs:
           name: docs-html
           path: site
 
-      - name: Generate the site root
-        run: |
-          set -e
-          mkdir site-root
-
-          # Antora emits the UI bundle into a directory named "_", which
-          # GitHub Pages would otherwise ignore
-          touch site-root/.nojekyll
-
-          # Make the site root point to the default version
-          cat > site-root/index.html <<EOF
-          <!DOCTYPE html>
-          <html lang="en">
-          <head>
-            <meta charset="utf-8">
-            <title>nativepg documentation</title>
-            <meta http-equiv="refresh" content="0; url=./docs/${DEFAULT_VERSION}/">
-            <link rel="canonical" href="./docs/${DEFAULT_VERSION}/">
-          </head>
-          <body>
-            <p><a href="./docs/${DEFAULT_VERSION}/">nativepg documentation</a></p>
-          </body>
-          </html>
-          EOF
-
-      # clean: false, so that the versions already published aren't removed.
-      # This is usually a no-op, and the action skips the commit
-      - name: Publish the site root
-        uses: JamesIves/github-pages-deploy-action@v4
-        with:
-          branch: gh-pages
-          folder: site-root
-          clean: false
-          commit-message: "Deploy the site root (${{ github.sha }})"
-
-      # clean: true only deletes stale files under target-folder, so this
-      # replaces the current version entirely and leaves the others untouched
       - name: Publish this version
         uses: JamesIves/github-pages-deploy-action@v4
         with:
           branch: gh-pages
           folder: site
           target-folder: docs/${{ env.DOCS_VERSION }}
-          clean: true
+          clean: true # only deletes stale files under target-folder. Doesn't affect other versions
           commit-message: "Deploy docs for ${{ env.DOCS_VERSION }} (${{ github.sha }})"

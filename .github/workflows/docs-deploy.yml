@@ -1,0 +1,95 @@
+name: Deploy docs
+
+on:
+  push:
+    branches: [master]
+    tags: ['*']
+
+# Never run two deployments at once: they all push to the same branch
+concurrency:
+  group: docs-deploy
+  cancel-in-progress: false
+
+jobs:
+  build:
+    uses: ./.github/workflows/docs.yml
+    with:
+      version: ${{ github.ref_name }}
+
+  deploy:
+    name: Publish to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+
+    env:
+      # "master" for pushes to master, the tag name for tags
+      DOCS_VERSION: ${{ github.ref_name }}
+      # The version the site root redirects to
+      DEFAULT_VERSION: master
+
+    steps:
+      - name: Download the generated site
+        uses: actions/download-artifact@v4
+        with:
+          name: docs-html
+          path: html
+
+      - name: Checkout the gh-pages branch
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          repo_url="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if ! git clone --depth 1 --branch gh-pages "$repo_url" gh-pages; then
+            echo "The gh-pages branch doesn't exist yet, creating it"
+            git init -b gh-pages gh-pages
+            git -C gh-pages remote add origin "$repo_url"
+          fi
+
+      - name: Place the new version in the site
+        run: |
+          set -e
+
+          # Replace this version entirely, leaving the other ones untouched
+          rm -rf "gh-pages/docs/${DOCS_VERSION}"
+          mkdir -p "gh-pages/docs/${DOCS_VERSION}"
+          cp -R html/. "gh-pages/docs/${DOCS_VERSION}/"
+
+          # Antora emits the UI bundle into a directory named "_", which
+          # GitHub Pages would otherwise ignore
+          touch gh-pages/.nojekyll
+
+          # Make the site root point to the default version
+          cat > gh-pages/index.html <<EOF
+          <!DOCTYPE html>
+          <html lang="en">
+          <head>
+            <meta charset="utf-8">
+            <title>nativepg documentation</title>
+            <meta http-equiv="refresh" content="0; url=./docs/${DEFAULT_VERSION}/">
+            <link rel="canonical" href="./docs/${DEFAULT_VERSION}/">
+          </head>
+          <body>
+            <p><a href="./docs/${DEFAULT_VERSION}/">nativepg documentation</a></p>
+          </body>
+          </html>
+          EOF
+
+      - name: Push
+        working-directory: gh-pages
+        run: |
+          set -e
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then
+            echo "The documentation didn't change, nothing to push"
+          else
+            git commit -m "Deploy docs for ${DOCS_VERSION} (${GITHUB_SHA})"
+            git push origin gh-pages
+          fi

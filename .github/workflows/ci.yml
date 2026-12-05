@@ -113,28 +113,23 @@ jobs:
   docs:
     name: Build the documentation
     runs-on: ubuntu-latest
-    container: ghcr.io/anarthal/cpp-ci-containers/build-gcc13
+    container: ghcr.io/anarthal/cpp-ci-containers/build-clang20
     defaults:
       run:
         shell: bash
-
-    env:
-      # MrDocs needs to configure the project to get a compilation database,
-      # so it needs the same dependencies as a regular build
-      CMAKE_PREFIX_PATH: /opt/boost
 
     steps:
       - name: Checkout
         uses: actions/checkout@v6
 
-      # The cache key matches the one used by the gcc13-debug job above,
+      # The cache key matches the one used by the clang20-debug job above,
       # so we usually get a hit and don't need to build Boost here
       - name: Restore Boost from cache
         id: restore-boost
         uses: actions/cache/restore@v5
         with:
           path: /opt/boost
-          key: gcc13-debug-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
+          key: clang20-debug-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
 
       - name: Setup Boost
         if: steps.restore-boost.outputs.cache-hit != 'true'
@@ -145,39 +140,25 @@ jobs:
         uses: actions/cache/save@v5
         with:
           path: /opt/boost
-          key: gcc13-debug-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
+          key: clang20-debug-boost-${{ env.BOOST_VERSION }}-${{ env.BOOST_CAPY_COMMIT }}-${{ env.BOOST_COROSIO_COMMIT }}
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
           cache: npm
           cache-dependency-path: doc/package-lock.json
 
-      # Note: don't cache Antora's cache directory. It holds the MrDocs binaries
-      # and the UI bundle snapshot, neither of which is properly versioned
       - name: Build the documentation
         working-directory: doc
         env:
-          # Only set when the result is going to be published, so that the site
-          # is generated with the absolute URL it will have once deployed.
-          # Empty on PRs, where we just check that the docs build.
-          DOCS_VERSION: ${{ (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/tags/')) && github.ref_name || '' }}
           # Used by the C++ reference extension to query the MrDocs releases
           # without hitting GitHub's anonymous rate limits
           GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -e
-
-          antora_args=()
-          if [ -n "$DOCS_VERSION" ]; then
-            owner="${GITHUB_REPOSITORY%%/*}"
-            repo="${GITHUB_REPOSITORY#*/}"
-            antora_args+=(--url "https://${owner}.github.io/${repo}/docs/${DOCS_VERSION}")
-          fi
-
+          export CMAKE_PREFIX_PATH=/opt/boost # Required by MrDocs
           npm ci
-          npx antora "${antora_args[@]}" --log-format=pretty --stacktrace --log-level info playbook.yml
+          npx antora --url "https://anarthal.github.io/nativepg/docs/${{ github.ref_name }}" --log-format=pretty --stacktrace --log-level info playbook.yml
 
       - name: Upload the generated site
         uses: actions/upload-artifact@v4

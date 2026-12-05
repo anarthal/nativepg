@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+        <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>html.fonts-loading{visibility:hidden;opacity:0}</style>
+<script>document.documentElement.classList.add('fonts-loading');</script>
+
+<link rel="preload" href="../../../../_/font/NotoSansDisplay.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../../../../_/font/NotoSansDisplay-Italic.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../../../../_/font/MonaspaceNeon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../../../../_/font/MonaspaceXenon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+
+<script>
+(function() {
+  'use strict';
+  
+  var revealed = false;
+  
+  var reveal = function() {
+    if (revealed) return;
+    revealed = true;
+    document.documentElement.classList.remove('fonts-loading');
+  };
+  
+  setTimeout(reveal, 3000);
+  
+  if (!('FontFace' in window) || !('fonts' in document)) {
+    setTimeout(reveal, 100);
+    return;
+  }
+  
+  var uiRoot = '../../../../_';
+  var fonts = [
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay.woff2',
+      descriptors: { style: 'normal', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay-Italic.woff2',
+      descriptors: { style: 'italic', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Monaspace Neon', 
+      url: uiRoot + '/font/MonaspaceNeon-Var.woff2',
+      descriptors: { style: 'normal', weight: '400' }
+    },
+    { 
+      family: 'Monaspace Xenon', 
+      url: uiRoot + '/font/MonaspaceXenon-Var.woff2',
+      descriptors: { style: 'italic', weight: '400' }
+    }
+  ];
+  
+  var loadPromises = fonts.map(function(f) {
+    try {
+      var face = new FontFace(f.family, 'url("' + f.url + '")', f.descriptors);
+      return face.load().then(function(loaded) {
+        document.fonts.add(loaded);
+        return loaded;
+      }).catch(function() {
+        return null;
+      });
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  });
+  
+  Promise.all(loadPromises)
+    .then(function() {
+      return document.fonts.ready;
+    })
+    .then(reveal)
+    .catch(reveal);
+})();
+</script>    <title>nativepg::protocol::error&lowbar;response :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/protocol/error_response.html">
+  <meta name="generator" content="Antora 3.2.3">
+    <link rel="stylesheet" href="../../../../_/css/boostlook.css">
+    <link rel="stylesheet" href="../../../../_/css/site.css">
+    <link rel="stylesheet" href="../../../../_/css/vendor/tabs.css">
+    <script>
+    (function() {
+      if (window.self !== window.top) return;
+      var theme = localStorage.getItem('antora-theme');
+      if (!theme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        theme = 'dark';
+      }
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+    })();
+    </script>
+    <script>var uiRootPath = '../../../../_'</script>
+<link rel="icon" href="../../../../_/img/favicons/favicon.ico" type="image/x-icon">
+    <!-- Favicon configuration -->
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../../_/img/favicons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../../_/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../../_/img/favicons/favicon-16x16.png">
+    <link rel="manifest" href="../../../../_/img/favicons/site.webmanifest">
+    <link rel="shortcut icon" href="../../../../_/img/favicons/favicon.ico">
+  </head>
+  <body class="article toc2 toc-left">
+    <div class="boostlook">
+   <div id="header">
+      <div id="toc" class="nav-container toc2" data-component="nativepg" data-version="">
+  <aside class="nav">
+    <button class="nav-close"></button>
+    <div class="panels">
+      <div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+      <div class="title-row">
+        <h3 class="title"><a href="../../../index.html">nativepg</a></h3>
+        <button class="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme" style="display:none">
+  <i class="fas fa-sun theme-icon-light"></i>
+  <i class="fas fa-moon theme-icon-dark"></i>
+</button>      </div>
+      <ul class="nav-list">
+        <ul class="nav-list">
+        <li class="" data-depth="1">
+            <a class="nav-link" href="../../../index.html">Introduction</a>
+        </li>
+              <li class="" data-depth="1">
+            <a class="nav-link" href="../../../reference.html">Reference</a>
+        </li>
+        </ul>
+  </ul>
+  </nav>
+</div>
+    </div>
+  </aside>
+</div>
+  </div>  <div id="content">
+    <article class="doc max-width-reset">
+  <div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li>
+      <a href="../../../index.html" aria-label="Home: nativepg">
+        <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
+      </a>
+    </li>
+    <li><a href="error_response.html"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/protocol.html">protocol</a>::error&lowbar;response</a></li>
+  </ul>
+</nav>
+<div class="spirit-nav">
+    <a class="disabled" accesskey="u" aria-disabled="true" tabindex="-1">
+      <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
+    </a>
+</div></div>
+    <h1 class="page"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/protocol.html">protocol</a>::error&lowbar;response</h1>
+  <div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>TODO&colon; document</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_synopsis"><a class="anchor" href="#_synopsis"></a>Synopsis</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/protocol/notice_error.hpp#L104">nativepg&sol;protocol&sol;notice&lowbar;error&period;hpp</a>&gt;</code></p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">struct error&lowbar;response
+    : <a href="error_notice_fields.html" class="xref page">error&lowbar;notice&lowbar;fields</a></code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_base_classes"><a class="anchor" href="#_base_classes"></a>Base Classes</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><code><a href="error_notice_fields.html" class="xref page">error&lowbar;notice&lowbar;fields</a></code></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Errors and notices&period; error&lowbar;response and notice&lowbar;response share the same structure All of the fields are optional, and user&hyphen;defined functions may use them as they like, so we tolerate almost anything in them</p></td>
+</tr>
+</tbody>
+</table>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_data_members"><a class="anchor" href="#_data_members"></a>Data Members</h2>
+<div class="sectionbody">
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/severity.html" class="xref page"><code>severity</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Severity&colon; the field contents are ERROR, FATAL, or PANIC (in an error message), or WARNING, NOTICE, DEBUG, INFO, or LOG (in a notice message)&period; Non&hyphen;localized&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/localized_severity.html" class="xref page"><code>localized&lowbar;severity</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Severity&colon; the field contents are ERROR, FATAL, or PANIC (in an error message), or WARNING, NOTICE, DEBUG, INFO, or LOG (in a notice message), or a localized translation of one of these&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/sqlstate.html" class="xref page"><code>sqlstate</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">SQLSTATE code</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/message.html" class="xref page"><code>message</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Message&colon; the primary human&hyphen;readable error message&period; This should be accurate but terse (typically one line)&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/detail.html" class="xref page"><code>detail</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Detail&colon; an optional secondary error message carrying more detail about the problem&period; Might run to multiple lines&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/hint.html" class="xref page"><code>hint</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Hint&colon; an optional suggestion what to do about the problem&period; This is intended to differ from Detail in that it offers advice (potentially inappropriate) rather than hard facts&period; Might run to multiple lines&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/position.html" class="xref page"><code>position</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Position&colon; the field value is a decimal ASCII integer, indicating an error cursor position as an index into the original query string&period; The first character has index 1, and positions are measured in characters not bytes&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/internal_position.html" class="xref page"><code>internal&lowbar;position</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Internal position&colon; this is defined the same as the P field, but it is used when the cursor position refers to an internally generated command rather than the one submitted by the client&period; The q field will always appear when this field appears&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/internal_query.html" class="xref page"><code>internal&lowbar;query</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Internal query&colon; the text of a failed internally&hyphen;generated command&period; This could be, for example, an SQL query issued by a PL&sol;pgSQL function&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/where.html" class="xref page"><code>where</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Where&colon; an indication of the context in which the error occurred&period; Presently this includes a call stack traceback of active procedural language functions and internally&hyphen;generated queries&period; The trace is one entry per line, most recent first&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/schema_name.html" class="xref page"><code>schema&lowbar;name</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Schema name&colon; if the error was associated with a specific database object, the name of the schema containing that object, if any&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/table_name.html" class="xref page"><code>table&lowbar;name</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Table name&colon; if the error was associated with a specific table, the name of the table&period; (Refer to the schema name field for the name of the table&apos;s schema&period;)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/column_name.html" class="xref page"><code>column&lowbar;name</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Column name&colon; if the error was associated with a specific table column, the name of the column&period; (Refer to the schema and table name fields to identify the table&period;)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/data_type_name.html" class="xref page"><code>data&lowbar;type&lowbar;name</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Data type name&colon; if the error was associated with a specific data type, the name of the data type&period; (Refer to the schema name field for the name of the data type&apos;s schema&period;)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/constraint_name.html" class="xref page"><code>constraint&lowbar;name</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Constraint name&colon; if the error was associated with a specific constraint, the name of the constraint&period; Refer to fields listed above for the associated table or domain&period; (For this purpose, indexes are treated as constraints, even if they weren&apos;t created with constraint syntax&period;)</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/file_name.html" class="xref page"><code>file&lowbar;name</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">File&colon; the file name of the source&hyphen;code location where the error was reported&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/line_number.html" class="xref page"><code>line&lowbar;number</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Line&colon; the line number of the source&hyphen;code location where the error was reported&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="error_notice_fields/routine.html" class="xref page"><code>routine</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Routine&colon; the name of the source&hyphen;code routine reporting the error&period;</p></td>
+</tr>
+</tbody>
+</table>
+<div class="paragraph">
+<p><span class="small">Created with <a href="https://www.mrdocs.com">MrDocs</a></span></p>
+</div>
+</div>
+</div>
+  <div class="edit-this-page">
+  </div>
+  </article>
+</div>
+  <div id="footer">
+  <script id="site-script" src="../../../../_/js/site.js" data-ui-root-path="../../../../_"></script>
+<script async src="../../../../_/js/vendor/highlight.js"></script>
+<script async src="../../../../_/js/vendor/tabs.js" data-sync-storage-key="preferred-tab"></script>
+</div>
+</div>
+  </body>
+</html>

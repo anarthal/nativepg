@@ -1,6 +1,21 @@
-# nativepg: a native Postgres protocol library for C++
+# nativepg: an async C++20 PostgreSQL client library based on Boost.Capy
+
+- Asynchronous, based on C++20 coroutines.
+- Based on Boost.Capy and Boost.Corosio (TODO: link).
+- Native connector: fresh implementation of the protocol. Does not use `libq`.
+- Focused on efficient patterns: easy pipelining, multiplexing, connection pools.
+- Low-level primitives if you need them: low-level I/O functions, protocol library.
+
+Note: need Asio support? Please comment on (TODO: link) this discussion.
+We're trying to figure out if we need it or not.
 
 This library aims to be the equivalent of Boost.MySQL for the PostgreSQL database.
+
+## Installation
+
+(TODO: claude please replicate what we do in CI here).
+
+## Quick tutorial
 
 Scope:
 

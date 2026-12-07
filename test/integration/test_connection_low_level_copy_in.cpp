@@ -29,7 +29,7 @@
 #include <vector>
 
 #include "nativepg/client_errc.hpp"
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/exclusivity.hpp"
 #include "nativepg/exec_state.hpp"
 #include "nativepg/extended_error.hpp"
@@ -40,7 +40,7 @@
 #include "nativepg/responses/response_handler.hpp"
 #include "nativepg/sqlstate_cond.hpp"
 #include "nativepg/write_status.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/exec_state_utils.hpp"
 #include "test_utils/printing.hpp"
@@ -68,7 +68,7 @@ using boost::describe::operators::operator==;
 using boost::describe::operators::operator<<;
 
 // Sends the entire buffer as copy data, in as many calls as it takes
-capy::task<capy::results<>> write_all_copy_data(co_connection& conn, exec_state& st, std::string_view buff)
+capy::task<capy::results<>> write_all_copy_data(connection& conn, exec_state& st, std::string_view buff)
 {
     while (!buff.empty())
     {
@@ -81,7 +81,7 @@ capy::task<capy::results<>> write_all_copy_data(co_connection& conn, exec_state&
 }
 
 // Reads until st.write_phase() is copy_data
-capy::task<capy::results<>> read_until_copy_data(co_connection& conn, exec_state& st)
+capy::task<capy::results<>> read_until_copy_data(connection& conn, exec_state& st)
 {
     while (st.write_phase() == write_status::waiting_for_reader)
     {
@@ -92,7 +92,7 @@ capy::task<capy::results<>> read_until_copy_data(co_connection& conn, exec_state
     co_return {};
 }
 
-capy::task<capy::results<>> read_until_done(co_connection& conn, exec_state& st)
+capy::task<capy::results<>> read_until_done(connection& conn, exec_state& st)
 {
     while (!st.read_done())
     {
@@ -104,7 +104,7 @@ capy::task<capy::results<>> read_until_done(co_connection& conn, exec_state& st)
 }
 
 capy::task<> check_copy_rows(
-    co_connection& conn,
+    connection& conn,
     std::span<const row_copy> expected,
     boost::source_location loc = BOOST_CURRENT_LOCATION
 )

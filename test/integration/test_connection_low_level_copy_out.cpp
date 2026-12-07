@@ -14,14 +14,14 @@
 #include <string_view>
 #include <system_error>
 
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/exec_state.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/command_info.hpp"
 #include "nativepg/responses/copy_out_handler.hpp"
 #include "nativepg/sqlstate_cond.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/printing.hpp"
 #include "test_utils/test_cond_eq.hpp"

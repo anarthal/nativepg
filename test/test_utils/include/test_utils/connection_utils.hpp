@@ -5,8 +5,8 @@
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
 
-#ifndef NATIVEPG_CO_CONNECTION_UTILS_HPP
-#define NATIVEPG_CO_CONNECTION_UTILS_HPP
+#ifndef NATIVEPG_CONNECTION_UTILS_HPP
+#define NATIVEPG_CONNECTION_UTILS_HPP
 
 #include <boost/capy/task.hpp>
 
@@ -14,7 +14,7 @@
 #include <string>
 #include <string_view>
 
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/connect_params.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/check.hpp"
@@ -26,13 +26,13 @@ namespace nativepg::test {
 // Establish a connection and returns it.
 // Calls std::terminate() on failure. Use only for tests where
 // having a working connection is a absolutely required
-boost::capy::task<co_connection> establish_connection(
+boost::capy::task<connection> establish_connection(
     const connect_params& params = default_connect_params(),
     boost::source_location loc = BOOST_CURRENT_LOCATION
 );
 
 boost::capy::task<bool> checked_exec(
-    co_connection& conn,
+    connection& conn,
     const request& req,
     response_handler_ref handler,
     boost::source_location loc = BOOST_CURRENT_LOCATION
@@ -40,7 +40,7 @@ boost::capy::task<bool> checked_exec(
 
 template <response_handler Handler>
 boost::capy::task<bool> checked_exec(
-    co_connection& conn,
+    connection& conn,
     const request& req,
     Handler handler,
     boost::source_location loc = BOOST_CURRENT_LOCATION
@@ -50,7 +50,7 @@ boost::capy::task<bool> checked_exec(
 }
 
 inline boost::capy::task<bool> checked_exec(
-    co_connection& conn,
+    connection& conn,
     const request& req,
     boost::source_location loc = BOOST_CURRENT_LOCATION
 )
@@ -59,7 +59,7 @@ inline boost::capy::task<bool> checked_exec(
 }
 
 inline boost::capy::task<bool> checked_exec(
-    co_connection& conn,
+    connection& conn,
     std::string_view sql,
     boost::source_location loc = BOOST_CURRENT_LOCATION
 )
@@ -71,7 +71,7 @@ inline boost::capy::task<bool> checked_exec(
 
 // Runs a plain request and checks it produces its own response (detects de-syncs)
 boost::capy::task<bool> check_connection_usable(
-    co_connection& conn,
+    connection& conn,
     boost::source_location loc = BOOST_CURRENT_LOCATION
 );
 
@@ -84,27 +84,27 @@ std::string set_session_var_query(std::string_view value);
 
 // Sets the session variable, failing the test if the query errors
 boost::capy::task<bool> set_session_var(
-    co_connection& conn,
+    connection& conn,
     std::string_view value,
     boost::source_location loc = BOOST_CURRENT_LOCATION
 );
 
 // Reads the session variable back. Returns an empty optional if it was never set
 boost::capy::task<std::optional<std::string>> get_session_var(
-    co_connection& conn,
+    connection& conn,
     boost::source_location loc = BOOST_CURRENT_LOCATION
 );
 
 // Asks the server to kill the backend serving us. It answers with a FATAL error
 // and closes the socket, so the connection ends up in a fatal error state
 boost::capy::task<bool> break_connection(
-    co_connection& conn,
+    connection& conn,
     boost::source_location loc = BOOST_CURRENT_LOCATION
 );
 
 // Raises a notification and makes sure it has been read into the cache
 boost::capy::task<bool> cache_notification(
-    co_connection& conn,
+    connection& conn,
     std::string_view channel,
     std::string_view payload,
     boost::source_location loc = BOOST_CURRENT_LOCATION

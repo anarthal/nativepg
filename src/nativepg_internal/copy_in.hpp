@@ -27,7 +27,7 @@
 
 #include "nativepg/capy-stub/io/any_buffer_source.hpp"
 #include "nativepg/client_errc.hpp"
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/exclusivity.hpp"
 #include "nativepg/exec_state.hpp"
 #include "nativepg/extended_error.hpp"
@@ -165,7 +165,7 @@ public:
 // Adapts write_some_copy_data into capy::WriteStream
 struct copy_in_stream_adaptor
 {
-    co_connection* conn_ptr;
+    connection* conn_ptr;
     exec_state* st_ptr;
 
     template <boost::capy::ConstBufferSequence Buffers>
@@ -178,7 +178,7 @@ struct copy_in_stream_adaptor
 // Runs a single Copy-in operation until termination.
 // Only transport failures are reported: anything else is recorded in copy_ec.
 inline boost::capy::task<boost::capy::results<>> run_copy(
-    co_connection& conn,
+    connection& conn,
     exec_state& st,
     boost::capy::any_buffer_source& source,
     const copy_in_handler& handler,
@@ -221,7 +221,7 @@ inline boost::capy::task<boost::capy::results<>> run_copy(
 // Writer side of copy_in
 // Only transport failures are reported: anything else is recorded in copy_ec.
 inline boost::capy::task<boost::capy::results<>> copy_in_writer(
-    co_connection& conn,
+    connection& conn,
     exec_state& st,
     boost::capy::any_buffer_source& source,
     const copy_in_handler& handler,
@@ -260,7 +260,7 @@ inline boost::capy::task<boost::capy::results<>> copy_in_writer(
 
 // Reader side of copy_in
 inline boost::capy::task<boost::capy::results<>> copy_in_reader(
-    co_connection& conn,
+    connection& conn,
     exec_state& st,
     copy_in_channel& channel
 )
@@ -278,7 +278,7 @@ inline boost::capy::task<boost::capy::results<>> copy_in_reader(
 }
 
 inline boost::capy::task<boost::capy::results<std::uint64_t>> copy_in(
-    co_connection& conn,
+    connection& conn,
     op_counter& pending_ops,
     const request& req,
     boost::capy::any_buffer_source source,

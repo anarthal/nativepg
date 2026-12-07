@@ -15,7 +15,7 @@
 #include <string_view>
 #include <vector>
 
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/protocol/execute.hpp"
 #include "nativepg/request.hpp"
@@ -53,7 +53,7 @@ static void print_rows(std::span<const myrow> rows)
 static capy::task<> co_main()
 {
     // Create a connection
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
     diagnostics diag;
 
     // Connect

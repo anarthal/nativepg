@@ -27,19 +27,19 @@
 
 #include "nativepg/capy-stub/test/buffer_source.hpp"
 #include "nativepg/client_errc.hpp"
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/into.hpp"
 #include "nativepg/sqlstate_cond.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/printing.hpp"
 #include "test_utils/test_cond_eq.hpp"
 #include "test_utils/test_range_eq.hpp"
 #include "test_utils/test_string_contains.hpp"
 
-// Covers co_connection::copy_in
+// Covers connection::copy_in
 
 namespace capy = boost::capy;
 namespace corosio = boost::corosio;
@@ -65,7 +65,7 @@ const std::error_code source_error = std::make_error_code(std::errc::io_error);
 
 // TODO: duplicated
 capy::task<> check_copy_rows(
-    co_connection& conn,
+    connection& conn,
     std::span<const row_copy> expected,
     boost::source_location loc = BOOST_CURRENT_LOCATION
 )

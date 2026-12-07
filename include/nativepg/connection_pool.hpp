@@ -5,8 +5,8 @@
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
 
-#ifndef NATIVEPG_CO_CONNECTION_POOL_HPP
-#define NATIVEPG_CO_CONNECTION_POOL_HPP
+#ifndef NATIVEPG_CONNECTION_POOL_HPP
+#define NATIVEPG_CONNECTION_POOL_HPP
 
 #include <boost/assert.hpp>
 #include <boost/capy/concept/executor.hpp>
@@ -19,7 +19,7 @@
 #include <memory>
 #include <utility>
 
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/connect_params.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
@@ -31,12 +31,12 @@ namespace nativepg {
 namespace detail {
 class dedicated_pool_node;
 void return_connection(dedicated_pool_node&, bool should_reset);
-co_connection& get_connection(dedicated_pool_node&);
+connection& get_connection(dedicated_pool_node&);
 class dedicated_pool;  // TODO: I don't like this
 }  // namespace detail
 
 /// Configuration for the dedicated connections of the pool.
-/// I.e. the ones handed out by co_connection_pool::get_connection()
+/// I.e. the ones handed out by connection_pool::get_connection()
 struct dedicated_pool_params
 {
     /// The initial number of dedicated connections.
@@ -60,11 +60,11 @@ struct dedicated_pool_params
 };
 
 /// Configuration for the multiplexed connections of the pool.
-/// I.e. the ones used by co_connection_pool::exec()
+/// I.e. the ones used by connection_pool::exec()
 struct multiplexed_pool_params
 {
     /// Number of connections to create for multiplexing
-    /// (i.e. for co_connection_pool::exec()).
+    /// (i.e. for connection_pool::exec()).
     /// Must be greater than zero.
     std::size_t size{2u};
 };
@@ -139,15 +139,15 @@ public:
 
     /// Retrieves the underlying connection
     /// Precondition: `valid() == true`
-    co_connection& get() noexcept { return detail::get_connection(*node_); }
+    connection& get() noexcept { return detail::get_connection(*node_); }
 
     /// Retrieves the underlying connection
     /// Precondition: `valid() == true`
-    const co_connection& get() const noexcept { return detail::get_connection(*node_); }
+    const connection& get() const noexcept { return detail::get_connection(*node_); }
 
-    co_connection* operator->() noexcept { return &get(); }
+    connection* operator->() noexcept { return &get(); }
 
-    const co_connection* operator->() const noexcept { return &get(); }
+    const connection* operator->() const noexcept { return &get(); }
 
     /// Returns the connection to the pool, asking to skip reset.
     /// Precondition: `is_valid() == true`
@@ -204,7 +204,7 @@ public:
 ///   All async operations on the underlying connection must complete before returning
 ///   the connection to the pool (i.e. `has_ops_in_flight() == false`). Otherwise, the
 ///   behavior is undefined.
-/// Establishing a connection: performed in the background by run(), using co_connection::connect.
+/// Establishing a connection: performed in the background by run(), using connection::connect.
 ///   If session establishment fails or times out, pool_params::retry_interval is waited before
 ///   trying again. There is no retry limit.
 /// Keeping a connection healthy: if a connection hasn't been handed to the user
@@ -222,7 +222,7 @@ public:
 ///       a `DISCARD ALL`, and a call to clear_cached_notifications().
 ///       This is lighter than re-establishing the connection, but requires a round-trip to the server.
 ///     - Re-establishing the connection. This is the most drastic (and heavyweight) action.
-///   co_connection has some functions that indicate how clean a session is. The pool currently
+///   connection has some functions that indicate how clean a session is. The pool currently
 ///   looks for the following (although this may be expanded in the future):
 ///     - txn_status() is expected to be transaction_status::idle.
 ///     - is_connected() is expected to be true.
@@ -245,12 +245,12 @@ public:
 ///   afterwards, although broken ones are re-established.
 ///   Connections are created using the execution_context passed to the pool's constructor.
 ///   Connections used for multiplexing are never used for dedicated purposes, and vice versa.
-/// Establishing a connection: performed in the background by run(), using co_connection::connect.
+/// Establishing a connection: performed in the background by run(), using connection::connect.
 ///   If session establishment fails or times out, pool_params::retry_interval is waited before
 ///   trying again. There is no retry limit.
 /// Keeping a connection healthy: TODO: implement this.
 /// Using a connection with exec(): the pool routes the request to one of its multiplexed
-///   connections, acting as a load balancer. co_connection::exec() is used to execute the request.
+///   connections, acting as a load balancer. connection::exec() is used to execute the request.
 ///   You don't get to choose which connection executes the request; if you need to, use a dedicated
 ///   connection.
 /// Load balancing: the pool routes exec()'s to the connection that it considers least loaded.
@@ -268,35 +268,35 @@ public:
 ///   a healthy connection when run() completes fail with that same error.
 /// Lifetime rules: destroying a pool with outstanding exec() operations results in undefined behavior.
 ///   It is safe for run() to complete before all exec() operations complete.
-class co_connection_pool
+class connection_pool
 {
     struct impl;
     std::unique_ptr<impl> impl_;
 
-    co_connection_pool(boost::capy::execution_context& ctx, pool_params&& params, int);
+    connection_pool(boost::capy::execution_context& ctx, pool_params&& params, int);
 
 public:
     /// Throws if the params are invalid (e.g. negative timeouts).
-    co_connection_pool(boost::capy::execution_context& ctx, pool_params params)
-        : co_connection_pool(ctx, std::move(params), 0)
+    connection_pool(boost::capy::execution_context& ctx, pool_params params)
+        : connection_pool(ctx, std::move(params), 0)
     {
     }
 
     template <boost::capy::Executor Ex>
-    co_connection_pool(const Ex& ex, pool_params params)
-        : co_connection_pool(ex.context(), std::move(params), 0)
+    connection_pool(const Ex& ex, pool_params params)
+        : connection_pool(ex.context(), std::move(params), 0)
     {
     }
 
-    co_connection_pool(const co_connection_pool&) = delete;
+    connection_pool(const connection_pool&) = delete;
 
-    co_connection_pool& operator=(const co_connection_pool&) = delete;
+    connection_pool& operator=(const connection_pool&) = delete;
 
-    co_connection_pool(co_connection_pool&& other) = default;
+    connection_pool(connection_pool&& other) = default;
 
-    co_connection_pool& operator=(co_connection_pool&& other) noexcept;
+    connection_pool& operator=(connection_pool&& other) noexcept;
 
-    ~co_connection_pool();
+    ~connection_pool();
 
     bool valid() const noexcept { return impl_.get() != nullptr; }
 

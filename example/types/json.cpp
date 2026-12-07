@@ -18,7 +18,7 @@
 #include <iostream>
 #include <vector>
 
-#include "nativepg/connection.hpp"
+#include "nativepg/asio_connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/check.hpp"
@@ -42,7 +42,7 @@ struct jsonb_row
 BOOST_DESCRIBE_STRUCT(jsonb_row, (), (jb))
 
 // JSON to types::pg_json (TEXT)
-static asio::awaitable<void> json_text_example(connection& conn)
+static asio::awaitable<void> json_text_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -75,7 +75,7 @@ static asio::awaitable<void> json_text_example(connection& conn)
 }
 
 // JSON to types::pg_json (BINARY)
-static asio::awaitable<void> json_binary_example(connection& conn)
+static asio::awaitable<void> json_binary_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -108,7 +108,7 @@ static asio::awaitable<void> json_binary_example(connection& conn)
 }
 
 // JSONB to types::pg_jsonb (TEXT)
-static asio::awaitable<void> jsonb_text_example(connection& conn)
+static asio::awaitable<void> jsonb_text_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -141,7 +141,7 @@ static asio::awaitable<void> jsonb_text_example(connection& conn)
 }
 
 // JSONB to types::pg_jsonb (BINARY)
-static asio::awaitable<void> jsonb_binary_example(connection& conn)
+static asio::awaitable<void> jsonb_binary_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -176,7 +176,7 @@ static asio::awaitable<void> jsonb_binary_example(connection& conn)
 static asio::awaitable<void> co_main()
 {
     // Create a connection
-    connection conn{co_await asio::this_coro::executor};
+    asio_connection conn{co_await asio::this_coro::executor};
 
     // Connect
     co_await conn.async_connect(

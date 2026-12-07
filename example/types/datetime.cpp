@@ -21,7 +21,7 @@
 #include <string_view>
 #include <vector>
 
-#include "nativepg/connection.hpp"
+#include "nativepg/asio_connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/into.hpp"
@@ -69,7 +69,7 @@ struct interval_row
 BOOST_DESCRIBE_STRUCT(interval_row, (), (iv))
 
 // DATE to std::chrono::days
-static asio::awaitable<void> date_text_example(connection& conn)
+static asio::awaitable<void> date_text_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -96,7 +96,7 @@ static asio::awaitable<void> date_text_example(connection& conn)
                   << duration << ")" << std::endl;
 }
 
-static asio::awaitable<void> date_binary_example(connection& conn)
+static asio::awaitable<void> date_binary_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -128,7 +128,7 @@ static asio::awaitable<void> date_binary_example(connection& conn)
 }
 
 // TIME to std::chrono::microseconds
-static asio::awaitable<void> time_text_example(connection& conn)
+static asio::awaitable<void> time_text_example(asio_connection& conn)
 {
     // Start timing this method
     auto start = std::chrono::high_resolution_clock::now();
@@ -156,7 +156,7 @@ static asio::awaitable<void> time_text_example(connection& conn)
                   << duration << ")" << std::endl;
 }
 
-static asio::awaitable<void> time_binary_example(connection& conn)
+static asio::awaitable<void> time_binary_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -188,7 +188,7 @@ static asio::awaitable<void> time_binary_example(connection& conn)
 }
 
 // TIMETZ to pg_timetz
-static asio::awaitable<void> timetz_text_example(connection& conn)
+static asio::awaitable<void> timetz_text_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -217,7 +217,7 @@ static asio::awaitable<void> timetz_text_example(connection& conn)
                   << std::endl;
 }
 
-static asio::awaitable<void> timetz_binary_example(connection& conn)
+static asio::awaitable<void> timetz_binary_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -252,7 +252,7 @@ static asio::awaitable<void> timetz_binary_example(connection& conn)
 }
 
 // TIMESTAMP to pg_timestamp
-static asio::awaitable<void> timestamp_text_example(connection& conn)
+static asio::awaitable<void> timestamp_text_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -279,7 +279,7 @@ static asio::awaitable<void> timestamp_text_example(connection& conn)
                   << " (in " << duration << ")" << std::endl;
 }
 
-static asio::awaitable<void> timestamp_binary_example(connection& conn)
+static asio::awaitable<void> timestamp_binary_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -311,7 +311,7 @@ static asio::awaitable<void> timestamp_binary_example(connection& conn)
 }
 
 // TIMESTAMPTZ to pg_timestamptz
-static asio::awaitable<void> timestamptz_text_example(connection& conn)
+static asio::awaitable<void> timestamptz_text_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -339,7 +339,7 @@ static asio::awaitable<void> timestamptz_text_example(connection& conn)
                   << std::endl;
 }
 
-static asio::awaitable<void> timestamptz_binary_example(connection& conn)
+static asio::awaitable<void> timestamptz_binary_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -372,7 +372,7 @@ static asio::awaitable<void> timestamptz_binary_example(connection& conn)
 }
 
 // INTERVAL to pg_interval (TEXT)
-static asio::awaitable<void> interval_text_example(connection& conn)
+static asio::awaitable<void> interval_text_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -401,7 +401,7 @@ static asio::awaitable<void> interval_text_example(connection& conn)
 }
 
 // INTERVAL example (BINARY)
-static asio::awaitable<void> interval_binary_example(connection& conn)
+static asio::awaitable<void> interval_binary_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -436,7 +436,7 @@ static asio::awaitable<void> interval_binary_example(connection& conn)
 static asio::awaitable<void> co_main()
 {
     // Create a connection
-    connection conn{co_await asio::this_coro::executor};
+    asio_connection conn{co_await asio::this_coro::executor};
 
     // Connect
     co_await conn.async_connect(

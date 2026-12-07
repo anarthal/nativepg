@@ -24,8 +24,8 @@
 #include <vector>
 
 #include "nativepg/capy-stub/ex/async_condition.hpp"
-#include "nativepg/co_connection.hpp"
-#include "nativepg/co_connection_pool.hpp"
+#include "nativepg/connection.hpp"
+#include "nativepg/connection_pool.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/notification_vector.hpp"
 #include "nativepg/request.hpp"
@@ -44,7 +44,7 @@ class multiplexed_pool_node
 {
     std::size_t in_flight_requests_{};
     const pool_params* params_;
-    co_connection conn_;
+    connection conn_;
     multiplexed_pool_shared_state* st_;
 
     // TODO: duplicated
@@ -63,7 +63,7 @@ public:
     {
     }
 
-    co_connection& connection() { return conn_; }
+    connection& connection() { return conn_; }
 
     std::size_t in_flight_requests() const { return in_flight_requests_; }
 

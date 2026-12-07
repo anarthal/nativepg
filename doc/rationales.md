@@ -131,7 +131,7 @@ algorithm and TCP delayed ACK (as explained
 
 This library attempts to minimize latency. With Nagle enabled, in a pipelining
 scenario where several concurrent requests are issued (e.g. concurrent
-`co_connection::exec()` calls), only the first one will be sent to
+`connection::exec()` calls), only the first one will be sent to
 the server. The rest may be held until the first one is acknowledged.
 
 Note that both libpq and the Postgres server disable Nagle's algorithm
@@ -157,13 +157,13 @@ which implies knowing the connection's state.
 
 For us, the most valuable feature of Boost.Redis is automatic
 request pipelining. I chose to support this as a built-in in
-`co_connection::exec()`.
+`connection::exec()`.
 
 ## Why does `exec()` support automatic pipelining? Why not an exclusive `exec()`?
 
 [Benchmarks](../bench/README.md#are-multiplexed-connections-worth-it) show that pipelining
 can improve performance a lot. Automatic pipelining in `exec()` has
-[a cost](../bench/README.md#co_connectionexec-supports-multiplexing-how-much-overhead-does-this-add),
+[a cost](../bench/README.md#connectionexec-supports-multiplexing-how-much-overhead-does-this-add),
 but it is small enough to not implement a dedicated function.
 
 Having built-in pipelining in `exec()` also removes a pitfall for the user:
@@ -201,7 +201,7 @@ The bookkeeping information required to keep the connection running is minimal
 because we require that all requests end in either a `Sync` or a `Query`.
 This way, we can count `ReadyForQuery` messages to perform error recovery.
 
-## Why is `receive()` a member of `co_connection` rather than a dedicated listener type?
+## Why is `receive()` a member of `connection` rather than a dedicated listener type?
 
 A dedicated listener type was designed in some detail before being abandoned. It had
 `add_channels()`/`remove_channels()` mutating a desired set, reconciled by the receive
@@ -317,7 +317,7 @@ reads some notifications successfully and then
 encounters an error (e.g. network failure).
 In this case, the notifications are handed to the user,
 and the error is not reported. Because `receive()` is a member
-of `co_connection`, it can mark the connection as failed.
+of `connection`, it can mark the connection as failed.
 `receive()` already fulfilled its contract of reading at least
 one notification. Subsequent operations will encounter the
 error.
@@ -416,7 +416,7 @@ transitions to `write_status::copy_data`; otherwise, to `write_status::done`:
 
 ![write_status.svg](./write_status.svg)
 
-## In `co_connection`, `copy_in()` takes a `BufferSource`, but `copy_out()` takes a `WriteSink`. Why the asymmetry?
+## In `connection`, `copy_in()` takes a `BufferSource`, but `copy_out()` takes a `WriteSink`. Why the asymmetry?
 
 There is a general asymmetry between read and write operations regarding who owns buffer space.
 For write operations, the user owns the buffer (e.g. `request` owns a buffer, `write_some_copy_data`
@@ -447,7 +447,7 @@ This is viable, but it complicates the implementation a lot because:
 - Asynchronous messages might be interleaved with `CopyData` messages.
   E.g. a `NotificationResponse` might arrive if we are subscribed to a channel.
 
-## Why does `co_connection` attempt to detect fatal errors?
+## Why does `connection` attempt to detect fatal errors?
 
 First, for security. Some fatal errors imply that the client and
 server have become de-synchronized. If we received a message type
@@ -483,7 +483,7 @@ The user might inadvertently try to `read_some_response` again on the
 `exec_state`. We need a way to tell them that the operation is dead
 and not going to come back. It's not enough to cancel the current in-flight
 operation. Any successive operations on this `exec_state` should also fail.
-It's also not enough to check `co_connection::is_connected()`, because
+It's also not enough to check `connection::is_connected()`, because
 connections might be re-established, while a half-executed `exec_state`
 can't be recovered.
 
@@ -537,7 +537,7 @@ For this model to work, user sessions must not touch the connection in any way
 after returning it. The pool can't wait for in-flight operations either,
 because that would be a race condition. This leads to the precondition we're discussing.
 
-## What's this `co_connection::reset_exec_states()`?
+## What's this `connection::reset_exec_states()`?
 
 It exists for session cleanup within connection pools. Sessions might leave
 `exec_state` objects representing requests mid-execution.
@@ -555,16 +555,16 @@ auto [ec, conn] = co_await pool.get_connection();
 // Violates the "user sessions don't touch the connection after returning it" principle
 ```
 
-To make the above code well-defined, we call `co_connection::reset_exec_states()`
+To make the above code well-defined, we call `connection::reset_exec_states()`
 from the `pooled_connection` functions that return the connection to the pool.
 This moves `exec_state` abandonment into the user's session.
 
 Note: I don't like this. I think it's evidence that we allow too much
 flexibility in `exec_state`. Other designs will be explored in the future.
 
-## Why does `co_connection` have so many low-level primitives (like `clear_cached_notifications()`), instead of a `reset_session()` function?
+## Why does `connection` have so many low-level primitives (like `clear_cached_notifications()`), instead of a `reset_session()` function?
 
-I believe that `co_connection` should provide many low-level primitives
+I believe that `connection` should provide many low-level primitives
 that can be composed to build useful things. Users should be able to write
 connection pools themselves without relying on private APIs.
 

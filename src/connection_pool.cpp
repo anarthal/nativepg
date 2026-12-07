@@ -12,15 +12,15 @@
 #include <memory>
 #include <utility>
 
-#include "nativepg/co_connection.hpp"
-#include "nativepg/co_connection_pool.hpp"
+#include "nativepg/connection.hpp"
+#include "nativepg/connection_pool.hpp"
 #include "nativepg_internal/connection_pool/check_pool_params.hpp"
 #include "nativepg_internal/connection_pool/dedicated_pool.hpp"
 #include "nativepg_internal/connection_pool/multiplexed_pool.hpp"
 
 using namespace nativepg;
 
-struct nativepg::co_connection_pool::impl
+struct nativepg::connection_pool::impl
 {
     pool_params params;
     detail::dedicated_pool dedicated;
@@ -45,23 +45,23 @@ struct nativepg::co_connection_pool::impl
     }
 };
 
-co_connection_pool::co_connection_pool(boost::capy::execution_context& ctx, pool_params&& params, int)
+connection_pool::connection_pool(boost::capy::execution_context& ctx, pool_params&& params, int)
     : impl_(std::make_unique<impl>(ctx, std::move(params)))
 {
 }
 
-co_connection_pool& co_connection_pool::operator=(co_connection_pool&&) noexcept = default;
+connection_pool& connection_pool::operator=(connection_pool&&) noexcept = default;
 
-co_connection_pool::~co_connection_pool() = default;
+connection_pool::~connection_pool() = default;
 
-boost::capy::task<boost::capy::results<>> co_connection_pool::run() { return impl_->run(); }
+boost::capy::task<boost::capy::results<>> connection_pool::run() { return impl_->run(); }
 
-boost::capy::task<boost::capy::results<pooled_connection>> co_connection_pool::get_connection()
+boost::capy::task<boost::capy::results<pooled_connection>> connection_pool::get_connection()
 {
     return impl_->dedicated.get_connection();
 }
 
-boost::capy::task<boost::capy::results<>> co_connection_pool::exec(
+boost::capy::task<boost::capy::results<>> connection_pool::exec(
     const request& req,
     response_handler_ref handler,
     diagnostics* diag
@@ -81,4 +81,4 @@ void detail::return_connection(dedicated_pool_node& node, bool should_reset)
     node.mark_as_collectable(should_reset);
 }
 
-co_connection& detail::get_connection(dedicated_pool_node& node) { return node.connection(); }
+connection& detail::get_connection(dedicated_pool_node& node) { return node.connection(); }

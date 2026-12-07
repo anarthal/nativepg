@@ -12,15 +12,15 @@
 
 #include <system_error>
 
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/exec_state.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/check.hpp"
 #include "nativepg/responses/response_handler.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 
-// Covers co_connection::has_leftovers
+// Covers connection::has_leftovers
 
 namespace capy = boost::capy;
 using namespace nativepg;
@@ -31,7 +31,7 @@ namespace {
 // A connection that was never established has nothing to clean up
 capy::task<> test_never_connected()
 {
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
 
     BOOST_TEST_NOT(conn.has_leftovers());
 }

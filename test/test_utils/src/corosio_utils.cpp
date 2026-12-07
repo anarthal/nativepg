@@ -26,12 +26,12 @@
 #include <utility>
 #include <vector>
 
-#include "nativepg/co_connection_pool.hpp"
+#include "nativepg/connection_pool.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/into.hpp"
-#include "test_utils/co_connection_pool_utils.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_pool_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/printing.hpp"
 #include "test_utils/test_cond_eq.hpp"
@@ -92,12 +92,12 @@ bool nativepg::test::check_success(std::error_code ec, const diagnostics& diag, 
     return ok;
 }
 
-capy::task<nativepg::co_connection> nativepg::test::establish_connection(
+capy::task<nativepg::connection> nativepg::test::establish_connection(
     const connect_params& params,
     boost::source_location loc
 )
 {
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
 
     diagnostics diag;
     if (!check_success(co_await conn.connect(params, &diag), diag, loc))
@@ -112,7 +112,7 @@ capy::task<nativepg::co_connection> nativepg::test::establish_connection(
 }
 
 capy::task<bool> nativepg::test::checked_exec(
-    co_connection& conn,
+    connection& conn,
     const request& req,
     response_handler_ref handler,
     boost::source_location loc
@@ -123,7 +123,7 @@ capy::task<bool> nativepg::test::checked_exec(
     co_return check_success(ec, diag, loc);
 }
 
-capy::task<bool> nativepg::test::check_connection_usable(co_connection& conn, boost::source_location loc)
+capy::task<bool> nativepg::test::check_connection_usable(connection& conn, boost::source_location loc)
 {
     request req;
     req.add_query("SELECT $1 AS value", 1234);
@@ -139,7 +139,7 @@ std::string nativepg::test::set_session_var_query(std::string_view value)
 }
 
 capy::task<bool> nativepg::test::set_session_var(
-    co_connection& conn,
+    connection& conn,
     std::string_view value,
     boost::source_location loc
 )
@@ -148,7 +148,7 @@ capy::task<bool> nativepg::test::set_session_var(
 }
 
 capy::task<std::optional<std::string>> nativepg::test::get_session_var(
-    co_connection& conn,
+    connection& conn,
     boost::source_location loc
 )
 {
@@ -170,7 +170,7 @@ capy::task<std::optional<std::string>> nativepg::test::get_session_var(
     co_return std::move(rows[0].value);
 }
 
-capy::task<bool> nativepg::test::break_connection(co_connection& conn, boost::source_location loc)
+capy::task<bool> nativepg::test::break_connection(connection& conn, boost::source_location loc)
 {
     request req;
     req.add_query("SELECT pg_terminate_backend(pg_backend_pid())");
@@ -184,7 +184,7 @@ capy::task<bool> nativepg::test::break_connection(co_connection& conn, boost::so
 }
 
 capy::task<bool> nativepg::test::cache_notification(
-    co_connection& conn,
+    connection& conn,
     std::string_view channel,
     std::string_view payload,
     boost::source_location loc
@@ -196,7 +196,7 @@ capy::task<bool> nativepg::test::cache_notification(
     co_return co_await checked_exec(conn, req, check(), loc);
 }
 
-capy::task<> nativepg::test::with_pool_running(co_connection_pool& pool, capy::task<> body)
+capy::task<> nativepg::test::with_pool_running(connection_pool& pool, capy::task<> body)
 {
     static_cast<void>(co_await capy::when_any(
         [&]() -> capy::task<capy::results<>> {

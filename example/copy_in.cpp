@@ -35,7 +35,7 @@
 #include <vector>
 
 #include "nativepg/capy-stub/concept/buffer_source.hpp"
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
 
@@ -144,7 +144,7 @@ static void print_err(const char* prefix, std::error_code err, const diagnostics
 static capy::task<> co_main()
 {
     // Create a connection
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
     diagnostics diag;
 
     // Connect

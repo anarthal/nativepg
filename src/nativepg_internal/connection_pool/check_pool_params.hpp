@@ -12,7 +12,7 @@
 
 #include <stdexcept>
 
-#include "nativepg/co_connection_pool.hpp"
+#include "nativepg/connection_pool.hpp"
 
 namespace nativepg::detail {
 

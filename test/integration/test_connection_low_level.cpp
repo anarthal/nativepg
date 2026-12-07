@@ -26,7 +26,7 @@
 #include <vector>
 
 #include "nativepg/client_errc.hpp"
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/encoding.hpp"
 #include "nativepg/exclusivity.hpp"
 #include "nativepg/exec_state.hpp"
@@ -40,7 +40,7 @@
 #include "nativepg/responses/response.hpp"
 #include "nativepg/responses/response_handler.hpp"
 #include "nativepg/write_status.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/exec_state_utils.hpp"
 #include "test_utils/printing.hpp"
@@ -1281,7 +1281,7 @@ capy::task<> test_read_already_done()
 capy::task<> test_write_not_connected()
 {
     // Setup
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
 
     // Prepare
     request req;
@@ -1302,7 +1302,7 @@ capy::task<> test_write_not_connected()
 capy::task<> test_read_not_connected()
 {
     // Setup
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
 
     // Prepare
     request req;

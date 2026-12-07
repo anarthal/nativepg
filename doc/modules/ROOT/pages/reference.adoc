@@ -17,13 +17,13 @@
 
 |
 
-cpp:co_connection[]
+cpp:connection[]
 
-cpp:co_connection_pool[]
+cpp:connection_pool[]
 
 cpp:connect_params[]
 
-cpp:connection[]
+cpp:asio_connection[]
 
 cpp:dedicated_pool_params[]
 

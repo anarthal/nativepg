@@ -25,12 +25,12 @@
 #include "nativepg/capy-stub/concept/write_sink.hpp"
 #include "nativepg/capy-stub/test/write_sink.hpp"
 #include "nativepg/client_errc.hpp"
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/into.hpp"
 #include "nativepg/sqlstate_cond.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/printing.hpp"
 #include "test_utils/test_cond_eq.hpp"
@@ -38,7 +38,7 @@
 #include "test_utils/test_string_contains.hpp"
 #include "test_utils/yield.hpp"
 
-// Covers co_connection::copy_out
+// Covers connection::copy_out
 
 namespace capy = boost::capy;
 namespace corosio = boost::corosio;

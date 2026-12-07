@@ -16,7 +16,7 @@
 
 #include "nativepg/request.hpp"
 #include "nativepg/responses/into.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/test_range_eq.hpp"
 

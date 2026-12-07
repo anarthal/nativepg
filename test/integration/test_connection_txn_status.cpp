@@ -13,7 +13,7 @@
 
 #include <system_error>
 
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/exec_state.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/notification_vector.hpp"
@@ -25,7 +25,7 @@
 #include "nativepg/responses/resultset_callback.hpp"
 #include "nativepg/sqlstate_cond.hpp"
 #include "test_utils/ci_server.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/printing.hpp"
 #include "test_utils/test_cond_eq.hpp"
@@ -52,7 +52,7 @@ BOOST_DESCRIBE_STRUCT(row_int, (), (value))
 // A connection that was never connected reports idle
 capy::task<> test_before_connect()
 {
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
     BOOST_TEST_NOT(conn.is_connected());
     BOOST_TEST_EQ(conn.txn_status(), transaction_status::idle);
 }
@@ -64,7 +64,7 @@ capy::task<> test_connect_error()
     auto params = default_connect_params();
     params.password = "bad_password";
 
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
 
     auto [ec] = co_await conn.connect(params);
     test_cond_eq(ec, sqlstate_cond::invalid_password);
@@ -96,7 +96,7 @@ capy::task<> test_connect_error_after_connected()
 capy::task<> test_connect_success()
 {
     // Setup
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
     diagnostics diag;
 
     // Connect

@@ -48,7 +48,7 @@
 #include <vector>
 
 #include "bench_utils.hpp"
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/check.hpp"
 
@@ -68,7 +68,7 @@ constexpr int nsess = 100;
 
 struct bench_state
 {
-    std::vector<co_connection> conns;
+    std::vector<connection> conns;
     stats latency;  // shared by all sessions; they all run on the same executor
 
     bench_state(capy::executor_ref ex, std::size_t nconns)

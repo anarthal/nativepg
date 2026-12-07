@@ -20,7 +20,7 @@
 #include <iostream>
 #include <stop_token>
 
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/connect_params.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/notification_vector.hpp"
@@ -48,7 +48,7 @@ static void print_err(const char* prefix, std::error_code err, const diagnostics
     std::cout << '\n';
 }
 
-static capy::task<capy::results<>> read_notifications(co_connection& conn)
+static capy::task<capy::results<>> read_notifications(connection& conn)
 {
     // Re-used across iterations, so reading notifications doesn't allocate
     notification_vector notifications;
@@ -71,7 +71,7 @@ static capy::task<capy::results<>> read_notifications(co_connection& conn)
 static capy::task<capy::results<>> run_listener()
 {
     // Create a connection
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
 
     request req;
     req.add_simple_query("LISTEN \"mychannel\"");

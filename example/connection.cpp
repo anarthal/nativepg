@@ -12,7 +12,7 @@
 
 #include <iostream>
 
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/responses/check.hpp"
 #include "nativepg/responses/error_into.hpp"
@@ -46,7 +46,7 @@ static void print_err(const char* prefix, const extended_error& err)
 static capy::task<> co_main()
 {
     // Create a connection
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
     diagnostics diag;
 
     // Connect

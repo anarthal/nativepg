@@ -18,7 +18,7 @@
 
 #include "nativepg/capy-stub/test/buffer_source.hpp"
 #include "nativepg/capy-stub/test/write_sink.hpp"
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/exclusivity.hpp"
 #include "nativepg/exec_state.hpp"
 #include "nativepg/extended_error.hpp"
@@ -28,11 +28,11 @@
 #include "nativepg/responses/response_handler.hpp"
 #include "nativepg/write_status.hpp"
 #include "test_utils/ci_server.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/printing.hpp"
 
-// Covers co_connection::has_ops_in_flight
+// Covers connection::has_ops_in_flight
 
 namespace capy = boost::capy;
 using namespace nativepg;
@@ -43,7 +43,7 @@ namespace {
 
 // Runs an operation until reaching Copy-in mode
 capy::task<capy::results<>> enter_copy_data(
-    co_connection& conn,
+    connection& conn,
     exec_state& st,
     const request& req,
     response_handler_ref handler
@@ -72,7 +72,7 @@ capy::task<capy::results<>> enter_copy_data(
 // A connection that was never connected has nothing in flight
 capy::task<> test_never_connected()
 {
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
     BOOST_TEST_NOT(conn.has_ops_in_flight());
 }
 
@@ -104,7 +104,7 @@ capy::task<> test_after_shutdown()
 capy::task<> test_connect()
 {
     // Setup
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
     diagnostics diag;
 
     // The function makes has_ops_in_flight() return true

@@ -6,7 +6,7 @@
 //
 
 /**
- * This example demonstrates how to use co_connection_pool together with
+ * This example demonstrates how to use connection_pool together with
  * corosio's tcp_server to implement a server for a simple custom TCP-based
  * protocol.
  *
@@ -18,7 +18,7 @@
  *   - The connection is closed.
  *
  * It uses Boost.Capy for coroutines, Boost.Corosio for the I/O primitives,
- * and nativepg's co_connection_pool to manage Postgres connections.
+ * and nativepg's connection_pool to manage Postgres connections.
  *
  * This example expects a Postgres database with an `employee` table:
  *
@@ -55,7 +55,7 @@
 #include <utility>
 #include <vector>
 
-#include "nativepg/co_connection_pool.hpp"
+#include "nativepg/connection_pool.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/into.hpp"
 
@@ -76,7 +76,7 @@ BOOST_DESCRIBE_STRUCT(employee, (), (first_name, last_name))
 // Encapsulates the database access logic.
 // Given an employee_id, retrieves the employee details to be sent to the client.
 static capy::task<capy::results<std::string>> get_employee_details(
-    co_connection_pool& pool,
+    connection_pool& pool,
     std::int64_t employee_id
 )
 {
@@ -102,7 +102,7 @@ static capy::task<capy::results<std::string>> get_employee_details(
 }
 
 // Handles a session
-static capy::task<> handle_session(corosio::tcp_socket& sock, co_connection_pool& pool)
+static capy::task<> handle_session(corosio::tcp_socket& sock, connection_pool& pool)
 {
     // Read the 8-byte request. capy::read fills the whole buffer or fails.
     unsigned char buf[8]{};
@@ -143,10 +143,10 @@ class session_worker final : public corosio::tcp_server::worker_base
 {
     corosio::tcp_socket sock_;
     corosio::io_context* ctx_;
-    co_connection_pool* pool_;
+    connection_pool* pool_;
 
 public:
-    session_worker(corosio::io_context& ctx, co_connection_pool& pool) : sock_(ctx), ctx_(&ctx), pool_(&pool)
+    session_worker(corosio::io_context& ctx, connection_pool& pool) : sock_(ctx), ctx_(&ctx), pool_(&pool)
     {
     }
 
@@ -160,7 +160,7 @@ public:
 
 static std::vector<std::unique_ptr<corosio::tcp_server::worker_base>> make_workers(
     corosio::io_context& ctx,
-    co_connection_pool& pool,
+    connection_pool& pool,
     std::size_t n
 )
 {
@@ -190,7 +190,7 @@ int main(int argc, char** argv)
 
     // The connection pool. It must be kept alive for the lifetime of the application.
     // clang-format off
-    co_connection_pool pool(ex, {
+    connection_pool pool(ex, {
         .transport = {
             .hostname = server_hostname,
             .username = username,
@@ -201,7 +201,7 @@ int main(int argc, char** argv)
     });
     // clang-format on
 
-    // co_connection_pool::run() must be called exactly once.
+    // connection_pool::run() must be called exactly once.
     // This stop source will be signaled when the user hits Ctrl+C
     std::stop_source pool_stop;
     capy::run_async(ex, pool_stop.get_token())(pool.run());

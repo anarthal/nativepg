@@ -19,7 +19,7 @@
 #include <string>
 #include <vector>
 
-#include "nativepg/connection.hpp"
+#include "nativepg/asio_connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/protocol/common.hpp"
 #include "nativepg/request.hpp"
@@ -67,7 +67,7 @@ static void print_err(const char* prefix, const std::error_code err, const diagn
     std::cerr << '\n';
 }
 
-static asio::awaitable<void> nullable_text_example(connection& conn)
+static asio::awaitable<void> nullable_text_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -113,7 +113,7 @@ SELECT  'Nullable Test values' as title,
     }
 }
 
-static asio::awaitable<void> nullable_binary_example(connection& conn)
+static asio::awaitable<void> nullable_binary_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -160,7 +160,7 @@ static asio::awaitable<void> nullable_binary_example(connection& conn)
 static asio::awaitable<void> co_main()
 {
     // Create a connection
-    connection conn{co_await asio::this_coro::executor};
+    asio_connection conn{co_await asio::this_coro::executor};
 
     // Connect
     co_await conn.async_connect(

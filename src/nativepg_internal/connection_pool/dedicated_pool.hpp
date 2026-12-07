@@ -330,7 +330,7 @@ public:
     }
 
     // Getters, used by pooled_connection
-    connection& connection() noexcept { return conn_; }
+    connection& get_connection() noexcept { return conn_; }
 };
 
 class dedicated_pool

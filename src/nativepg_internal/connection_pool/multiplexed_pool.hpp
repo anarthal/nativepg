@@ -63,7 +63,7 @@ public:
     {
     }
 
-    connection& connection() { return conn_; }
+    connection& get_connection() { return conn_; }
 
     std::size_t in_flight_requests() const { return in_flight_requests_; }
 
@@ -165,7 +165,7 @@ class multiplexed_pool
         std::size_t best_load = (std::numeric_limits<std::size_t>::max)();
         for (auto& node : all_nodes_)
         {
-            if (node.connection().is_connected() && node.in_flight_requests() < best_load)
+            if (node.get_connection().is_connected() && node.in_flight_requests() < best_load)
             {
                 res = &node;
                 best_load = node.in_flight_requests();

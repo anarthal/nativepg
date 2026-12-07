@@ -75,10 +75,10 @@ void detail::return_connection(dedicated_pool_node& node, bool should_reset)
     // Reset any exec_state's still pointing into the connection.
     // This must be done here for thread-safety, because it writes into the exec_state's,
     // not owned by the pool.
-    node.connection().reset_exec_states();
+    node.get_connection().reset_exec_states();
 
     // Notify the pool that the connection can be collected
     node.mark_as_collectable(should_reset);
 }
 
-connection& detail::get_connection(dedicated_pool_node& node) { return node.connection(); }
+connection& detail::get_connection(dedicated_pool_node& node) { return node.get_connection(); }

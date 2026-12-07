@@ -31,20 +31,30 @@
 #include "protocol/query.hpp"
 #include "protocol/sync.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
+/// TODO: document
 enum class request_message_type
 {
     bind,
+
     close,
+
     describe,
+
     execute,
+
     flush,
+
     parse,
+
     query,
+
     sync,
 };
 
+/// TODO: document
 template <serializable_field... Params>
 struct statement
 {
@@ -58,6 +68,7 @@ inline constexpr std::array<std::int32_t, sizeof...(Params)> type_oids_for{{fiel
 
 }  // namespace detail
 
+/// TODO: document
 template <serializable_field T>
 protocol::serializable_ref make_serializable_ref(const T* value)
 {
@@ -66,9 +77,9 @@ protocol::serializable_ref make_serializable_ref(const T* value)
     return protocol::serializable_ref{boost::compat::nontype<field_serialize<decayed_type>>, *value};
 }
 
-// Type-erases each parameter into a serializable_ref.
-// The returned refs point into params, so the pointees
-// must outlive the returned array
+/// Type-erases each parameter into a serializable_ref.
+/// The returned refs point into params, so the pointees
+/// must outlive the returned array
 template <serializable_field... Params>
 std::array<protocol::serializable_ref, sizeof...(Params)> make_serializable_refs(const Params&... params)
 {
@@ -76,6 +87,8 @@ std::array<protocol::serializable_ref, sizeof...(Params)> make_serializable_refs
 }
 
 // TODO: a clear method is missing
+
+/// TODO: document
 class request
 {
     std::vector<unsigned char> buffer_;
@@ -106,32 +119,41 @@ class request
     }
 
 public:
-    // When autosync is enabled, sync messages are added automatically.
-    // You may disable autosync and add syncs manually to achieve certain
-    // pipeline patterns. This is an advanced feature, don't use it if you
-    // don't know what a sync message is.
+    /// When autosync is enabled, sync messages are added automatically.
+    /// You may disable autosync and add syncs manually to achieve certain
+    /// pipeline patterns. This is an advanced feature, don't use it if you
+    /// don't know what a sync message is.
     explicit request(bool autosync = true) noexcept : autosync_(autosync) {}
 
     bool autosync() const { return autosync_; }
     void set_autosync(bool value) { autosync_ = value; }
 
-    // Returns the serialized payload
+    /// Returns the serialized payload
     std::span<const unsigned char> payload() const { return buffer_; }
     std::span<const request_message_type> messages() const { return types_; }
 
-    // Adds a simple query (PQsendQuery)
+    /// Adds a simple query (PQsendQuery)
     request& add_simple_query(std::string_view q) { return add(protocol::query{q}); }
 
     struct add_query_args
     {
+        /// TODO: document
         protocol::format_codes param_format = protocol::format_code::binary;
+
+        /// TODO: document
         protocol::format_codes result_format = protocol::format_code::text;
+
+        /// TODO: document
         std::int32_t max_num_rows = 0;
+
+        /// TODO: document
         std::string_view statement_name = {};
+
+        /// TODO: document
         std::string_view portal_name = {};
     };
 
-    // Adds a query with parameters using the extended protocol (PQsendQueryParams)
+    /// Adds a query with parameters using the extended protocol (PQsendQueryParams)
     template <serializable_field... Params>
     request& add_query(std::string_view q, const Params&... params)
     {
@@ -151,7 +173,7 @@ public:
         const add_query_args& args
     );
 
-    // Prepares a named statement (PQsendPrepare)
+    /// Prepares a named statement (PQsendPrepare)
     request& add_prepare(
         std::string_view query,
         std::string_view statement_name,
@@ -175,13 +197,20 @@ public:
 
     struct add_execute_args
     {
+        /// TODO: document
         protocol::format_codes param_format = protocol::format_code::binary;
+
+        /// TODO: document
         protocol::format_codes result_format = protocol::format_code::text;
+
+        /// TODO: document
         std::int32_t max_num_rows = 0;
+
+        /// TODO: document
         std::string_view portal_name = {};
     };
 
-    // Executes a named prepared statement (PQsendQueryPrepared)
+    /// Executes a named prepared statement (PQsendQueryPrepared)
     template <serializable_field... Params>
     request& add_execute(const statement<Params...>& stmt, const std::type_identity_t<Params>&... params)
     {
@@ -204,7 +233,7 @@ public:
         const add_execute_args& args
     );
 
-    // Describes a named prepared statement (PQsendDescribePrepared)
+    /// Describes a named prepared statement (PQsendDescribePrepared)
     request& add_describe_statement(std::string_view statement_name)
     {
         add(protocol::describe{protocol::portal_or_statement::statement, statement_name});
@@ -212,7 +241,7 @@ public:
         return *this;
     }
 
-    // Describes a named portal (PQsendDescribePortal)
+    /// Describes a named portal (PQsendDescribePortal)
     request& add_describe_portal(std::string_view portal_name)
     {
         add(protocol::describe{protocol::portal_or_statement::portal, portal_name});
@@ -220,7 +249,7 @@ public:
         return *this;
     }
 
-    // Closes a named prepared statement (PQsendClosePrepared)
+    /// Closes a named prepared statement (PQsendClosePrepared)
     request& add_close_statement(std::string_view statement_name)
     {
         add(protocol::close{protocol::portal_or_statement::statement, statement_name});
@@ -228,7 +257,7 @@ public:
         return *this;
     }
 
-    // Closes a named portal (PQsendClosePortal)
+    /// Closes a named portal (PQsendClosePortal)
     request& add_close_portal(std::string_view portal_name)
     {
         add(protocol::close{protocol::portal_or_statement::portal, portal_name});

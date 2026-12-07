@@ -19,6 +19,7 @@
 #include "nativepg/extended_error.hpp"
 #include "nativepg/responses/response_handler.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 namespace detail {
@@ -56,6 +57,7 @@ handler_setup_result response_setup(
 
 }  // namespace detail
 
+/// TODO: document
 template <response_handler... Handlers>
 class response
 {
@@ -96,10 +98,13 @@ public:
     }
 
     const auto& handlers() const& { return handlers_; }
+
     auto& handlers() & { return handlers_; }
+
     auto&& handlers() && { return std::move(handlers_); }
 };
 
+/// TODO: document
 template <class... Args>
 response(Args&&...) -> response<std::decay_t<Args>...>;
 

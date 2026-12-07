@@ -39,6 +39,7 @@ inline constexpr auto is_optional_v = is_optional<T>::value;
 
 }  // namespace nativepg::detail
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 // --- Parse

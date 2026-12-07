@@ -8,14 +8,16 @@
 #ifndef NATIVEPG_PROTOCOL_COMMON_HPP
 #define NATIVEPG_PROTOCOL_COMMON_HPP
 
-#include <system_error>
-
 #include <cstdint>
 #include <span>
+#include <system_error>
 
 #include "nativepg/client_errc.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
+
+/// The nativepg::protocol namespace (this comment is required by MrDocs).
 namespace protocol {
 
 namespace detail {
@@ -27,15 +29,19 @@ inline std::error_code check_empty(std::span<const unsigned char> data)
 
 }  // namespace detail
 
+/// TODO: document
 enum class format_code : std::int16_t
 {
     text = 0,
+
     binary = 1,
 };
 
+/// TODO: document
 enum class portal_or_statement : std::int8_t
 {
     statement = 'S',
+
     portal = 'P',
 };
 

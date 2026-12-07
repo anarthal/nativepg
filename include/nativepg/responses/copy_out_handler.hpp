@@ -23,8 +23,10 @@
 #include "nativepg/responses/detail/response_utils.hpp"
 #include "nativepg/responses/response_handler.hpp"
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
+/// TODO: document
 template <class T>
 concept copy_out_visitor = requires(
     T& obj,
@@ -35,12 +37,14 @@ concept copy_out_visitor = requires(
     obj.on_copy_data(copy_data);
 };
 
+/// TODO: document
 template <class T>
 concept copy_out_callback = requires(T& obj, std::span<const unsigned char> copy_data) { obj(copy_data); };
 
-// Handles a single COPY OUT operation by invoking a user-supplied visitor
 // TODO: erase this
 // TODO: unit test
+
+/// Handles a single COPY OUT operation by invoking a user-supplied visitor
 template <copy_out_visitor Visitor>
 class copy_out_handler_t
 {
@@ -166,12 +170,15 @@ struct copy_out_visitor_adapter
 
 // TODO: do we need this?
 // TODO: decaying
+
+/// TODO: document
 template <copy_out_visitor Visitor>
 copy_out_handler_t<Visitor> copy_out_handler(Visitor&& cb, command_info* info = nullptr)
 {
     return copy_out_handler_t<Visitor>(std::forward<Visitor>(cb), info);
 }
 
+/// TODO: document
 template <copy_out_callback Callback>
     requires(!copy_out_visitor<Callback>)
 auto copy_out_handler(Callback&& cb, command_info* info = nullptr)

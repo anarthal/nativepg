@@ -28,7 +28,11 @@
 #include "nativepg/client_errc.hpp"
 #include "nativepg/field_view.hpp"
 
-namespace nativepg::types {
+/// The nativepg namespace (this comment is required by MrDocs).
+namespace nativepg {
+
+/// The nativepg::types namespace (this comment is required by MrDocs).
+namespace types {
 
 // clang-format off
 /*
@@ -100,6 +104,7 @@ inline std::size_t count_significant_digits_binary(
 
 }  // namespace detail
 
+/// TODO: document
 template <class T>
 std::error_code parse_text_numeric(const field_view& from, T& to)
 {
@@ -121,6 +126,7 @@ std::error_code parse_text_numeric(const field_view& from, T& to)
     return {};
 }
 
+/// TODO: document
 template <class T>
 std::error_code parse_binary_numeric(const field_view& from, T& to)
 {
@@ -211,7 +217,8 @@ std::error_code parse_binary_numeric(const field_view& from, T& to)
     return {};
 }
 
-}  // namespace nativepg::types
+}  // namespace types
+}  // namespace nativepg
 
 // Registers parse_field_traits<T> specializations for boost::multiprecision types. Included here (rather
 // than force-included by field_traits.hpp) so that only TUs opting into this header pay for it.

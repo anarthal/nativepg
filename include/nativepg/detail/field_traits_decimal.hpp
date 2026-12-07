@@ -38,6 +38,7 @@ concept is_decimal = std::same_as<T, boost::decimal::decimal32_t> ||
 
 }  // namespace nativepg::detail
 
+/// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
 // --- Parse

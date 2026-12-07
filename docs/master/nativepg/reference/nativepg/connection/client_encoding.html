@@ -75,8 +75,8 @@
     .then(reveal)
     .catch(reveal);
 })();
-</script>    <title>nativepg::co&lowbar;connection::state :: nativepg</title>
-  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/co_connection/state.html">
+</script>    <title>nativepg::connection::client&lowbar;encoding :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/connection/client_encoding.html">
   <meta name="generator" content="Antora 3.2.3">
     <link rel="stylesheet" href="../../../../_/css/boostlook.css">
     <link rel="stylesheet" href="../../../../_/css/site.css">
@@ -141,7 +141,7 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
       </a>
     </li>
-    <li><a href="state.html"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/co_connection.html">co&lowbar;connection</a>::state</a></li>
+    <li><a href="client_encoding.html"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/connection.html">connection</a>::client&lowbar;encoding</a></li>
   </ul>
 </nav>
 <div class="spirit-nav">
@@ -149,11 +149,11 @@
       <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
     </a>
 </div></div>
-    <h1 class="page"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/co_connection.html">co&lowbar;connection</a>::state</h1>
+    <h1 class="page"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/connection.html">connection</a>::client&lowbar;encoding</h1>
   <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>TODO&colon; this should be removed but is now used within the tests&period; Remove once we have accessors for backend PID</p>
+<p>Values reported via ParameterStatus</p>
 </div>
 </div>
 </div>
@@ -161,12 +161,12 @@
 <h2 id="_synopsis"><a class="anchor" href="#_synopsis"></a>Synopsis</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/co_connection.hpp#L428">nativepg&sol;co&lowbar;connection&period;hpp</a>&gt;</code></p>
+<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/connection.hpp#L374">nativepg&sol;connection&period;hpp</a>&gt;</code></p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp"><a href="../protocol/connection_state.html" class="xref page">protocol::connection&lowbar;state</a>&amp;
-state();</code></pre>
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">std::optional&lt;encoding&gt;
+client&lowbar;encoding() const;</code></pre>
 </div>
 </div>
 </div>
@@ -175,7 +175,7 @@ state();</code></pre>
 <h2 id="_return_value"><a class="anchor" href="#_return_value"></a>Return Value</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>TODO&colon; document</p>
+<p>Class template for optional values&period;</p>
 </div>
 <div class="paragraph">
 <p><span class="small">Created with <a href="https://www.mrdocs.com">MrDocs</a></span></p>

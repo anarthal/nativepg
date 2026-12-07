@@ -75,8 +75,8 @@
     .then(reveal)
     .catch(reveal);
 })();
-</script>    <title>nativepg::co&lowbar;connection::clear&lowbar;cached&lowbar;notifications :: nativepg</title>
-  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/co_connection/clear_cached_notifications.html">
+</script>    <title>nativepg::connection::last&lowbar;error :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/connection/last_error.html">
   <meta name="generator" content="Antora 3.2.3">
     <link rel="stylesheet" href="../../../../_/css/boostlook.css">
     <link rel="stylesheet" href="../../../../_/css/site.css">
@@ -141,7 +141,7 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
       </a>
     </li>
-    <li><a href="clear_cached_notifications.html"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/co_connection.html">co&lowbar;connection</a>::clear&lowbar;cached&lowbar;notifications</a></li>
+    <li><a href="last_error.html"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/connection.html">connection</a>::last&lowbar;error</a></li>
   </ul>
 </nav>
 <div class="spirit-nav">
@@ -149,11 +149,11 @@
       <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
     </a>
 </div></div>
-    <h1 class="page"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/co_connection.html">co&lowbar;connection</a>::clear&lowbar;cached&lowbar;notifications</h1>
+    <h1 class="page"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/connection.html">connection</a>::last&lowbar;error</h1>
   <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>Discards notifications received but never read with receive()&period; Useful as part of session cleanup, for connection pools&period; Might be called with operations in&hyphen;flight&period; Has no effect on notifications read by subsequent exec() operations&period;</p>
+<p>Returns the last error encountered by the connection&period; &hyphen; After a call to connect() completes with a failure, returns its error &hyphen; After a successful connect() completes, returns empty &hyphen; After shutdown() is initiated, returns empty &hyphen; After any other function that requires server interaction encounters a fatal error, returns the encountered error&period; TODO&colon; make this const extended&lowbar;error&amp;</p>
 </div>
 </div>
 </div>
@@ -161,12 +161,12 @@
 <h2 id="_synopsis"><a class="anchor" href="#_synopsis"></a>Synopsis</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/co_connection.hpp#L424">nativepg&sol;co&lowbar;connection&period;hpp</a>&gt;</code></p>
+<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/connection.hpp#L368">nativepg&sol;connection&period;hpp</a>&gt;</code></p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">void
-clear&lowbar;cached&lowbar;notifications();</code></pre>
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">std::error&lowbar;code
+last&lowbar;error() const noexcept;</code></pre>
 </div>
 </div>
 <div class="paragraph">

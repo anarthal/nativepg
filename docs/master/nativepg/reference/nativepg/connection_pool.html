@@ -75,8 +75,8 @@
     .then(reveal)
     .catch(reveal);
 })();
-</script>    <title>nativepg::co&lowbar;connection&lowbar;pool :: nativepg</title>
-  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/co_connection_pool.html">
+</script>    <title>nativepg::connection&lowbar;pool :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/connection_pool.html">
   <meta name="generator" content="Antora 3.2.3">
     <link rel="stylesheet" href="../../../_/css/boostlook.css">
     <link rel="stylesheet" href="../../../_/css/site.css">
@@ -141,7 +141,7 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
       </a>
     </li>
-    <li><a href="co_connection_pool.html"><a href="../nativepg.html">nativepg</a>::co&lowbar;connection&lowbar;pool</a></li>
+    <li><a href="connection_pool.html"><a href="../nativepg.html">nativepg</a>::connection&lowbar;pool</a></li>
   </ul>
 </nav>
 <div class="spirit-nav">
@@ -149,11 +149,11 @@
       <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
     </a>
 </div></div>
-    <h1 class="page"><a href="../nativepg.html">nativepg</a>::co&lowbar;connection&lowbar;pool</h1>
+    <h1 class="page"><a href="../nativepg.html">nativepg</a>::connection&lowbar;pool</h1>
   <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>Connection creation&colon; also performed by run()&period; Happens lazily, when the first exec() is called, so if you never call exec(), you don&apos;t pay for them&period; At that point, pool&lowbar;params&colon;&colon;multiplexed&period;size connections are created&period; The pool doesn&apos;t add or remove connections afterwards, although broken ones are re&hyphen;established&period; Connections are created using the execution&lowbar;context passed to the pool&apos;s constructor&period; Connections used for multiplexing are never used for dedicated purposes, and vice versa&period; Establishing a connection&colon; performed in the background by run(), using co&lowbar;connection&colon;&colon;connect&period; If session establishment fails or times out, pool&lowbar;params&colon;&colon;retry&lowbar;interval is waited before trying again&period; There is no retry limit&period; Keeping a connection healthy&colon; TODO&colon; implement this&period; Using a connection with exec()&colon; the pool routes the request to one of its multiplexed connections, acting as a load balancer&period; co&lowbar;connection&colon;&colon;exec() is used to execute the request&period; You don&apos;t get to choose which connection executes the request&semi; if you need to, use a dedicated connection&period; Load balancing&colon; the pool routes exec()&apos;s to the connection that it considers least loaded&period; In the current implementation, the (healthy) connection with the smallest number of outstanding exec()&apos;s is chosen&period; This assumes that all requests take a similar amount of work&period; Future implementations might change the strategy&period; Error handling&colon; if the connection executing exec() encounters an error, it is propagated&period; Requests are never retried, as they may have partially executed&period; If all connections are unhealthy&colon; exec() waits until one connection becomes healthy&period; If the server never becomes available, exec() blocks indefinitely, so you may want to set a timeout&period; Calling exec() before run() waits until run() is called and a connection becomes healthy, rather than failing&period; Calling exec() after run() completes fails with an error that compares equal to capy&colon;&colon;cond&colon;&colon;canceled&period; exec()&apos;s that are waiting for a healthy connection when run() completes fail with that same error&period; Lifetime rules&colon; destroying a pool with outstanding exec() operations results in undefined behavior&period; It is safe for run() to complete before all exec() operations complete&period;</p>
+<p>Connection creation&colon; also performed by run()&period; Happens lazily, when the first exec() is called, so if you never call exec(), you don&apos;t pay for them&period; At that point, pool&lowbar;params&colon;&colon;multiplexed&period;size connections are created&period; The pool doesn&apos;t add or remove connections afterwards, although broken ones are re&hyphen;established&period; Connections are created using the execution&lowbar;context passed to the pool&apos;s constructor&period; Connections used for multiplexing are never used for dedicated purposes, and vice versa&period; Establishing a connection&colon; performed in the background by run(), using connection&colon;&colon;connect&period; If session establishment fails or times out, pool&lowbar;params&colon;&colon;retry&lowbar;interval is waited before trying again&period; There is no retry limit&period; Keeping a connection healthy&colon; TODO&colon; implement this&period; Using a connection with exec()&colon; the pool routes the request to one of its multiplexed connections, acting as a load balancer&period; connection&colon;&colon;exec() is used to execute the request&period; You don&apos;t get to choose which connection executes the request&semi; if you need to, use a dedicated connection&period; Load balancing&colon; the pool routes exec()&apos;s to the connection that it considers least loaded&period; In the current implementation, the (healthy) connection with the smallest number of outstanding exec()&apos;s is chosen&period; This assumes that all requests take a similar amount of work&period; Future implementations might change the strategy&period; Error handling&colon; if the connection executing exec() encounters an error, it is propagated&period; Requests are never retried, as they may have partially executed&period; If all connections are unhealthy&colon; exec() waits until one connection becomes healthy&period; If the server never becomes available, exec() blocks indefinitely, so you may want to set a timeout&period; Calling exec() before run() waits until run() is called and a connection becomes healthy, rather than failing&period; Calling exec() after run() completes fails with an error that compares equal to capy&colon;&colon;cond&colon;&colon;canceled&period; exec()&apos;s that are waiting for a healthy connection when run() completes fail with that same error&period; Lifetime rules&colon; destroying a pool with outstanding exec() operations results in undefined behavior&period; It is safe for run() to complete before all exec() operations complete&period;</p>
 </div>
 </div>
 </div>
@@ -161,11 +161,11 @@
 <h2 id="_synopsis"><a class="anchor" href="#_synopsis"></a>Synopsis</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/co_connection_pool.hpp#L271">nativepg&sol;co&lowbar;connection&lowbar;pool&period;hpp</a>&gt;</code></p>
+<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/connection_pool.hpp#L271">nativepg&sol;connection&lowbar;pool&period;hpp</a>&gt;</code></p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">class co&lowbar;connection&lowbar;pool;</code></pre>
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">class connection&lowbar;pool;</code></pre>
 </div>
 </div>
 </div>
@@ -184,7 +184,7 @@
 <td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="co_connection_pool/2constructor.html" class="xref page"><code>co&lowbar;connection&lowbar;pool</code></a>         <span class="small">[constructor]</span></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="connection_pool/2constructor.html" class="xref page"><code>connection&lowbar;pool</code></a>         <span class="small">[constructor]</span></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Throws if the params are invalid (e&period;g&period; negative timeouts)&period;</p></td>
 </tr>
 </tbody>

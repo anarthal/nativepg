@@ -6,10 +6,10 @@
 <style>html.fonts-loading{visibility:hidden;opacity:0}</style>
 <script>document.documentElement.classList.add('fonts-loading');</script>
 
-<link rel="preload" href="../../../../_/font/NotoSansDisplay.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
-<link rel="preload" href="../../../../_/font/NotoSansDisplay-Italic.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
-<link rel="preload" href="../../../../_/font/MonaspaceNeon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
-<link rel="preload" href="../../../../_/font/MonaspaceXenon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../../../_/font/NotoSansDisplay.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../../../_/font/NotoSansDisplay-Italic.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../../../_/font/MonaspaceNeon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../../../_/font/MonaspaceXenon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
 
 <script>
 (function() {
@@ -30,7 +30,7 @@
     return;
   }
   
-  var uiRoot = '../../../../_';
+  var uiRoot = '../../../_';
   var fonts = [
     { 
       family: 'Noto Sans', 
@@ -75,12 +75,12 @@
     .then(reveal)
     .catch(reveal);
 })();
-</script>    <title>nativepg::co&lowbar;connection::has&lowbar;leftovers :: nativepg</title>
-  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/co_connection/has_leftovers.html">
+</script>    <title>nativepg::asio&lowbar;connection :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/asio_connection.html">
   <meta name="generator" content="Antora 3.2.3">
-    <link rel="stylesheet" href="../../../../_/css/boostlook.css">
-    <link rel="stylesheet" href="../../../../_/css/site.css">
-    <link rel="stylesheet" href="../../../../_/css/vendor/tabs.css">
+    <link rel="stylesheet" href="../../../_/css/boostlook.css">
+    <link rel="stylesheet" href="../../../_/css/site.css">
+    <link rel="stylesheet" href="../../../_/css/vendor/tabs.css">
     <script>
     (function() {
       if (window.self !== window.top) return;
@@ -91,14 +91,14 @@
       if (theme === 'dark') document.documentElement.classList.add('dark');
     })();
     </script>
-    <script>var uiRootPath = '../../../../_'</script>
-<link rel="icon" href="../../../../_/img/favicons/favicon.ico" type="image/x-icon">
+    <script>var uiRootPath = '../../../_'</script>
+<link rel="icon" href="../../../_/img/favicons/favicon.ico" type="image/x-icon">
     <!-- Favicon configuration -->
-    <link rel="apple-touch-icon" sizes="180x180" href="../../../../_/img/favicons/apple-touch-icon.png">
-    <link rel="icon" type="image/png" sizes="32x32" href="../../../../_/img/favicons/favicon-32x32.png">
-    <link rel="icon" type="image/png" sizes="16x16" href="../../../../_/img/favicons/favicon-16x16.png">
-    <link rel="manifest" href="../../../../_/img/favicons/site.webmanifest">
-    <link rel="shortcut icon" href="../../../../_/img/favicons/favicon.ico">
+    <link rel="apple-touch-icon" sizes="180x180" href="../../../_/img/favicons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../../../_/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../../../_/img/favicons/favicon-16x16.png">
+    <link rel="manifest" href="../../../_/img/favicons/site.webmanifest">
+    <link rel="shortcut icon" href="../../../_/img/favicons/favicon.ico">
   </head>
   <body class="article toc2 toc-left">
     <div class="boostlook">
@@ -110,7 +110,7 @@
       <div class="nav-panel-menu is-active" data-panel="menu">
   <nav class="nav-menu">
       <div class="title-row">
-        <h3 class="title"><a href="../../../index.html">nativepg</a></h3>
+        <h3 class="title"><a href="../../index.html">nativepg</a></h3>
         <button class="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme" style="display:none">
   <i class="fas fa-sun theme-icon-light"></i>
   <i class="fas fa-moon theme-icon-dark"></i>
@@ -118,10 +118,10 @@
       <ul class="nav-list">
         <ul class="nav-list">
         <li class="" data-depth="1">
-            <a class="nav-link" href="../../../index.html">Introduction</a>
+            <a class="nav-link" href="../../index.html">Introduction</a>
         </li>
               <li class="" data-depth="1">
-            <a class="nav-link" href="../../../reference.html">Reference</a>
+            <a class="nav-link" href="../../reference.html">Reference</a>
         </li>
         </ul>
   </ul>
@@ -137,11 +137,11 @@
 <nav class="breadcrumbs" aria-label="breadcrumbs">
   <ul>
     <li>
-      <a href="../../../index.html" aria-label="Home: nativepg">
+      <a href="../../index.html" aria-label="Home: nativepg">
         <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
       </a>
     </li>
-    <li><a href="has_leftovers.html"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/co_connection.html">co&lowbar;connection</a>::has&lowbar;leftovers</a></li>
+    <li><a href="asio_connection.html"><a href="../nativepg.html">nativepg</a>::asio&lowbar;connection</a></li>
   </ul>
 </nav>
 <div class="spirit-nav">
@@ -149,11 +149,11 @@
       <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
     </a>
 </div></div>
-    <h1 class="page"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/co_connection.html">co&lowbar;connection</a>::has&lowbar;leftovers</h1>
+    <h1 class="page"><a href="../nativepg.html">nativepg</a>::asio&lowbar;connection</h1>
   <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>Returns true if any previous exec() operations (or their low&hyphen;level counterparts) have left any unfinished work due to cancellation&period; Leftovers include&colon; &hyphen; If only part of the request is written, the rest is stored so it can be sent later, keeping the connection healthy&period; &hyphen; If the response hasn&apos;t been fully read, the rest will be skipped, keeping the connection healthy&period; This function can be used to detect when a session needs cleanup, for session re&hyphen;use&period; It can also be used to determine whether txn&lowbar;status() is authoritative&period; If the connection hasn&apos;t been established, or encountered a fatal error (i&period;e&period; <code>is&lowbar;connected() &equals;&equals; false</code>), returns false&period; If an exec() is in&hyphen;flight, or an exec&lowbar;state operation has been started but hasn&apos;t completed yet (e&period;g&period; write&lowbar;request() completed but read&lowbar;response() never called), returns true&period; TODO&colon; the term here would be that an exec&lowbar;state is &apos;attached&apos;, but this means nothing to the user&period; Revise this when we simplify exec&lowbar;state into exclusive&hyphen;only&period;</p>
+<p>TODO&colon; document</p>
 </div>
 </div>
 </div>
@@ -161,12 +161,11 @@
 <h2 id="_synopsis"><a class="anchor" href="#_synopsis"></a>Synopsis</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/co_connection.hpp#L410">nativepg&sol;co&lowbar;connection&period;hpp</a>&gt;</code></p>
+<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/asio_connection.hpp#L159">nativepg&sol;asio&lowbar;connection&period;hpp</a>&gt;</code></p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">bool
-has&lowbar;leftovers() const noexcept;</code></pre>
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">class asio&lowbar;connection;</code></pre>
 </div>
 </div>
 <div class="paragraph">
@@ -179,9 +178,9 @@ has&lowbar;leftovers() const noexcept;</code></pre>
   </article>
 </div>
   <div id="footer">
-  <script id="site-script" src="../../../../_/js/site.js" data-ui-root-path="../../../../_"></script>
-<script async src="../../../../_/js/vendor/highlight.js"></script>
-<script async src="../../../../_/js/vendor/tabs.js" data-sync-storage-key="preferred-tab"></script>
+  <script id="site-script" src="../../../_/js/site.js" data-ui-root-path="../../../_"></script>
+<script async src="../../../_/js/vendor/highlight.js"></script>
+<script async src="../../../_/js/vendor/tabs.js" data-sync-storage-key="preferred-tab"></script>
 </div>
 </div>
   </body>

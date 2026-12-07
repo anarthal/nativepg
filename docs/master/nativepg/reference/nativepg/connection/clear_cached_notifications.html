@@ -75,8 +75,8 @@
     .then(reveal)
     .catch(reveal);
 })();
-</script>    <title>nativepg::co&lowbar;connection::connect :: nativepg</title>
-  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/co_connection/connect.html">
+</script>    <title>nativepg::connection::clear&lowbar;cached&lowbar;notifications :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/connection/clear_cached_notifications.html">
   <meta name="generator" content="Antora 3.2.3">
     <link rel="stylesheet" href="../../../../_/css/boostlook.css">
     <link rel="stylesheet" href="../../../../_/css/site.css">
@@ -141,7 +141,7 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
       </a>
     </li>
-    <li><a href="connect.html"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/co_connection.html">co&lowbar;connection</a>::connect</a></li>
+    <li><a href="clear_cached_notifications.html"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/connection.html">connection</a>::clear&lowbar;cached&lowbar;notifications</a></li>
   </ul>
 </nav>
 <div class="spirit-nav">
@@ -149,11 +149,11 @@
       <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
     </a>
 </div></div>
-    <h1 class="page"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/co_connection.html">co&lowbar;connection</a>::connect</h1>
+    <h1 class="page"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/connection.html">connection</a>::clear&lowbar;cached&lowbar;notifications</h1>
   <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>Establishes a connection to the server&period; If the connection is established (is&lowbar;connected() &equals;&equals; true), tears down the current session before establishing the new one&period; The session is closed abruptly&colon; no Terminate message is sent, and the TLS shutdown is skipped&period; Any operation in flight is cancelled, finishing with an ec &equals;&equals; capy&colon;&colon;cond&colon;&colon;canceled&period; Call shutdown() first if you want a graceful close&period; After a successful completion, is&lowbar;connected() &equals;&equals; true, and last&lowbar;error() is empty&period; After a completion with an error, is&lowbar;connected() &equals;&equals; false, and last&lowbar;error() contains the error that caused the failure&period; This holds even if a session was established when connect() was called&period; Notifications that were received but not read with receive() are discarded&period; Failure modes&colon; &hyphen; If another connect() or a shutdown() is outstanding, fails with already&lowbar;running&period;</p>
+<p>Discards notifications received but never read with receive()&period; Useful as part of session cleanup, for connection pools&period; Might be called with operations in&hyphen;flight&period; Has no effect on notifications read by subsequent exec() operations&period;</p>
 </div>
 </div>
 </div>
@@ -161,41 +161,14 @@
 <h2 id="_synopsis"><a class="anchor" href="#_synopsis"></a>Synopsis</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/co_connection.hpp#L87">nativepg&sol;co&lowbar;connection&period;hpp</a>&gt;</code></p>
+<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/connection.hpp#L424">nativepg&sol;connection&period;hpp</a>&gt;</code></p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">boost::capy::task&lt;boost::capy::results&lt;&gt;&gt;
-connect(
-    <a href="../connect_params.html" class="xref page">connect&lowbar;params</a> params,
-    <a href="../diagnostics.html" class="xref page">diagnostics</a>* diag = nullptr);</code></pre>
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">void
+clear&lowbar;cached&lowbar;notifications();</code></pre>
 </div>
 </div>
-</div>
-</div>
-<div class="sect1">
-<h2 id="_parameters"><a class="anchor" href="#_parameters"></a>Parameters</h2>
-<div class="sectionbody">
-<table class="tableblock frame-all grid-all stretch">
-<colgroup>
-<col style="width: 20%;">
-<col style="width: 80%;">
-</colgroup>
-<tbody>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>params</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>diag</strong></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
-</tr>
-</tbody>
-</table>
 <div class="paragraph">
 <p><span class="small">Created with <a href="https://www.mrdocs.com">MrDocs</a></span></p>
 </div>

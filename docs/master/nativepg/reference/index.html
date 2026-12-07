@@ -217,6 +217,10 @@
 <td class="tableblock halign-left valign-top"><p class="tableblock">Contains any of the messages that a response handler may observe&period; Hand&hyphen;rolled variant&hyphen;like type&period;</p></td>
 </tr>
 <tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/asio_connection.html" class="xref page"><code>asio&lowbar;connection</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/by_name_options.html" class="xref page"><code>by&lowbar;name&lowbar;options</code></a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Additional options for mappings by name&period;</p></td>
 </tr>
@@ -237,14 +241,6 @@
 <td class="tableblock halign-left valign-top"><p class="tableblock">A response that checks that a single parse (e&period;g&period; when preparing a statement) didn&apos;t produce an error</p></td>
 </tr>
 <tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/co_connection.html" class="xref page"><code>co&lowbar;connection</code></a></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">A connection type&period;</p></td>
-</tr>
-<tr>
-<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/co_connection_pool.html" class="xref page"><code>co&lowbar;connection&lowbar;pool</code></a></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Connection creation&colon; also performed by run()&period; Happens lazily, when the first exec() is called, so if you never call exec(), you don&apos;t pay for them&period; At that point, pool&lowbar;params&colon;&colon;multiplexed&period;size connections are created&period; The pool doesn&apos;t add or remove connections afterwards, although broken ones are re&hyphen;established&period; Connections are created using the execution&lowbar;context passed to the pool&apos;s constructor&period; Connections used for multiplexing are never used for dedicated purposes, and vice versa&period; Establishing a connection&colon; performed in the background by run(), using co&lowbar;connection&colon;&colon;connect&period; If session establishment fails or times out, pool&lowbar;params&colon;&colon;retry&lowbar;interval is waited before trying again&period; There is no retry limit&period; Keeping a connection healthy&colon; TODO&colon; implement this&period; Using a connection with exec()&colon; the pool routes the request to one of its multiplexed connections, acting as a load balancer&period; co&lowbar;connection&colon;&colon;exec() is used to execute the request&period; You don&apos;t get to choose which connection executes the request&semi; if you need to, use a dedicated connection&period; Load balancing&colon; the pool routes exec()&apos;s to the connection that it considers least loaded&period; In the current implementation, the (healthy) connection with the smallest number of outstanding exec()&apos;s is chosen&period; This assumes that all requests take a similar amount of work&period; Future implementations might change the strategy&period; Error handling&colon; if the connection executing exec() encounters an error, it is propagated&period; Requests are never retried, as they may have partially executed&period; If all connections are unhealthy&colon; exec() waits until one connection becomes healthy&period; If the server never becomes available, exec() blocks indefinitely, so you may want to set a timeout&period; Calling exec() before run() waits until run() is called and a connection becomes healthy, rather than failing&period; Calling exec() after run() completes fails with an error that compares equal to capy&colon;&colon;cond&colon;&colon;canceled&period; exec()&apos;s that are waiting for a healthy connection when run() completes fail with that same error&period; Lifetime rules&colon; destroying a pool with outstanding exec() operations results in undefined behavior&period; It is safe for run() to complete before all exec() operations complete&period;</p></td>
-</tr>
-<tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/command_info.html" class="xref page"><code>command&lowbar;info</code></a></p></td>
 <td class="tableblock halign-left valign-top"><p class="tableblock">Information about the execution of a command included in the CommandComplete &sol; PortalSuspended</p></td>
 </tr>
@@ -254,7 +250,11 @@
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/connection.html" class="xref page"><code>connection</code></a></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">A connection type&period;</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/connection_pool.html" class="xref page"><code>connection&lowbar;pool</code></a></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Connection creation&colon; also performed by run()&period; Happens lazily, when the first exec() is called, so if you never call exec(), you don&apos;t pay for them&period; At that point, pool&lowbar;params&colon;&colon;multiplexed&period;size connections are created&period; The pool doesn&apos;t add or remove connections afterwards, although broken ones are re&hyphen;established&period; Connections are created using the execution&lowbar;context passed to the pool&apos;s constructor&period; Connections used for multiplexing are never used for dedicated purposes, and vice versa&period; Establishing a connection&colon; performed in the background by run(), using connection&colon;&colon;connect&period; If session establishment fails or times out, pool&lowbar;params&colon;&colon;retry&lowbar;interval is waited before trying again&period; There is no retry limit&period; Keeping a connection healthy&colon; TODO&colon; implement this&period; Using a connection with exec()&colon; the pool routes the request to one of its multiplexed connections, acting as a load balancer&period; connection&colon;&colon;exec() is used to execute the request&period; You don&apos;t get to choose which connection executes the request&semi; if you need to, use a dedicated connection&period; Load balancing&colon; the pool routes exec()&apos;s to the connection that it considers least loaded&period; In the current implementation, the (healthy) connection with the smallest number of outstanding exec()&apos;s is chosen&period; This assumes that all requests take a similar amount of work&period; Future implementations might change the strategy&period; Error handling&colon; if the connection executing exec() encounters an error, it is propagated&period; Requests are never retried, as they may have partially executed&period; If all connections are unhealthy&colon; exec() waits until one connection becomes healthy&period; If the server never becomes available, exec() blocks indefinitely, so you may want to set a timeout&period; Calling exec() before run() waits until run() is called and a connection becomes healthy, rather than failing&period; Calling exec() after run() completes fails with an error that compares equal to capy&colon;&colon;cond&colon;&colon;canceled&period; exec()&apos;s that are waiting for a healthy connection when run() completes fail with that same error&period; Lifetime rules&colon; destroying a pool with outstanding exec() operations results in undefined behavior&period; It is safe for run() to complete before all exec() operations complete&period;</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/copy_out_handler_t.html" class="xref page"><code>copy&lowbar;out&lowbar;handler&lowbar;t</code></a></p></td>
@@ -262,7 +262,7 @@
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/dedicated_pool_params.html" class="xref page"><code>dedicated&lowbar;pool&lowbar;params</code></a></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Configuration for the dedicated connections of the pool&period; I&period;e&period; the ones handed out by co&lowbar;connection&lowbar;pool&colon;&colon;get&lowbar;connection()</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Configuration for the dedicated connections of the pool&period; I&period;e&period; the ones handed out by connection&lowbar;pool&colon;&colon;get&lowbar;connection()</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/describe_into.html" class="xref page"><code>describe&lowbar;into</code></a></p></td>
@@ -310,7 +310,7 @@
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/multiplexed_pool_params.html" class="xref page"><code>multiplexed&lowbar;pool&lowbar;params</code></a></p></td>
-<td class="tableblock halign-left valign-top"><p class="tableblock">Configuration for the multiplexed connections of the pool&period; I&period;e&period; the ones used by co&lowbar;connection&lowbar;pool&colon;&colon;exec()</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Configuration for the multiplexed connections of the pool&period; I&period;e&period; the ones used by connection&lowbar;pool&colon;&colon;exec()</p></td>
 </tr>
 <tr>
 <td class="tableblock halign-left valign-top"><p class="tableblock"><a href="nativepg/notification_vector.html" class="xref page"><code>notification&lowbar;vector</code></a></p></td>

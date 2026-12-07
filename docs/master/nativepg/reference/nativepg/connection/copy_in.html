@@ -75,8 +75,8 @@
     .then(reveal)
     .catch(reveal);
 })();
-</script>    <title>nativepg::co&lowbar;connection::txn&lowbar;status :: nativepg</title>
-  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/co_connection/txn_status.html">
+</script>    <title>nativepg::connection::copy&lowbar;in :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/connection/copy_in.html">
   <meta name="generator" content="Antora 3.2.3">
     <link rel="stylesheet" href="../../../../_/css/boostlook.css">
     <link rel="stylesheet" href="../../../../_/css/site.css">
@@ -141,7 +141,7 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
       </a>
     </li>
-    <li><a href="txn_status.html"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/co_connection.html">co&lowbar;connection</a>::txn&lowbar;status</a></li>
+    <li><a href="copy_in.html"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/connection.html">connection</a>::copy&lowbar;in</a></li>
   </ul>
 </nav>
 <div class="spirit-nav">
@@ -149,11 +149,11 @@
       <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
     </a>
 </div></div>
-    <h1 class="page"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/co_connection.html">co&lowbar;connection</a>::txn&lowbar;status</h1>
+    <h1 class="page"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/connection.html">connection</a>::copy&lowbar;in</h1>
   <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>The transaction status reported by the last ReadyForQuery message we read&period; Potential uses include deciding when to issue a ROLLBACK for session re&hyphen;use&period; The value is authoritative only when no exec operation is in flight, and all responses have been fully read (i&period;e&period; <code>has&lowbar;leftovers() &equals;&equals; false</code>) If the connection hasn&apos;t been established yet (i&period;e&period; <code>is&lowbar;connected() &equals;&equals; false</code>), returns transaction&lowbar;status&colon;&colon;idle&period; Copy&hyphen;in and copy&hyphen;out don&apos;t produce a ReadyForQuery until the copy is terminated, so the value stays at the pre&hyphen;copy status for their duration&period;</p>
+<p>Runs a request containing a single COPY &period;&period;&period; FROM STDIN, feeding the server with the data produced by source&period; The request is executed using exclusivity&colon;&colon;exclusive&period; Requests issued while the operation is in&hyphen;flight will wait until it completes&period; The request must trigger copy&hyphen;in exactly once&period; Otherwise, it fails with client&lowbar;errc&colon;&colon;incompatible&lowbar;response&lowbar;type&period; source is pulled until it reports EOF, and the obtained data is transferred to the server&period; Data is never inspected &hyphen; you should make sure that its format matches the one expected by the server&period; The request and diagnostics objects must be kept alive until the operation completes&period; If source is non&hyphen;owning, the object pointed&hyphen;to by it should be kept alive, too&period; On success, returns the number of rows that the server reports having copied&period; Failure modes&colon; &hyphen; If the server rejects the request or the data we send (e&period;g&period; the target table doesn&apos;t exist, or a row has an invalid format), the server&apos;s error is reported, and diag is populated&period; Sending data stops as soon as the error is noticed&period; The connection is left usable&period; &hyphen; If source fails, the transfer is aborted by sending a CopyFail containing the error&apos;s message, and the error reported by source is returned&period; The connection is left usable&period; &hyphen; If the connection hasn&apos;t been established, fails with not&lowbar;connected&period; &hyphen; If the transport fails, the relevant error is returned&period; The connection is left in an unspecified state and should be closed&period; Cancelling this operation leaves the connection in an unusable state&period; Close the connection if this happens&period;</p>
 </div>
 </div>
 </div>
@@ -161,22 +161,42 @@
 <h2 id="_synopsis"><a class="anchor" href="#_synopsis"></a>Synopsis</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/co_connection.hpp#L384">nativepg&sol;co&lowbar;connection&period;hpp</a>&gt;</code></p>
+<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/connection.hpp#L164">nativepg&sol;connection&period;hpp</a>&gt;</code></p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp"><a href="../protocol/transaction_status.html" class="xref page">protocol::transaction&lowbar;status</a>
-txn&lowbar;status() const noexcept;</code></pre>
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">boost::capy::task&lt;boost::capy::results&lt;uint64&lowbar;t&gt;&gt;
+copy&lowbar;in(
+    <a href="../request.html" class="xref page">request</a> const&amp; req,
+    boost::capy::any&lowbar;buffer&lowbar;source source,
+    <a href="../diagnostics.html" class="xref page">diagnostics</a>* diag = nullptr);</code></pre>
 </div>
 </div>
 </div>
 </div>
 <div class="sect1">
-<h2 id="_return_value"><a class="anchor" href="#_return_value"></a>Return Value</h2>
+<h2 id="_parameters"><a class="anchor" href="#_parameters"></a>Parameters</h2>
 <div class="sectionbody">
-<div class="paragraph">
-<p>Sent when operations complete</p>
-</div>
+<table class="tableblock frame-all grid-all stretch">
+<colgroup>
+<col style="width: 20%;">
+<col style="width: 80%;">
+</colgroup>
+<tbody>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Name</p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">Description</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>req</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+<tr>
+<td class="tableblock halign-left valign-top"><p class="tableblock"><strong>diag</strong></p></td>
+<td class="tableblock halign-left valign-top"><p class="tableblock">TODO&colon; document</p></td>
+</tr>
+</tbody>
+</table>
 <div class="paragraph">
 <p><span class="small">Created with <a href="https://www.mrdocs.com">MrDocs</a></span></p>
 </div>

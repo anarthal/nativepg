@@ -75,8 +75,8 @@
     .then(reveal)
     .catch(reveal);
 })();
-</script>    <title>nativepg::co&lowbar;connection::has&lowbar;ops&lowbar;in&lowbar;flight :: nativepg</title>
-  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/co_connection/has_ops_in_flight.html">
+</script>    <title>nativepg::connection::shutdown :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/reference/nativepg/connection/shutdown.html">
   <meta name="generator" content="Antora 3.2.3">
     <link rel="stylesheet" href="../../../../_/css/boostlook.css">
     <link rel="stylesheet" href="../../../../_/css/site.css">
@@ -141,7 +141,7 @@
         <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
       </a>
     </li>
-    <li><a href="has_ops_in_flight.html"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/co_connection.html">co&lowbar;connection</a>::has&lowbar;ops&lowbar;in&lowbar;flight</a></li>
+    <li><a href="shutdown.html"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/connection.html">connection</a>::shutdown</a></li>
   </ul>
 </nav>
 <div class="spirit-nav">
@@ -149,11 +149,11 @@
       <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
     </a>
 </div></div>
-    <h1 class="page"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/co_connection.html">co&lowbar;connection</a>::has&lowbar;ops&lowbar;in&lowbar;flight</h1>
+    <h1 class="page"><a href="../../nativepg.html">nativepg</a>::<a href="../../nativepg/connection.html">connection</a>::shutdown</h1>
   <div id="preamble">
 <div class="sectionbody">
 <div class="paragraph">
-<p>Returns true if any async operation (connect, shutdown, exec, receive, write&lowbar;request, read&lowbar;some&lowbar;response, write&lowbar;some&lowbar;copy&lowbar;data, write&lowbar;copy&lowbar;done, write&lowbar;copy&lowbar;fail) has been started on this connection, but hasn&apos;t completed yet&period; Some functionality (e&period;g&period; returning a connection to a connection pool) is only safe when no operations are in&hyphen;flight&period; This function exists to check such preconditions&period;</p>
+<p>Closes the connection (PQfinish)&period; This is a coroutine because shutting down requires communication with the server (sending a Terminate message, and invoking TLS shutdown, if applicable)&period; The behavior depends on the connection&apos;s state&colon; &hyphen; If it&apos;s established, no other operation is in&hyphen;flight, and no exec&lowbar;state has been started but not finished, performs a clean shutdown&colon; sends a Terminate message and closes the underlying transport&period; &hyphen; Otherwise, it skips the Terminate message, and just closes the transport&period; Any in&hyphen;flight operation finishes with an ec &equals;&equals; capy&colon;&colon;cond&colon;&colon;canceled&period; exec&lowbar;state&apos;s that haven&apos;t been run until completion are marked as abandoned, with successive operations on them returning ec &equals;&equals; capy&colon;&colon;cond&colon;&colon;canceled&period; If an error is encountered while attempting the clean shutdown, returns it&period; In any case, after this function completes, is&lowbar;connected() &equals;&equals; false, and last&lowbar;error() is empty&period;</p>
 </div>
 </div>
 </div>
@@ -161,12 +161,12 @@
 <h2 id="_synopsis"><a class="anchor" href="#_synopsis"></a>Synopsis</h2>
 <div class="sectionbody">
 <div class="paragraph">
-<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/co_connection.hpp#L392">nativepg&sol;co&lowbar;connection&period;hpp</a>&gt;</code></p>
+<p>Declared in <code>&lt;<a href="https://github.com/anarthal/nativepg/blob/master/include/nativepg/connection.hpp#L103">nativepg&sol;connection&period;hpp</a>&gt;</code></p>
 </div>
 <div class="listingblock">
 <div class="content">
-<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">bool
-has&lowbar;ops&lowbar;in&lowbar;flight() const noexcept;</code></pre>
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">boost::capy::task&lt;boost::capy::results&lt;&gt;&gt;
+shutdown();</code></pre>
 </div>
 </div>
 <div class="paragraph">

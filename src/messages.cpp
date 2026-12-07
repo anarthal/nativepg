@@ -1066,7 +1066,7 @@ parse_message_result nativepg::protocol::parse_message(std::span<const unsigned 
 
     // Load the header
     message_header header;
-    if (auto ec = parse_header(std::span<const unsigned char, 5>(data), header))
+    if (auto ec = parse_header(std::span<const unsigned char, 5>(data.data(), 5), header))
         return {ec};
 
     // See if we have space for the body
@@ -1095,7 +1095,7 @@ std::size_t nativepg::protocol::message_missing_bytes(std::span<const unsigned c
 
     // Load the header
     message_header header;
-    if (auto ec = parse_header(std::span<const unsigned char, 5>(data), header))
+    if (auto ec = parse_header(std::span<const unsigned char, 5>(data.data(), 5u), header))
         return 0u;  // Signal errors as complete. Message parsing will find them out
 
     // See if we have space for the body

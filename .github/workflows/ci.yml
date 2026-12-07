@@ -55,7 +55,7 @@ jobs:
 
           - id: gcc16-debug-reflection
             compiler: g++-16
-            container: build-gcc16
+            container: "build-gcc16:2"
             cxxstd: "26"
             build-type: "Debug"
             cxxflags: "-freflection"

@@ -15,6 +15,10 @@ We're trying to figure out if we need it or not.
 
 This library aims to be the equivalent of Boost.MySQL for the PostgreSQL database.
 
+## Requirements
+
+(TODO: list here Postgres version which we probably don't know yet, minimum compilers, cmake, boost and openssl)
+
 ## Installation
 
 (TODO: claude please replicate what we do in CI here).
@@ -157,3 +161,12 @@ The I/O library (`connection`, `connection_pool`) is usable. API is not stable y
 The protocol library is still a WIP.
 
 Any feedback is welcome. Please feel free to open an issue with your comments.
+
+## Acknowledgements
+
+(TODO: links to Github profiles/websites here)
+
+- To the C++ Alliance for their support
+- To the Capy/Corosio team for their libraries
+- To Henry Roeland for his contributions and input
+- To Marcelo Zimbres for Boost.Redis, which has inspired some of the APIs.

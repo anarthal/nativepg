@@ -6,7 +6,7 @@
 #
 
 cmake_minimum_required(VERSION 3.10..4.3)
-project(nativepg LANGUAGES CXX)
+project(nativepg LANGUAGES CXX VERSION 0.1.0)
 
 find_package(boost_headers REQUIRED)
 find_package(OpenSSL REQUIRED)

@@ -5,5 +5,6 @@
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
 
-* xref:index.adoc[Introduction]
+* xref:index.adoc[]
+* xref:installation.adoc[]
 * xref:reference.adoc[]

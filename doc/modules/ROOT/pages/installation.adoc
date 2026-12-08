@@ -1,0 +1,49 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#installation]
+= Installation
+
+There are no packages yet, so you need to build from source.
+See xref:index.adoc#requirements[Requirements] for the tools you need.
+
+== 1. Build and install Boost
+
+Capy and Corosio haven't been released yet, so
+https://github.com/anarthal/nativepg/blob/master/tools/setup-boost.sh[tools/setup-boost.sh]
+clones them into the Boost superproject and builds everything together.
+It installs into `~/boost`, and requires `wget` and `git`.
+
+[source,bash]
+----
+export BOOST_VERSION=1.92.0
+export BOOST_CAPY_COMMIT=ef6386260446a29fe7111dbc8db67082c37a8ab4
+export BOOST_COROSIO_COMMIT=280074acf68b7212d0a2a844d27d070f3b401328
+./tools/setup-boost.sh
+----
+
+== 2. Build nativepg
+
+[source,bash]
+----
+mkdir __build && cd __build
+cmake \
+  -DCMAKE_PREFIX_PATH=$HOME/boost \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_STANDARD=20 \
+  -DNATIVEPG_COROSIO_API=ON \
+  -DBUILD_TESTING=ON \
+  ..
+cmake --build .
+----
+
+`NATIVEPG_COROSIO_API=ON` builds the I/O library (`connection`, `connection_pool`) into a
+separate `nativepg_corosio` target. With it off, you only get the protocol library, which
+doesn't depend on Corosio.
+
+There is no `install` target yet. Use `add_subdirectory` to consume the library from your
+own CMake project, and link against `nativepg_corosio` (or `nativepg` for protocol-only use).

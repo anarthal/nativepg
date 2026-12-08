@@ -17,11 +17,69 @@ This library aims to be the equivalent of Boost.MySQL for the PostgreSQL databas
 
 ## Requirements
 
-(TODO: list here Postgres version which we probably don't know yet, minimum compilers, cmake, boost and openssl)
+- A C++20 compiler that supports Boost.Capy: GCC 13+, Clang 17+, MSVC 14.44+.
+  Compiler coverage is still a work in progress.
+- CMake 3.10 or later.
+- Boost 1.92 or later, plus Capy and Corosio. These two aren't part of a Boost
+  release yet, so you need to build them from source. See below.
+- OpenSSL version 3 or later.
+- PostgreSQL server version 10 or later.
+
+CI currently covers PostgreSQL 17, GCC 13, GCC 16 and Clang 20. Other systems
+are supposed to work, but you might encounter bugs yet.
 
 ## Installation
 
-(TODO: claude please replicate what we do in CI here).
+(TODO: I think this is too long to be here. Move to the regular docs).
+There are no packages yet, so you need to build from source. These are the steps CI follows.
+
+### 1. Build and install Boost
+
+Capy and Corosio haven't been released yet, so [tools/setup-boost.sh](tools/setup-boost.sh)
+grafts them into the Boost superproject and builds everything together.
+It installs into `~/boost`, and requires `wget` and `git`.
+The commits below are the ones CI uses; the current values live in
+[.github/workflows/ci.yml](.github/workflows/ci.yml).
+
+```bash
+export BOOST_VERSION=1.92.0
+export BOOST_CAPY_COMMIT=ef6386260446a29fe7111dbc8db67082c37a8ab4
+export BOOST_COROSIO_COMMIT=280074acf68b7212d0a2a844d27d070f3b401328
+./tools/setup-boost.sh
+```
+
+### 2. Build nativepg
+
+```bash
+mkdir __build && cd __build
+cmake \
+  -G Ninja \
+  -DCMAKE_PREFIX_PATH=$HOME/boost \
+  -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_CXX_STANDARD=20 \
+  -DNATIVEPG_COROSIO_API=ON \
+  -DBUILD_TESTING=ON \
+  ..
+cmake --build .
+```
+
+`NATIVEPG_COROSIO_API=ON` builds the I/O library (`connection`, `connection_pool`) into a
+separate `nativepg_corosio` target. With it off, you only get the protocol library, which
+doesn't depend on Corosio.
+
+There is no `install` target yet. Use `add_subdirectory` to consume the library from your
+own CMake project, and link against `nativepg_corosio` (or `nativepg` for protocol-only use).
+
+### 3. Run the tests
+
+The tests need a running PostgreSQL server with the default superuser `postgres`,
+password `secret` and database `postgres`. Set `NATIVEPG_SERVER_HOST` to its hostname
+(it defaults to `localhost`):
+
+```bash
+docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=secret postgres:17
+ctest --output-on-failure
+```
 
 ## Quick tour
 

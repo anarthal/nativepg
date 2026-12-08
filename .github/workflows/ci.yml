@@ -135,6 +135,8 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v6
+        with:
+          path: nativepg
 
       - name: Restore Boost from cache
         id: restore-boost
@@ -161,6 +163,7 @@ jobs:
       - name: Build and install the library
         run: |
           set -e
+          cd nativepg
           mkdir __build
           cd __build
           cmake \
@@ -178,11 +181,11 @@ jobs:
 
           # Copy the consumer project out of the repo, then delete the repo,
           # so that any leftover reference to the source tree makes the build fail
-          cp -r test/cmake_install /opt/cmake_install_test
-          cd /opt/cmake_install_test
-          rm -rf $GITHUB_WORKSPACE/
+          cp -r nativepg/test/cmake_install /opt/cmake_install_test
+          rm -rf nativepg/
 
           # Build the project
+          cd /opt/cmake_install_test
           mkdir __build
           cd __build
           cmake \

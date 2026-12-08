@@ -8,17 +8,15 @@
 [#installation]
 = Installation
 
-There are no packages yet, so you need to build from source. These are the steps CI follows.
+There are no packages yet, so you need to build from source.
 See xref:index.adoc#requirements[Requirements] for the tools you need.
 
 == 1. Build and install Boost
 
 Capy and Corosio haven't been released yet, so
 https://github.com/anarthal/nativepg/blob/master/tools/setup-boost.sh[tools/setup-boost.sh]
-grafts them into the Boost superproject and builds everything together.
+clones them into the Boost superproject and builds everything together.
 It installs into `~/boost`, and requires `wget` and `git`.
-The commits below are the ones CI uses; the current values live in
-https://github.com/anarthal/nativepg/blob/master/.github/workflows/ci.yml[.github/workflows/ci.yml].
 
 [source,bash]
 ----
@@ -34,7 +32,6 @@ export BOOST_COROSIO_COMMIT=280074acf68b7212d0a2a844d27d070f3b401328
 ----
 mkdir __build && cd __build
 cmake \
-  -G Ninja \
   -DCMAKE_PREFIX_PATH=$HOME/boost \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_CXX_STANDARD=20 \
@@ -50,15 +47,3 @@ doesn't depend on Corosio.
 
 There is no `install` target yet. Use `add_subdirectory` to consume the library from your
 own CMake project, and link against `nativepg_corosio` (or `nativepg` for protocol-only use).
-
-== 3. Run the tests
-
-The tests need a running PostgreSQL server with the default superuser `postgres`,
-password `secret` and database `postgres`. Set `NATIVEPG_SERVER_HOST` to its hostname
-(it defaults to `localhost`):
-
-[source,bash]
-----
-docker run -d -p 5432:5432 -e POSTGRES_PASSWORD=secret postgres:17
-ctest --output-on-failure
-----

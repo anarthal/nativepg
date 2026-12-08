@@ -21,7 +21,8 @@ Nativepg is a C++20 coroutine PostgreSQL client built on
 This library aims to be the equivalent of [Boost.MySQL](https://www.boost.org/libs/mysql)
 for the PostgreSQL database.
 
-Note: do you need an Asio-based API? Please comment on (TODO: link) this discussion.
+Note: do you need an Asio-based API? Please comment on
+[this discussion](https://github.com/anarthal/nativepg/discussions/137).
 We're trying to figure out whether we need one.
 
 ## Requirements
@@ -93,7 +94,7 @@ ctest --output-on-failure
 ## Quick tour
 
 Here is a quick overview of some features. Everything here is explained
-in much more detail in the (TODO: link) full docs.
+in much more detail in the [full docs](https://anarthal.github.io/nativepg/docs/master/nativepg/index.html).
 The snippets below are fragments; see [example/](example/) for complete programs.
 
 ### Running queries
@@ -249,10 +250,8 @@ Any feedback is welcome. Please feel free to
 
 ## Acknowledgements
 
-(TODO: links to Github profiles/websites here)
-
-- To the [C++ Alliance](https://cppalliance.org) for their support.
+- To the [C++ Alliance](https://cppalliance.org) for sponsoring this project.
 - To the Capy and Corosio team for their libraries.
-- To Henry Roeland for his contributions and input.
-- To Marcelo Zimbres for [Boost.Redis](https://www.boost.org/libs/redis),
+- To [Henry Roeland](https://github.com/driekus77) for his contributions and input.
+- To [Marcelo Zimbres](https://github.com/mzimbres) for [Boost.Redis](https://www.boost.org/libs/redis),
   which has inspired some of our APIs.

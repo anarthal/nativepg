@@ -2,11 +2,11 @@
 
 ## Project overview
 
-- `nativepg` is a C++20 library implementing the PostgreSQL wire protocol. It provides protocol serialization/parsing, Sans-I/O state machines, request/response handling, and optional Corosio-based connection APIs.
+- `nativepg` is a C++20 library implementing the PostgreSQL wire protocol. It provides protocol serialization/parsing, Sans-I/O state machines, request/response handling, and Corosio-based connection APIs.
 - Public API headers are in `include/nativepg/`. Keep stable, consumer-facing declarations there.
 - Protocol message types and state machines are in `include/nativepg/protocol/`; implementation details that must be exposed to other library components belong in its `detail/` subtree.
 - Compiled implementation files are in `src/`. Private helpers belong in `src/nativepg_internal/` and must not be added to the public API.
-- Corosio support is optional. Code and examples that depend on it must remain guarded by the `NATIVEPG_COROSIO_API` CMake option.
+- Corosio is a required dependency; the I/O API (`connection`, `connection_pool`) is built into the `nativepg` target along with the protocol code.
 
 ## Implementation rules
 
@@ -40,7 +40,7 @@
 
 ## Build and validation
 
-- Required dependencies are Boost headers and OpenSSL. Enabling `NATIVEPG_COROSIO_API` additionally requires Boost.Corosio.
+- Required dependencies are Boost headers, OpenSSL and Boost.Corosio (which brings in Boost.Capy).
 - Configure a normal debug build with:
   ```sh
   cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_STANDARD=20 -DBUILD_TESTING=ON

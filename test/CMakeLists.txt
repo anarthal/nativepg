@@ -8,21 +8,15 @@
 find_package(boost_json REQUIRED)
 
 # Test utils
-add_library(nativepg_test_utils STATIC test_utils/src/common_utils.cpp)
-target_include_directories(nativepg_test_utils PUBLIC 
+add_library(nativepg_test_utils STATIC
+    test_utils/src/common_utils.cpp
+    test_utils/src/corosio_utils.cpp
+)
+target_include_directories(nativepg_test_utils PUBLIC
     test_utils/include
     ${CMAKE_SOURCE_DIR}/src # access private utilities
 )
 target_link_libraries(nativepg_test_utils PUBLIC nativepg)
-
-# Corosio-dependent test utilities
-if (NATIVEPG_COROSIO_API)
-    add_library(nativepg_test_utils_corosio test_utils/src/corosio_utils.cpp)
-    target_link_libraries(nativepg_test_utils_corosio PUBLIC
-        nativepg_corosio
-        nativepg_test_utils
-    )
-endif()
 
 # Builds and runs a test. Pass libraries to link to as additional arguments
 function (nativepg_add_test TEST_DIR TEST_NAME)
@@ -76,26 +70,24 @@ nativepg_add_test(unit/types             test_decimal)
 nativepg_add_test(unit/types             test_datetime)
 nativepg_add_test(unit/types             test_json Boost::json)
 
-if (NATIVEPG_COROSIO_API)
-    nativepg_add_test(integration            test_connection_connect  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_exec  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_receive  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_low_level  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_low_level_copy_in  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_low_level_copy_out  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_copy_in  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_copy_out  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_shutdown  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_txn_status  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_has_ops_in_flight  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_has_leftovers  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_reset_exec_states  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_clear_cached_notifications  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_gucs  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_into_boost_describe  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_into_manual_row_traits  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_into_tuples  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_pool_get_connection  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_pool_exec  nativepg_test_utils_corosio)
-    nativepg_add_test(integration            test_connection_pool_invalid_params  nativepg_test_utils_corosio)
-endif()
+nativepg_add_test(integration            test_connection_connect)
+nativepg_add_test(integration            test_connection_exec)
+nativepg_add_test(integration            test_connection_receive)
+nativepg_add_test(integration            test_connection_low_level)
+nativepg_add_test(integration            test_connection_low_level_copy_in)
+nativepg_add_test(integration            test_connection_low_level_copy_out)
+nativepg_add_test(integration            test_connection_copy_in)
+nativepg_add_test(integration            test_connection_copy_out)
+nativepg_add_test(integration            test_connection_shutdown)
+nativepg_add_test(integration            test_connection_txn_status)
+nativepg_add_test(integration            test_connection_has_ops_in_flight)
+nativepg_add_test(integration            test_connection_has_leftovers)
+nativepg_add_test(integration            test_connection_reset_exec_states)
+nativepg_add_test(integration            test_connection_clear_cached_notifications)
+nativepg_add_test(integration            test_gucs)
+nativepg_add_test(integration            test_into_boost_describe)
+nativepg_add_test(integration            test_into_manual_row_traits)
+nativepg_add_test(integration            test_into_tuples)
+nativepg_add_test(integration            test_connection_pool_get_connection)
+nativepg_add_test(integration            test_connection_pool_exec)
+nativepg_add_test(integration            test_connection_pool_invalid_params)

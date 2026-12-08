@@ -53,6 +53,7 @@ target_sources(nativepg PUBLIC
     FILES ${NATIVEPG_HEADERS}
 )
 target_include_directories(nativepg PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
+target_compile_features(nativepg PUBLIC cxx_std_20)
 
 # Installation
 install(

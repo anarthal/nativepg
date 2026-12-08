@@ -35,15 +35,10 @@ cmake \
   -DCMAKE_PREFIX_PATH=$HOME/boost \
   -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_CXX_STANDARD=20 \
-  -DNATIVEPG_COROSIO_API=ON \
   -DBUILD_TESTING=ON \
   ..
 cmake --build .
 ----
 
-`NATIVEPG_COROSIO_API=ON` builds the I/O library (`connection`, `connection_pool`) into a
-separate `nativepg_corosio` target. With it off, you only get the protocol library, which
-doesn't depend on Corosio.
-
 There is no `install` target yet. Use `add_subdirectory` to consume the library from your
-own CMake project, and link against `nativepg_corosio` (or `nativepg` for protocol-only use).
+own CMake project, and link against `nativepg`.

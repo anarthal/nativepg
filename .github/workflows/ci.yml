@@ -115,7 +115,6 @@ jobs:
             -DCMAKE_PREFIX_PATH=$HOME/boost \
             -DCMAKE_BUILD_TYPE=${{ matrix.build-type }} \
             -DCMAKE_CXX_STANDARD=${{ matrix.cxxstd }} \
-            -DNATIVEPG_COROSIO_API=ON \
             -DBUILD_TESTING=ON \
             ..
           cmake --build .

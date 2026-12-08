@@ -25,5 +25,5 @@ add_subdirectory(.. deps/nativepg)
 
 # Add the target for mrdocs to analyze
 add_executable(mrdocs mrdocs.cpp)
-target_link_libraries(mrdocs PRIVATE nativepg nativepg_corosio)
+target_link_libraries(mrdocs PRIVATE nativepg)
 set_target_properties(mrdocs PROPERTIES EXPORT_COMPILE_COMMANDS ON)

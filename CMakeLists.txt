@@ -8,14 +8,9 @@
 cmake_minimum_required(VERSION 3.10..4.3)
 project(nativepg LANGUAGES CXX)
 
-option(NATIVEPG_COROSIO_API "Whether to build the Corosio API" OFF)
-
 find_package(boost_headers REQUIRED)
 find_package(OpenSSL REQUIRED)
-
-if (NATIVEPG_COROSIO_API)
-    find_package(boost_corosio REQUIRED)
-endif()
+find_package(boost_corosio REQUIRED)
 
 # Library
 add_library(nativepg
@@ -37,23 +32,14 @@ add_library(nativepg
     src/responses.cpp
     src/sqlstate.cpp
     src/escape.cpp
+
+    # I/O API
+    src/connection.cpp
+    src/connection_pool.cpp
 )
-target_link_libraries(nativepg PUBLIC Boost::headers OpenSSL::SSL OpenSSL::Crypto)
+target_link_libraries(nativepg PUBLIC Boost::headers OpenSSL::SSL OpenSSL::Crypto Boost::corosio)
 target_include_directories(nativepg PUBLIC include)
 target_include_directories(nativepg PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-
-# Corosio API
-if (NATIVEPG_COROSIO_API)
-    add_library(nativepg_corosio
-        src/connection.cpp
-        src/connection_pool.cpp 
-    )
-    target_link_libraries(nativepg_corosio PUBLIC
-        nativepg
-        Boost::corosio
-    )
-    target_include_directories(nativepg_corosio PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
-endif()
 
 # Tests
 include(CTest)

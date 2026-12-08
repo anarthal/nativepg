@@ -25,7 +25,7 @@
 
 #include "nativepg/capy-stub/io/any_write_sink.hpp"
 #include "nativepg/client_errc.hpp"
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/exclusivity.hpp"
 #include "nativepg/exec_state.hpp"
 #include "nativepg/extended_error.hpp"
@@ -111,7 +111,7 @@ public:
 
 // Reader side of copy_out
 inline boost::capy::task<boost::capy::results<>> copy_out_reader(
-    co_connection& conn,
+    connection& conn,
     exec_state& st,
     copy_out_buffers& buffs,
     boost::capy::any_write_sink& sink
@@ -154,7 +154,7 @@ inline boost::capy::task<boost::capy::results<>> copy_out_reader(
 }
 
 inline boost::capy::task<boost::capy::results<std::uint64_t>> copy_out(
-    co_connection& conn,
+    connection& conn,
     op_counter& pending_ops,
     const request& req,
     boost::capy::any_write_sink sink,

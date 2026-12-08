@@ -21,7 +21,7 @@
 #include <system_error>
 
 #include "nativepg/client_errc.hpp"
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/encoding.hpp"
 #include "nativepg/exec_state.hpp"
 #include "nativepg/extended_error.hpp"
@@ -30,7 +30,7 @@
 #include "nativepg/responses/check.hpp"
 #include "nativepg/sqlstate_cond.hpp"
 #include "test_utils/ci_server.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/printing.hpp"
 #include "test_utils/test_cond_eq.hpp"
@@ -49,7 +49,7 @@ capy::task<> test_success()
 {
     // Setup
     diagnostics diag;
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
     BOOST_TEST_NOT(conn.is_connected());
 
     // Connect
@@ -73,7 +73,7 @@ capy::task<> test_server_error()
     params.password = "bad_password";
 
     diagnostics diag;
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
 
     // Connect fails with the error the server sent us
     auto [ec] = co_await conn.connect(params, &diag);
@@ -260,7 +260,7 @@ capy::task<> test_connect_while_connected_failure()
 capy::task<> test_connect_while_connect()
 {
     // Setup
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
 
     // Recall that when_all launches things in order, so the first connect
     // is in-flight by the time the second one runs

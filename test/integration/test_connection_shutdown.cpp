@@ -12,13 +12,13 @@
 #include <optional>
 #include <system_error>
 
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/encoding.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/check.hpp"
 #include "test_utils/ci_server.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/printing.hpp"
 #include "test_utils/test_opt_eq.hpp"
@@ -34,7 +34,7 @@ capy::task<> test_shutdown()
 {
     // Setup
     diagnostics diag;
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
     if (!check_success(co_await conn.connect(default_connect_params(), &diag), diag))
         co_return;
 
@@ -63,7 +63,7 @@ capy::task<> test_gucs()
 {
     // Setup
     diagnostics diag;
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
     if (!check_success(co_await conn.connect(default_connect_params(), &diag), diag))
         co_return;
     test_opt_eq(conn.client_encoding(), encoding::utf8);
@@ -80,7 +80,7 @@ capy::task<> test_gucs()
 capy::task<> test_shutdown_not_connected()
 {
     // Setup
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
     BOOST_TEST_NOT(conn.is_connected());
 
     // Should be a no-op

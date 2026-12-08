@@ -35,8 +35,8 @@
 #include <system_error>
 
 #include "nativepg/capy-stub/ex/async_condition.hpp"
-#include "nativepg/co_connection.hpp"
-#include "nativepg/co_connection_pool.hpp"
+#include "nativepg/connection.hpp"
+#include "nativepg/connection_pool.hpp"
 #include "nativepg/protocol/ready_for_query.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/check.hpp"
@@ -106,7 +106,7 @@ class dedicated_pool_node : public boost::intrusive::list_base_hook<>
     const pool_params* params_;
     request ping_req_;
     dedicated_pool_shared_state* shared_st_;
-    co_connection conn_;
+    connection conn_;
     check check_handler;
 
     // A collection_state represents the possibility that a connection
@@ -330,7 +330,7 @@ public:
     }
 
     // Getters, used by pooled_connection
-    co_connection& connection() noexcept { return conn_; }
+    connection& get_connection() noexcept { return conn_; }
 };
 
 class dedicated_pool

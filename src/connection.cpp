@@ -31,7 +31,7 @@
 
 #include "nativepg/capy-stub/io/any_buffer_source.hpp"
 #include "nativepg/client_errc.hpp"
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/connect_params.hpp"
 #include "nativepg/detail/exec_state_impl.hpp"
 #include "nativepg/encoding.hpp"
@@ -63,7 +63,7 @@ namespace nativepg {
 
 static bool is_fatal(std::error_code ec) { return ec && ec != capy::cond::canceled; }
 
-struct detail::co_connection_impl
+struct detail::connection_impl
 {
     // Marks a state flag as true while the guard is alive.
     // Used by any op that needs 'already_running' detection
@@ -103,7 +103,7 @@ struct detail::co_connection_impl
         }
     }
 
-    explicit co_connection_impl(capy::execution_context& ctx) : stream_(ctx) {}
+    explicit connection_impl(capy::execution_context& ctx) : stream_(ctx) {}
 
     capy::task<capy::results<>> connect(connect_params params, diagnostics* diag)
     {
@@ -864,32 +864,32 @@ struct detail::co_connection_impl
     }
 };
 
-co_connection::co_connection(capy::execution_context& ctx)
-    : impl_(std::make_unique<detail::co_connection_impl>(ctx))
+connection::connection(capy::execution_context& ctx)
+    : impl_(std::make_unique<detail::connection_impl>(ctx))
 {
 }
 
-co_connection::co_connection(co_connection&&) noexcept = default;
+connection::connection(connection&&) noexcept = default;
 
-co_connection& co_connection::operator=(co_connection&&) noexcept = default;
+connection& connection::operator=(connection&&) noexcept = default;
 
-co_connection::~co_connection() = default;
+connection::~connection() = default;
 
 // TODO: I'd prefer having connect_params be a view
 // const references here may cause dangling parameters
-capy::task<capy::results<>> co_connection::connect(connect_params params, diagnostics* diag)
+capy::task<capy::results<>> connection::connect(connect_params params, diagnostics* diag)
 {
     return impl_->connect(std::move(params), diag);
 }
 
-capy::task<capy::results<>> co_connection::shutdown() { return impl_->shutdown(); }
+capy::task<capy::results<>> connection::shutdown() { return impl_->shutdown(); }
 
-capy::task<capy::results<>> co_connection::receive(notification_vector& output)
+capy::task<capy::results<>> connection::receive(notification_vector& output)
 {
     return impl_->receive(output);
 }
 
-std::error_code co_connection::prepare_request(
+std::error_code connection::prepare_request(
     exec_state& exec_st,
     const request& req,
     response_handler_ref handler,
@@ -899,17 +899,17 @@ std::error_code co_connection::prepare_request(
     return impl_->prepare_request(exec_st, req, handler, excl);
 }
 
-capy::task<capy::results<>> co_connection::write_request(exec_state& st)
+capy::task<capy::results<>> connection::write_request(exec_state& st)
 {
     return impl_->write_request(detail::exec_state_access::get_impl(st));
 }
 
-capy::task<capy::results<>> co_connection::read_some_response(exec_state& st)
+capy::task<capy::results<>> connection::read_some_response(exec_state& st)
 {
     return impl_->read_some_response(detail::exec_state_access::get_impl(st));
 }
 
-static capy::task<capy::results<>> read_response(co_connection& conn, exec_state& exec_st, diagnostics* diag)
+static capy::task<capy::results<>> read_response(connection& conn, exec_state& exec_st, diagnostics* diag)
 {
     while (!exec_st.read_done())
     {
@@ -923,7 +923,7 @@ static capy::task<capy::results<>> read_response(co_connection& conn, exec_state
     co_return {handler_err.code};
 }
 
-capy::task<capy::results<>> co_connection::exec(
+capy::task<capy::results<>> connection::exec(
     const request& req,
     response_handler_ref handler,
     diagnostics* diag
@@ -949,7 +949,7 @@ capy::task<capy::results<>> co_connection::exec(
     co_return {final_ec};
 }
 
-capy::task<capy::results<std::uint64_t>> co_connection::copy_in(
+capy::task<capy::results<std::uint64_t>> connection::copy_in(
     const request& req,
     capy::any_buffer_source source,
     diagnostics* diag
@@ -958,7 +958,7 @@ capy::task<capy::results<std::uint64_t>> co_connection::copy_in(
     return detail::copy_in(*this, impl_->pending_ops_, req, std::move(source), diag);
 }
 
-capy::task<capy::results<std::uint64_t>> co_connection::copy_out(
+capy::task<capy::results<std::uint64_t>> connection::copy_out(
     const request& req,
     capy::any_write_sink sink,
     diagnostics* diag
@@ -967,7 +967,7 @@ capy::task<capy::results<std::uint64_t>> co_connection::copy_out(
     return detail::copy_out(*this, impl_->pending_ops_, req, std::move(sink), diag);
 }
 
-capy::task<capy::results<std::size_t>> co_connection::write_some_copy_data_impl(
+capy::task<capy::results<std::size_t>> connection::write_some_copy_data_impl(
     exec_state& st,
     std::span<const capy::const_buffer> buffers
 )
@@ -975,42 +975,42 @@ capy::task<capy::results<std::size_t>> co_connection::write_some_copy_data_impl(
     return impl_->write_some_copy_data(detail::exec_state_access::get_impl(st), buffers);
 }
 
-capy::task<capy::results<>> co_connection::write_copy_done(exec_state& st)
+capy::task<capy::results<>> connection::write_copy_done(exec_state& st)
 {
     return impl_->write_copy_finished(detail::exec_state_access::get_impl(st), true, {});
 }
 
-capy::task<capy::results<>> co_connection::write_copy_fail(exec_state& st, std::string_view message)
+capy::task<capy::results<>> connection::write_copy_fail(exec_state& st, std::string_view message)
 {
     return impl_->write_copy_finished(detail::exec_state_access::get_impl(st), false, message);
 }
 
-protocol::connection_state& co_connection::state() { return impl_->st; }
+protocol::connection_state& connection::state() { return impl_->st; }
 
-std::optional<bool> co_connection::standard_conforming_strings() const
+std::optional<bool> connection::standard_conforming_strings() const
 {
     return impl_->st.standard_conforming_strings;
 }
 
-std::optional<encoding> co_connection::client_encoding() const { return impl_->st.client_encoding; }
+std::optional<encoding> connection::client_encoding() const { return impl_->st.client_encoding; }
 
-protocol::transaction_status co_connection::txn_status() const noexcept { return impl_->st.txn_status; }
+protocol::transaction_status connection::txn_status() const noexcept { return impl_->st.txn_status; }
 
-bool co_connection::is_connected() const noexcept { return impl_->is_connected_; }
+bool connection::is_connected() const noexcept { return impl_->is_connected_; }
 
-bool co_connection::has_leftovers() const noexcept { return impl_->has_leftovers(); }
+bool connection::has_leftovers() const noexcept { return impl_->has_leftovers(); }
 
-std::error_code co_connection::last_error() const noexcept { return impl_->last_error_; }
+std::error_code connection::last_error() const noexcept { return impl_->last_error_; }
 
-bool co_connection::has_ops_in_flight() const noexcept { return impl_->has_ops_in_flight(); }
+bool connection::has_ops_in_flight() const noexcept { return impl_->has_ops_in_flight(); }
 
-void co_connection::reset_exec_states()
+void connection::reset_exec_states()
 {
     BOOST_ASSERT(!has_ops_in_flight());
     impl_->mpx_.reset_exec_states();
 }
 
-void co_connection::clear_cached_notifications() { impl_->exec_notifications_.clear(); }
+void connection::clear_cached_notifications() { impl_->exec_notifications_.clear(); }
 
 void detail::exec_state_impl::reset()
 {
@@ -1054,7 +1054,7 @@ void detail::exec_state_impl::reset()
 }
 
 void detail::exec_state_impl::setup(
-    co_connection_impl& conn_ref,
+    connection_impl& conn_ref,
     const request& req,
     response_handler_ref handler,
     exclusivity new_excl

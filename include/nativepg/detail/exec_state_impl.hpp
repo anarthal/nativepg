@@ -23,7 +23,7 @@
 
 namespace nativepg::detail {
 
-struct co_connection_impl;
+struct connection_impl;
 
 struct copy_in_state
 {
@@ -61,7 +61,7 @@ struct exec_state_impl : boost::intrusive::list_base_hook<>
     };
 
     // The connection we're registered with, or nullptr if we were never set up
-    co_connection_impl* conn{};
+    connection_impl* conn{};
 
     // Is the operation exclusive?
     exclusivity excl{exclusivity::shared};
@@ -141,7 +141,7 @@ struct exec_state_impl : boost::intrusive::list_base_hook<>
 
     // Cleans up any leftover from a previous operation and prepares for a new one.
     // The request and the handler must outlive the operation.
-    void setup(co_connection_impl& conn, const request& req, response_handler_ref handler, exclusivity excl);
+    void setup(connection_impl& conn, const request& req, response_handler_ref handler, exclusivity excl);
 
     const request& get_request() const { return fsm->get_request(); }
     std::span<const unsigned char> remaining_payload() const

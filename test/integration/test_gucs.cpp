@@ -12,7 +12,7 @@
 #include <optional>
 #include <system_error>
 
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/encoding.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
@@ -36,7 +36,7 @@ capy::task<> test_standard_conforming_strings()
 {
     // Setup
     diagnostics diag;
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
 
     // Not connected yet, so we know nothing
     test_opt_eq(conn.standard_conforming_strings(), std::nullopt);
@@ -63,7 +63,7 @@ capy::task<> test_client_encoding()
 {
     // Setup
     diagnostics diag;
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
 
     // Not connected yet, so we know nothing
     test_opt_eq(conn.client_encoding(), std::nullopt);

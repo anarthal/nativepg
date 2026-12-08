@@ -53,6 +53,13 @@ jobs:
             cxxstd: "20"
             build-type: "Release"
 
+          - id: gcc16-debug-reflection
+            compiler: g++-16
+            container: "build-gcc16:2"
+            cxxstd: "26"
+            build-type: "Debug"
+            cxxflags: "-freflection"
+
     runs-on: ubuntu-latest
     container: ghcr.io/anarthal/cpp-ci-containers/${{ matrix.container }}
     env:

@@ -30,8 +30,8 @@
 #include <system_error>
 #include <vector>
 
-#include "nativepg/co_connection.hpp"
-#include "nativepg/co_connection_pool.hpp"
+#include "nativepg/connection.hpp"
+#include "nativepg/connection_pool.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/check.hpp"
@@ -41,8 +41,8 @@
 #include "nativepg/responses/resultset_callback.hpp"
 #include "nativepg/sqlstate_cond.hpp"
 #include "test_utils/ci_server.hpp"
-#include "test_utils/co_connection_pool_utils.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_pool_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/printing.hpp"
 #include "test_utils/test_cond_eq.hpp"
@@ -95,7 +95,7 @@ pool_params create_unreachable_pool_params(std::size_t multiplexed_size = 1)
 // Runs a plain request through the pool and checks that it produces its own
 // response. Detects de-syncs caused by previous requests.
 capy::task<bool> check_pool_usable(
-    co_connection_pool& pool,
+    connection_pool& pool,
     boost::source_location loc = BOOST_CURRENT_LOCATION
 )
 {
@@ -111,7 +111,7 @@ capy::task<bool> check_pool_usable(
 // Retrieves the backend PID of the connection that the pool used to run the request.
 // Returns 0 on failure
 capy::task<std::int32_t> pool_backend_pid(
-    co_connection_pool& pool,
+    connection_pool& pool,
     boost::source_location loc = BOOST_CURRENT_LOCATION
 )
 {
@@ -133,7 +133,7 @@ capy::task<std::int32_t> pool_backend_pid(
 // exec() works in the sunny-day case
 capy::task<> test_success()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Two queries with distinct result types, so a misrouted message can't
@@ -159,7 +159,7 @@ capy::task<> test_success()
 // The version without diagnostics works
 capy::task<> test_success_without_diagnostics()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         request req;
@@ -179,7 +179,7 @@ capy::task<> test_success_without_diagnostics()
 // The type-erased version works
 capy::task<> test_success_type_erased()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         request req;
@@ -201,7 +201,7 @@ capy::task<> test_success_type_erased()
 // The type-erased version without diagnostics works
 capy::task<> test_success_type_erased_without_diagnostics()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         request req;
@@ -226,7 +226,7 @@ capy::task<> test_success_type_erased_without_diagnostics()
 // Requests issued before run() starts wait for a connection, rather than failing
 capy::task<> test_exec_before_run()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
 
     static_cast<void>(co_await capy::when_any(
         [&]() -> capy::task<capy::results<>> {
@@ -252,7 +252,7 @@ capy::task<> test_exec_before_run()
 capy::task<> test_exec_waits_for_healthy_connection()
 {
     // The pool can never establish a connection
-    co_connection_pool pool{co_await capy::this_coro::executor, create_unreachable_pool_params()};
+    connection_pool pool{co_await capy::this_coro::executor, create_unreachable_pool_params()};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // No connection will ever become healthy, so the request waits until it times out
@@ -266,7 +266,7 @@ capy::task<> test_exec_waits_for_healthy_connection()
 // Several requests can be run in parallel
 capy::task<> test_parallel_execs_single_connection()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // All three requests are handed to the pool before any completes
@@ -316,7 +316,7 @@ capy::task<> test_parallel_execs_single_connection()
 // Same, with several multiplexed connections available
 capy::task<> test_parallel_execs_several_connections()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(2)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(2)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         static_cast<void>(co_await capy::when_all(
@@ -366,7 +366,7 @@ capy::task<> test_parallel_execs_several_connections()
 capy::task<> test_connections_reused()
 {
     constexpr std::size_t num_connections = 2;
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(num_connections)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(num_connections)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         std::set<std::int32_t> pids;
@@ -396,7 +396,7 @@ capy::task<> test_connections_reused()
 capy::task<> test_load_balancing()
 {
     // Two connections are enough
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(2)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(2)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // We have no way to assert that the two connections have been established
@@ -428,7 +428,7 @@ capy::task<> test_load_balancing()
 // Connections are re-established when they encounter a fatal error
 capy::task<> test_connection_recovery()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get the single connection's PID
@@ -469,7 +469,7 @@ capy::task<> test_connection_recovery()
 capy::task<> test_server_error()
 {
     // A single connection, so the next request is guaranteed to use the same session
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Record the session we're using
@@ -496,7 +496,7 @@ capy::task<> test_server_error()
 capy::task<> test_server_error_with_parallel_request()
 {
     // A single connection, so both requests are guaranteed to share a session
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         static_cast<void>(co_await capy::when_all(
@@ -532,7 +532,7 @@ capy::task<> test_server_error_with_parallel_request()
 capy::task<> test_cancel_waiting_for_connection()
 {
     // The pool can never establish a connection
-    co_connection_pool pool{co_await capy::this_coro::executor, create_unreachable_pool_params()};
+    connection_pool pool{co_await capy::this_coro::executor, create_unreachable_pool_params()};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // No connection will ever become healthy, so this waits until cancelled
@@ -550,7 +550,7 @@ capy::task<> test_cancel_waiting_for_connection()
 capy::task<> test_cancel_executing()
 {
     // A single connection, so both requests use the same connection
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     // Acquire a lock to guarantee that we cancel with part of the response unread
     auto conn_lock = co_await establish_connection();
@@ -620,7 +620,7 @@ capy::task<> test_cancel_executing()
 // Requests issued after run() is cancelled fail
 capy::task<> test_exec_after_run_cancel()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
 
     // Run the pool but exit immediately
     auto [ec] = co_await corosio::timeout(pool.run(), 1ms);
@@ -638,7 +638,7 @@ capy::task<> test_exec_during_run_cancel()
 {
     // The pool can never establish a connection, so the request below
     // is guaranteed to be waiting when the cancellation arrives
-    co_connection_pool pool{co_await capy::this_coro::executor, create_unreachable_pool_params()};
+    connection_pool pool{co_await capy::this_coro::executor, create_unreachable_pool_params()};
 
     // Recall that when_all launches things in order
     static_cast<void>(co_await capy::when_all(

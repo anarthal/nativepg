@@ -20,7 +20,7 @@
 #include <string_view>
 #include <vector>
 
-#include "nativepg/connection.hpp"
+#include "nativepg/asio_connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/check.hpp"
@@ -45,7 +45,7 @@ static void print_err(const char* prefix, const extended_error& err)
 static asio::awaitable<void> co_main()
 {
     // Create a connection
-    connection conn{co_await asio::this_coro::executor};
+    asio_connection conn{co_await asio::this_coro::executor};
 
     // Connect
     co_await conn.async_connect(

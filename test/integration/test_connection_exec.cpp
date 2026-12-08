@@ -26,7 +26,7 @@
 #include <vector>
 
 #include "nativepg/client_errc.hpp"
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/encoding.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
@@ -35,7 +35,7 @@
 #include "nativepg/responses/response.hpp"
 #include "nativepg/responses/response_handler.hpp"
 #include "nativepg/responses/resultset_callback.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/printing.hpp"
 #include "test_utils/test_cond_eq.hpp"
@@ -107,7 +107,7 @@ capy::task<> test_gucs()
 // Runs a single exec and records its outcome, always completing successfully.
 // Prevents when_all from cancelling siblings on error.
 template <response_handler Handler>
-capy::task<capy::results<extended_error>> do_exec(co_connection& conn, const request& req, Handler handler)
+capy::task<capy::results<extended_error>> do_exec(connection& conn, const request& req, Handler handler)
 {
     extended_error out;
     auto [ec] = co_await conn.exec(req, &handler, &out.diag);
@@ -599,7 +599,7 @@ capy::task<> test_cancel_while_waiting_middle()
 capy::task<> test_not_connected()
 {
     // Setup
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
     BOOST_TEST_NOT(conn.is_connected());
 
     request req;

@@ -35,7 +35,7 @@
 #include <utility>
 #include <vector>
 
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/connect_params.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/notification_vector.hpp"
@@ -143,7 +143,7 @@ static boost::system::result<notification_payload> parse_payload(std::string_vie
     return notification_payload{type, id_value->get_int64()};
 }
 
-static capy::task<capy::results<>> read_notifications(co_connection& conn)
+static capy::task<capy::results<>> read_notifications(connection& conn)
 {
     std::unordered_map<std::int64_t, game> games;
     diagnostics diag;
@@ -238,7 +238,7 @@ static capy::task<capy::results<>> read_notifications(co_connection& conn)
 static capy::task<capy::results<>> run_listener()
 {
     // Create a connection
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
 
     request req;
     req.add_simple_query("LISTEN \"games_updated\"");

@@ -23,7 +23,7 @@
 #include <system_error>
 #include <vector>
 
-#include "nativepg/connection.hpp"
+#include "nativepg/asio_connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/protocol/bind.hpp"
 #include "nativepg/protocol/common.hpp"
@@ -89,7 +89,7 @@ static void print_err(const char* prefix, const std::error_code err, const diagn
     std::cerr << '\n';
 }
 
-static asio::awaitable<void> base_text_example(connection& conn)
+static asio::awaitable<void> base_text_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -197,7 +197,7 @@ SELECT
 }
 
 static asio::awaitable<void> execute_and_print_binary_response(
-    connection& conn,
+    asio_connection& conn,
     std::string_view stmt_name,
     std::span<const protocol::serializable_ref> params
 )
@@ -232,7 +232,7 @@ static asio::awaitable<void> execute_and_print_binary_response(
     }
 }
 
-static asio::awaitable<void> base_binary_example(connection& conn)
+static asio::awaitable<void> base_binary_example(asio_connection& conn)
 {
     // Start timing this operation
     auto start = std::chrono::high_resolution_clock::now();
@@ -376,7 +376,7 @@ static asio::awaitable<void> base_binary_example(connection& conn)
 static asio::awaitable<void> co_main()
 {
     // Create a connection
-    connection conn{co_await asio::this_coro::executor};
+    asio_connection conn{co_await asio::this_coro::executor};
 
     // Connect
     co_await conn.async_connect(

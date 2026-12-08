@@ -29,8 +29,8 @@
 #include <tuple>
 #include <utility>
 
-#include "nativepg/co_connection.hpp"
-#include "nativepg/co_connection_pool.hpp"
+#include "nativepg/connection.hpp"
+#include "nativepg/connection_pool.hpp"
 #include "nativepg/exec_state.hpp"
 #include "nativepg/notification_vector.hpp"
 #include "nativepg/protocol/async.hpp"
@@ -40,8 +40,8 @@
 #include "nativepg/responses/check.hpp"
 #include "nativepg/responses/response_handler.hpp"
 #include "test_utils/ci_server.hpp"
-#include "test_utils/co_connection_pool_utils.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_pool_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/printing.hpp"
 #include "test_utils/test_cond_eq.hpp"
@@ -67,7 +67,7 @@ pool_params create_pool_params(std::size_t max_size = 151)
 
 // Writes a request but never reads its response, so the connection is healthy
 // but owes us a ReadyForQuery
-capy::task<bool> create_leftovers(co_connection& conn, boost::source_location loc = BOOST_CURRENT_LOCATION)
+capy::task<bool> create_leftovers(connection& conn, boost::source_location loc = BOOST_CURRENT_LOCATION)
 {
     request req;
     req.add_query("SELECT $1 AS value", 42);
@@ -102,7 +102,7 @@ capy::task<bool> create_leftovers(co_connection& conn, boost::source_location lo
 // A clean connection returned with a reset request has session state wiped
 capy::task<> test_return_with_reset()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get a connection
@@ -134,7 +134,7 @@ capy::task<> test_return_with_reset()
 capy::task<> test_pooled_connection_destructor()
 {
     // dedicated.max_size is 1, so the pool can only ever hand us the same connection
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         std::int32_t pid = 0;
@@ -167,7 +167,7 @@ capy::task<> test_pooled_connection_destructor()
 capy::task<> test_return_without_reset()
 {
     // dedicated.max_size is 1, so the pool can only ever hand us the same connection
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get a connection
@@ -198,7 +198,7 @@ capy::task<> test_return_without_reset()
 // Notifications cached during the session are discarded
 capy::task<> test_cached_notifications_with_reset()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get a connection and cache a notification in it
@@ -242,7 +242,7 @@ capy::task<> test_cached_notifications_with_reset()
 // Same, when the user requested no reset: the discard happens regardless
 capy::task<> test_cached_notifications_without_reset()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get a connection and cache a notification in it
@@ -289,7 +289,7 @@ capy::task<> test_cached_notifications_without_reset()
 // A connection that died while in use is reconnected
 capy::task<> test_fatal_error_with_reset()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         auto [ec, conn] = co_await pool.get_connection();
@@ -319,7 +319,7 @@ capy::task<> test_fatal_error_with_reset()
 // If the user asked for no reset but the connection died, ignore the user
 capy::task<> test_fatal_error_without_reset()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get a connection and mark it
@@ -352,7 +352,7 @@ capy::task<> test_fatal_error_without_reset()
 // A connection returned with unread responses is reconnected
 capy::task<> test_leftovers_with_reset()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get a connection and mark it
@@ -384,7 +384,7 @@ capy::task<> test_leftovers_with_reset()
 // Same, but the user requested no reset. We ignore them.
 capy::task<> test_leftovers_without_reset()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get a connection and mark it
@@ -417,7 +417,7 @@ capy::task<> test_leftovers_without_reset()
 // A connection returned inside a transaction block is rolled back and reset
 capy::task<> test_open_txn_with_reset()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get a connection and mark it
@@ -451,7 +451,7 @@ capy::task<> test_open_txn_with_reset()
 // An open transaction triggers a reset even when the user said none was needed
 capy::task<> test_open_txn_without_reset()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get a connection and mark it
@@ -486,7 +486,7 @@ capy::task<> test_open_txn_without_reset()
 // Asking for a connection while another one is in use creates a new one
 capy::task<> test_connections_created_if_required()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get a connection
@@ -512,7 +512,7 @@ capy::task<> test_connections_created_if_required()
 // connections are created
 capy::task<> test_connections_created_if_requests_gt_pending()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Request several connections in parallel
@@ -536,7 +536,7 @@ capy::task<> test_connections_created_if_requests_gt_pending()
 // The pool never creates more than dedicated.max_size connections
 capy::task<> test_connection_upper_limit()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get the only connection the pool is allowed to create
@@ -555,7 +555,7 @@ capy::task<> test_connection_upper_limit()
 // Connections requested before run() starts wait, rather than failing
 capy::task<> test_get_connection_before_run()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
 
     static_cast<void>(co_await capy::when_any(
         [&]() -> capy::task<capy::results<>> {
@@ -587,7 +587,7 @@ capy::task<> test_zero_timeouts()
     params.connect_timeout = 0s;
     params.ping_timeout = 0s;
     params.ping_interval = 0s;
-    co_connection_pool pool{co_await capy::this_coro::executor, std::move(params)};
+    connection_pool pool{co_await capy::this_coro::executor, std::move(params)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get a connection and use it
@@ -612,7 +612,7 @@ capy::task<> test_zero_timeouts()
 // Any get_connection pending when run() is cancelled fails
 capy::task<> test_get_connection_during_run_cancel()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     std::stop_source run_stop_src;
     capy::async_event finished;
@@ -653,7 +653,7 @@ capy::task<> test_get_connection_during_run_cancel()
 // Any get_connection happening after run() is cancelled fails
 capy::task<> test_get_connection_after_run_cancel()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params()};
 
     // Run the pool but exit immediately
     auto [ec] = co_await corosio::timeout(pool.run(), 1ms);
@@ -668,7 +668,7 @@ capy::task<> test_get_connection_after_run_cancel()
 // get_connection can be canceled
 capy::task<> test_cancel_get_connection()
 {
-    co_connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
+    connection_pool pool{co_await capy::this_coro::executor, create_pool_params(1)};
 
     co_await with_pool_running(pool, [&]() -> capy::task<> {
         // Get the only connection

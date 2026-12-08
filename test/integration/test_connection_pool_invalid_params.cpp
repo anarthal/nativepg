@@ -13,7 +13,7 @@
 #include <stdexcept>
 #include <string_view>
 
-#include "nativepg/co_connection_pool.hpp"
+#include "nativepg/connection_pool.hpp"
 #include "test_utils/test_string_contains.hpp"
 
 namespace corosio = boost::corosio;
@@ -34,7 +34,7 @@ void check_throws(
     corosio::io_context ctx;
     try
     {
-        static_cast<void>(co_connection_pool(ctx, std::move(params)));
+        static_cast<void>(connection_pool(ctx, std::move(params)));
         BOOST_ERROR("Expected std::invalid_argument, but no exception was thrown");
         std::cerr << "  Called from " << loc << std::endl;
     }

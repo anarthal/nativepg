@@ -12,12 +12,12 @@
 #include <boost/capy/when_all.hpp>
 #include <boost/core/lightweight_test.hpp>
 
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/notification_vector.hpp"
 #include "nativepg/protocol/async.hpp"
 #include "test_utils/ci_server.hpp"
-#include "test_utils/co_connection_utils.hpp"
+#include "test_utils/connection_utils.hpp"
 #include "test_utils/corosio_utils.hpp"
 #include "test_utils/printing.hpp"
 #include "test_utils/test_range_eq.hpp"
@@ -98,7 +98,7 @@ capy::task<> test_without_cached_notifications()
 capy::task<> test_never_connected()
 {
     // Setup
-    co_connection conn{co_await capy::this_coro::executor};
+    connection conn{co_await capy::this_coro::executor};
 
     // This is a no-op
     conn.clear_cached_notifications();

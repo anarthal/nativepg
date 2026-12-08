@@ -9,7 +9,7 @@
  * Are multiplexed connections faster than dedicated connections?
  * See bench/README.md for a rationale.
  *
- * Both cases use a single co_connection, shared by all sessions. The only
+ * Both cases use a single connection, shared by all sessions. The only
  * difference is how the sessions access it:
  *   - Multiplexed: sessions call exec() concurrently, letting the connection
  *     pipeline the requests.
@@ -50,7 +50,7 @@
 #include <vector>
 
 #include "bench_utils.hpp"
-#include "nativepg/co_connection.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/check.hpp"
 
@@ -70,7 +70,7 @@ constexpr int nsess = 100;
 
 struct bench_state
 {
-    co_connection conn;
+    connection conn;
     capy::async_mutex mtx;  // only used by the dedicated case
     stats latency;          // shared by all sessions
 

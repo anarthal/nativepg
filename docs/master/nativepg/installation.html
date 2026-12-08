@@ -189,23 +189,58 @@ export BOOST_COROSIO_COMMIT=280074acf68b7212d0a2a844d27d070f3b401328
 </div>
 </div>
 <div class="sect1">
-<h2 id="_2_build_nativepg"><a class="anchor" href="#_2_build_nativepg"></a>2. Build nativepg</h2>
+<h2 id="_2_build_and_install_nativepg"><a class="anchor" href="#_2_build_and_install_nativepg"></a>2. Build and install nativepg</h2>
 <div class="sectionbody">
+<div class="ulist">
+<ul>
+<li>
+<p>This installs into <code>~/nativepg</code>. Set <code>CMAKE_INSTALL_PREFIX</code> to wherever
+you want the library installed.</p>
+</li>
+<li>
+<p><code>CMAKE_PREFIX_PATH</code> should point to the location where you installed Boost.</p>
+</li>
+<li>
+<p><code>BUILD_TESTING</code> is set to <code>OFF</code> to avoid building the tests.</p>
+</li>
+</ul>
+</div>
 <div class="listingblock">
 <div class="content">
 <pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">mkdir __build &amp;&amp; cd __build
 cmake \
   -DCMAKE_PREFIX_PATH=$HOME/boost \
   -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_CXX_STANDARD=20 \
-  -DBUILD_TESTING=ON \
+  -DCMAKE_INSTALL_PREFIX=$HOME/nativepg \
+  -DBUILD_TESTING=OFF \
   ..
-cmake --build .</code></pre>
+cmake --build . --target install</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_3_use_nativepg_from_your_project"><a class="anchor" href="#_3_use_nativepg_from_your_project"></a>3. Use nativepg from your project</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The install exports a CMake package, so you can consume it with <code>find_package</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cmake hljs" data-lang="cmake">find_package(nativepg REQUIRED)
+
+add_executable(my_app main.cpp)
+target_link_libraries(my_app PRIVATE nativepg::nativepg)</code></pre>
 </div>
 </div>
 <div class="paragraph">
-<p>There is no <code>install</code> target yet. Use <code>add_subdirectory</code> to consume the library from your
-own CMake project, and link against <code>nativepg</code>.</p>
+<p>Make sure that both the Boost and the nativepg install prefixes are visible when
+you configure your project:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">cmake -DCMAKE_PREFIX_PATH="$HOME/boost;$HOME/nativepg" ..</code></pre>
+</div>
 </div>
 </div>
 </div>

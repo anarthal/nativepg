@@ -131,10 +131,6 @@ jobs:
       CXX: g++-13
       CXXFLAGS: -Wall -Wextra
       CMAKE_BUILD_PARALLEL_LEVEL: 4
-      # Where the library gets installed, and where the consumer project is copied.
-      # Both outside the repo, since we delete it before building the consumer
-      INSTALL_PREFIX: /opt/nativepg
-      CONSUMER_DIR: /opt/cmake_install_test
 
     steps:
       - name: Checkout
@@ -172,32 +168,30 @@ jobs:
             -DCMAKE_PREFIX_PATH=$HOME/boost \
             -DCMAKE_BUILD_TYPE=Release \
             -DBUILD_TESTING=OFF \
-            -DCMAKE_INSTALL_PREFIX=$INSTALL_PREFIX \
+            -DCMAKE_INSTALL_PREFIX=/opt/nativepg \
             ..
           cmake --build . --target install
 
-      - name: Delete the source tree
+      - name: Run the CMake install test
         run: |
           set -e
+
           # Copy the consumer project out of the repo, then delete the repo,
           # so that any leftover reference to the source tree makes the build fail
-          cp -r test/cmake_install $CONSUMER_DIR
-          cd /
-          rm -rf $GITHUB_WORKSPACE/* $GITHUB_WORKSPACE/.??*
+          cp -r test/cmake_install /opt/cmake_install_test
+          cd /opt/cmake_install_test
+          rm -rf $GITHUB_WORKSPACE/
 
-      - name: Build and run the consumer project
-        working-directory: ${{ env.CONSUMER_DIR }}
-        run: |
-          set -e
+          # Build the project
+          mkdir __build
+          cd __build
           cmake \
-            -S . \
-            -B __build \
             -G Ninja \
-            -DCMAKE_PREFIX_PATH="$HOME/boost;$INSTALL_PREFIX" \
+            -DCMAKE_PREFIX_PATH="$HOME/boost;/opt/nativepg" \
             -DCMAKE_BUILD_TYPE=Release \
-            -DCMAKE_CXX_STANDARD=20
-          cmake --build __build
-          cd __build && ctest --output-on-failure
+            ..
+          cmake --build .
+          ctest --output-on-failure
 
   docs:
     name: Build the documentation

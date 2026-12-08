@@ -218,7 +218,7 @@ capy::task<capy::results<>> run_session(connection_pool& pool, std::int64_t user
   - A sans-I/O API that lets you (de)serialize protocol messages and PostgreSQL types.
   - Finite state machines implementing protocol algorithms like connection establishment and request execution.
 
-On the roadmap:
+Not supported yet, but on the roadmap:
 
 - TLS.
 - Unix sockets.

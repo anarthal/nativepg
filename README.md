@@ -23,7 +23,7 @@ This library aims to be the equivalent of Boost.MySQL for the PostgreSQL databas
 - Boost 1.92 or later, plus Capy and Corosio. These two aren't part of a Boost
   release yet, so you need to build them from source. See below.
 - OpenSSL version 3 or later.
-- PostgreSQL server version 7.4 or later.
+- PostgreSQL server version 15 or later.
 
 CI currently covers PostgreSQL 17, GCC 13, GCC 16 and Clang 20. Other systems
 are supposed to work, but you might encounter bugs yet.

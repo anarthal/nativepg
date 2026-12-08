@@ -26,7 +26,12 @@ export BOOST_COROSIO_COMMIT=280074acf68b7212d0a2a844d27d070f3b401328
 ./tools/setup-boost.sh
 ----
 
-== 2. Build nativepg
+== 2. Build and install nativepg
+
+* This installs into `~/nativepg`. Set `CMAKE_INSTALL_PREFIX` to wherever
+  you want the library installed.
+* `CMAKE_PREFIX_PATH` should point to the location where you installed Boost.
+* `BUILD_TESTING` is set to `OFF` to avoid building the tests.
 
 [source,bash]
 ----
@@ -34,11 +39,28 @@ mkdir __build && cd __build
 cmake \
   -DCMAKE_PREFIX_PATH=$HOME/boost \
   -DCMAKE_BUILD_TYPE=Release \
-  -DCMAKE_CXX_STANDARD=20 \
-  -DBUILD_TESTING=ON \
+  -DCMAKE_INSTALL_PREFIX=$HOME/nativepg \
+  -DBUILD_TESTING=OFF \
   ..
-cmake --build .
+cmake --build . --target install
 ----
 
-There is no `install` target yet. Use `add_subdirectory` to consume the library from your
-own CMake project, and link against `nativepg`.
+== 3. Use nativepg from your project
+
+The install exports a CMake package, so you can consume it with `find_package`:
+
+[source,cmake]
+----
+find_package(nativepg REQUIRED)
+
+add_executable(my_app main.cpp)
+target_link_libraries(my_app PRIVATE nativepg::nativepg)
+----
+
+Make sure that both the Boost and the nativepg install prefixes are visible when
+you configure your project:
+
+[source,bash]
+----
+cmake -DCMAKE_PREFIX_PATH="$HOME/boost;$HOME/nativepg" ..
+----

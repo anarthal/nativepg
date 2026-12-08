@@ -29,7 +29,7 @@ We're trying to figure out whether we need one.
 
 - A C++20 compiler that supports Boost.Capy: GCC 13+, Clang 17+, MSVC 14.44+.
   Compiler coverage is still a work in progress.
-- CMake 3.10 or later.
+- CMake 3.23 or later.
 - Boost 1.92 or later, plus Capy and Corosio. These two aren't part of a Boost
   release yet, so you need to build them from source. See [Installation](#installation).
 - OpenSSL version 3 or later.

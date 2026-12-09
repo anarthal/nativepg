@@ -13,6 +13,7 @@ site:
 
 antora:
   extensions:
+    - require: '@antora/collector-extension'
     - require: '@cppalliance/antora-cpp-reference-extension'
     - require: '@cppalliance/antora-downloads-extension'
     - require: '@cppalliance/antora-cpp-tagfiles-extension'

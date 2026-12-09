@@ -1,0 +1,99 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#tutorial]
+= Tutorial
+
+* Follow the installation
+* You need a Postgres server. The tutorial assumes (ASSUMPTIONS), adjust as needed.
+* No Capy or Corosio background needed, we will explain the basic concepts as we go.
+* We will build a program that connects to a postgres server and runs a query
+  returning "Hello world!"
+* Assume using namespaces: capy, corosio, nativepg
+
+== Coroutines
+
+* The library is async, based on (TODO: link) Capy
+* API uses C++20 coroutines: async functions that look synchronous.
+* Capy handles all the low-level coroutine machinery for you:
+  don't need to manipulate `std::coroutine_handle` manually
+* In Capy, simplest way to write a coro is a function returning `capy::task`.
+  We can start writing:
+
+```
+static capy::task<std::error_code> /* <1> */ co_main() // <2>
+{
+    co_return std::error_code(); // <3>
+}
+```
+
+1 The compiler knows it's a coro because of the return type. This is a task
+  that, when awaited, returns a `std::error_code`.
+2 We named it `co_main`, but that name is not special. Name it however you want
+3 In the coroutine body, use `co_return` (rather than regular `return`)
+  to communicate the coroutine's result.
+
+== Creating a connection
+
+* (TODO: ref) connection is an object that can establish a session to the postgres server
+* Create one as follows (TODO: include the tutorial's section)
+* `co_await this_coro::executor` retrieves the executor associated to `co_main`.
+  Required by the connection to create objects to perform I/O, like sockets.
+  Note that this line doesn't perform any I/O, even if it contains `co_await`. Just an idiom.
+
+== Establishing a session
+
+* Use cpp:connection::connect[]:
+
+(TODO: include snippet)
+
+* The first argument is cpp:connect_params[], a struct describing how to establish the connection.
+  Adjust as required.
+* The second argument is a cpp:diagnostics[] pointer. Populated with an error message in case
+  of server error. All APIs that might generate server errors do this.
+* In front of `connect` we have the `co_await` keyword. `connect` does I/O. `co_await`
+  causes `co_main` to suspend while waiting for the I/O to finish (e.g. for the server to send a response).
+  In the meanwhile, other coroutines can run. This is what makes coroutines async.
+  When all I/O is completed, the coroutine resumes immediately after this "suspension point".
+* The result of `co_await connect(...)` is a `capy::results<>`. Using structured bindings, we
+  extract the error code and store it into `ec`. Describes whether connect succeeded or not.
+  Server errors cause the operation to fail. On error, we print and exit `co_main`.
+
+== Executing the query
+
+(TODO: include snippet)
+
+* We create a cpp:request[] object with the query we want to run.
+* Rows will be stored in a vector of tuples. Our query returns a single column
+  of type `TEXT`, compatible with `std::string`. That's why `std::tuple<std::string>`.
+* cpp:connection::exec[] to run the request. Rows stored in the vector. Same error handling
+* Do whatever you need with the rows. They are now a regular C++ object.
+
+== Closing the connection to the server
+
+(TODO: include snippet)
+
+* We use cpp:connection::shutdown[].
+* Also async because it sends a protocol message indicating that we want to quit.
+* Best-effort. If this fails, we don't care.
+* Optional: if you skip it, the socket still closed and no leak. The server might complain in the logs.
+
+== Running `co_main`
+
+(TODO: include snippet)
+
+* We still need a regular `main()` that invokes `co_main` and waits for it to finish.
+* Create an `io_context`. This is an execution context. Think of it as an event loop,
+  containing (TODO: adjust) a reactor, file descriptors, timers...
+* `capy::run_async()` schedules `co_main` for execution. The callback invoked when
+  the coroutine completes. Note that nothing is executed at this point yet.
+* `io_context::run()` runs the event loop until all asynchronous operations finish.
+  In our program, until `co_main` completes. This is where the coroutine actually runs.
+
+Congrats!
+
+// TODO: link to next tutorial.

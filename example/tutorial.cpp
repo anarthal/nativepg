@@ -6,12 +6,14 @@
 //
 
 #include <boost/capy/ex/run_async.hpp>
+#include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 #include <boost/corosio/io_context.hpp>
 
 #include <iostream>
 #include <string>
 #include <string_view>
+#include <system_error>
 #include <tuple>
 
 #include "nativepg/connection.hpp"
@@ -30,8 +32,7 @@ static void print_err(std::string_view prefix, std::error_code err, const diagno
     std::cout << '\n';
 }
 
-// TODO: transmit error_code to main and exit 1
-static capy::task<> co_main()
+static capy::task<std::error_code> co_main()
 {
     // Create a connection
     connection conn{co_await capy::this_coro::executor};
@@ -45,13 +46,13 @@ static capy::task<> co_main()
     if (ec)
     {
         print_err("Error connecting", ec, diag);
-        co_return;
+        co_return {ec};
     }
     std::cout << "Startup complete\n";
 
     // Compose our request
     request req;
-    req.add_query("SELECT 'Hello world!'");
+    req.add_query("SELECT 'Hello world!");
 
     // Structures to parse the response into
     std::vector<std::tuple<std::string>> rows;
@@ -59,7 +60,7 @@ static capy::task<> co_main()
     if (auto [ec] = co_await conn.exec(req, into(rows), &diag); ec)
     {
         print_err("Error executing", ec, diag);
-        co_return;
+        co_return {ec};
     }
 
     std::cout << std::get<0>(rows.at(0)) << std::endl;
@@ -67,11 +68,8 @@ static capy::task<> co_main()
     // Orderly close the connection.
     // May report a failure if the server is gone.
     // The connection is closed anyway in that case.
-    if (auto [ec] = co_await conn.shutdown(); ec)
-    {
-        print_err("Error during shutdown", ec, {});
-        co_return;
-    }
+    static_cast<void>(co_await conn.shutdown());
+    co_return {};
 }
 
 int main()
@@ -80,23 +78,13 @@ int main()
     corosio::io_context ctx;
 
     // Schedules the main coroutine for execution
-    capy::run_async(
-        ctx.get_executor(),
-        []() {
-           // Runs when the main coroutine finishes normally
-           std::cout << "Done\n";
-        },
-        [](std::exception_ptr exc) {
-            // Runs when the main coroutine finishes with an exception
-            try {
-               std::rethrow_exception(exc);
-            } catch (const std::exception& e) {
-               std::cerr << "Error: " << e.what() << std::endl;
-            }
-            exit(1);
-        }
-    )(co_main());
+    int exit_code = 0;
+    capy::run_async(ctx.get_executor(), [&exit_code](std::error_code ec) {
+        exit_code = ec ? 1 : 0;
+    })(co_main());
 
     // Executes all pending work, including the main coroutine
     ctx.run();
+
+    return exit_code;
 }

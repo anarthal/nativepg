@@ -40,16 +40,15 @@ static capy::task<std::error_code> co_main()
     diagnostics diag;
 
     // Connect
-    auto [ec] = co_await conn.connect(
-        {.hostname = "localhost", .username = "postgres", .password = "secret", .database = "postgres"},
-        &diag
-    );
-    if (ec)
+    if (auto [ec] = co_await conn.connect(
+            {.hostname = "localhost", .username = "postgres", .password = "secret", .database = "postgres"},
+            &diag
+        );
+        ec)
     {
         print_err("Error connecting", ec, diag);
         co_return {ec};
     }
-    std::cout << "Startup complete\n";
 
     // Compose our request
     request req;

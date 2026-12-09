@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+        <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>html.fonts-loading{visibility:hidden;opacity:0}</style>
+<script>document.documentElement.classList.add('fonts-loading');</script>
+
+<link rel="preload" href="../_/font/NotoSansDisplay.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/NotoSansDisplay-Italic.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/MonaspaceNeon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/MonaspaceXenon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+
+<script>
+(function() {
+  'use strict';
+  
+  var revealed = false;
+  
+  var reveal = function() {
+    if (revealed) return;
+    revealed = true;
+    document.documentElement.classList.remove('fonts-loading');
+  };
+  
+  setTimeout(reveal, 3000);
+  
+  if (!('FontFace' in window) || !('fonts' in document)) {
+    setTimeout(reveal, 100);
+    return;
+  }
+  
+  var uiRoot = '../_';
+  var fonts = [
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay.woff2',
+      descriptors: { style: 'normal', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay-Italic.woff2',
+      descriptors: { style: 'italic', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Monaspace Neon', 
+      url: uiRoot + '/font/MonaspaceNeon-Var.woff2',
+      descriptors: { style: 'normal', weight: '400' }
+    },
+    { 
+      family: 'Monaspace Xenon', 
+      url: uiRoot + '/font/MonaspaceXenon-Var.woff2',
+      descriptors: { style: 'italic', weight: '400' }
+    }
+  ];
+  
+  var loadPromises = fonts.map(function(f) {
+    try {
+      var face = new FontFace(f.family, 'url("' + f.url + '")', f.descriptors);
+      return face.load().then(function(loaded) {
+        document.fonts.add(loaded);
+        return loaded;
+      }).catch(function() {
+        return null;
+      });
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  });
+  
+  Promise.all(loadPromises)
+    .then(function() {
+      return document.fonts.ready;
+    })
+    .then(reveal)
+    .catch(reveal);
+})();
+</script>    <title>Tutorial :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/tutorial.html">
+    <link rel="prev" href="installation.html">
+    <link rel="next" href="reference.html">
+  <meta name="generator" content="Antora 3.2.3">
+    <link rel="stylesheet" href="../_/css/boostlook.css">
+    <link rel="stylesheet" href="../_/css/site.css">
+    <link rel="stylesheet" href="../_/css/vendor/tabs.css">
+    <script>
+    (function() {
+      if (window.self !== window.top) return;
+      var theme = localStorage.getItem('antora-theme');
+      if (!theme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        theme = 'dark';
+      }
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+    })();
+    </script>
+    <script>var uiRootPath = '../_'</script>
+<link rel="icon" href="../_/img/favicons/favicon.ico" type="image/x-icon">
+    <!-- Favicon configuration -->
+    <link rel="apple-touch-icon" sizes="180x180" href="../_/img/favicons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../_/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../_/img/favicons/favicon-16x16.png">
+    <link rel="manifest" href="../_/img/favicons/site.webmanifest">
+    <link rel="shortcut icon" href="../_/img/favicons/favicon.ico">
+  </head>
+  <body class="article toc2 toc-left">
+    <div class="boostlook">
+   <div id="header">
+      <div id="toc" class="nav-container toc2" data-component="nativepg" data-version="">
+  <aside class="nav">
+    <button class="nav-close"></button>
+    <div class="panels">
+      <div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+      <div class="title-row">
+        <h3 class="title"><a href="index.html">nativepg</a></h3>
+        <button class="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme" style="display:none">
+  <i class="fas fa-sun theme-icon-light"></i>
+  <i class="fas fa-moon theme-icon-dark"></i>
+</button>      </div>
+      <ul class="nav-list">
+        <ul class="nav-list">
+        <li class="" data-depth="1">
+            <a class="nav-link" href="index.html">Introduction</a>
+        </li>
+              <li class="" data-depth="1">
+            <a class="nav-link" href="installation.html">Installation</a>
+        </li>
+              <li class=" is-current-page" data-depth="1">
+            <a class="nav-link" href="tutorial.html">Tutorial</a>
+        </li>
+              <li class="" data-depth="1">
+            <a class="nav-link" href="reference.html">Reference</a>
+        </li>
+        </ul>
+  </ul>
+  </nav>
+</div>
+    </div>
+  </aside>
+</div>
+  </div>  <div id="content">
+    <article class="doc max-width-reset">
+  <div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li>
+      <a href="index.html" aria-label="Home: nativepg">
+        <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
+      </a>
+    </li>
+    <li><a href="tutorial.html">Tutorial</a></li>
+  </ul>
+</nav>
+<div class="spirit-nav">
+    <a accesskey="p" href="installation.html">
+      <span class="material-symbols-outlined" title="Previous: Installation">arrow_back</span>
+    </a>
+    <a class="disabled" accesskey="u" aria-disabled="true" tabindex="-1">
+      <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
+    </a>
+    <a accesskey="n" href="reference.html">
+      <span class="material-symbols-outlined" title="Next: Reference">arrow_forward</span>
+    </a>
+</div></div>
+    <h1 class="page">Tutorial</h1>
+  <div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>In this tutorial we will build a complete program that connects to a PostgreSQL server,
+runs a query returning <code>Hello world!</code>, and prints the result.
+No <a href="https://github.com/cppalliance/capy">Capy</a> or
+<a href="https://github.com/cppalliance/corosio">Corosio</a> background is required.</p>
+</div>
+<div class="paragraph">
+<p>Before you start:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Build and install the library, as described in <a href="installation.html" class="xref page">Installation</a>.</p>
+</li>
+<li>
+<p>Have a PostgreSQL server you can connect to. Our code connects to <code>localhost:5432</code>
+with dummy credentials - adjust them as required.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>All the snippets in this page assume the following namespace declarations:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">using namespace nativepg;
+namespace capy = boost::capy;
+namespace corosio = boost::corosio;</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_coroutines"><a class="anchor" href="#_coroutines"></a>Coroutines</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>nativepg&#8217;s API is based on Capy coroutines, which make asynchronous functions look synchronous.
+C&#43;&#43;20 coroutines are known to be complex. Don&#8217;t panic: Capy takes care of all the low-level details.
+You will never have to manipulate a <code>std::coroutine_handle</code> yourself.</p>
+</div>
+<div class="paragraph">
+<p>In Capy, the simplest way to write a coroutine is a function returning <code>capy::task</code>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">static capy::task&lt;std::error_code&gt; co_main() <i class="conum" data-value="1"></i><b>(1)</b>
+{
+    co_return std::error_code(); <i class="conum" data-value="2"></i><b>(2)</b>
+}</code></pre>
+</div>
+</div>
+<div class="colist arabic">
+<table>
+<tr>
+<td><i class="conum" data-value="1"></i><b>1</b></td>
+<td>The return type is what makes the compiler treat this function as a coroutine.
+When awaited, the task produces a <code>std::error_code</code>.
+We named the function <code>co_main</code>, but that name has no special meaning.</td>
+</tr>
+<tr>
+<td><i class="conum" data-value="2"></i><b>2</b></td>
+<td>Inside a coroutine body, the result is communicated with <code>co_return</code>,
+rather than <code>return</code>.</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Note that you never construct a <code>capy::task</code> yourself.
+The object is created by the coroutine machinery.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_creating_a_connection"><a class="anchor" href="#_creating_a_connection"></a>Creating a connection</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A <code><a href="reference/nativepg/connection.html" class="xref page">connection</a></code> is an object that can establish a session with a PostgreSQL server
+and run requests on it:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// A connection needs an executor so it can build I/O objects internally, like sockets.
+// This line does not perform any I/O.
+connection conn{co_await capy::this_coro::executor};</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Every Capy coroutine is associated to an executor.
+<code>co_await capy::this_coro::executor</code> retrieves it.
+The connection needs it to create the I/O objects it uses internally, like sockets.
+Despite the <code>co_await</code>, this expression performs no I/O and never suspends the coroutine.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_establishing_a_session"><a class="anchor" href="#_establishing_a_session"></a>Establishing a session</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code><a href="reference/nativepg/connection/connect.html" class="xref page">connection::connect</a></code> establishes a session with the server: it opens the transport,
+performs authentication and leaves the connection ready to run requests.</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">diagnostics diag;  // will be populated in case of server error
+if (auto [ec] = co_await conn.connect(
+        {.hostname = "localhost", .username = "postgres", .password = "secret", .database = "postgres"},
+        &amp;diag
+    );
+    ec)
+{
+    print_err("Error connecting", ec, diag);
+    co_return {ec};
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The first argument is a <code><a href="reference/nativepg/connect_params.html" class="xref page">connect_params</a></code> object, describing how to reach the server.
+Adjust it as required.</p>
+</div>
+<div class="paragraph">
+<p>The second argument is a pointer to a <code><a href="reference/nativepg/diagnostics.html" class="xref page">diagnostics</a></code> object.
+If the server rejects the connection with an error (for instance, because the database does not exist),
+the <code>diagnostics</code> object is populated with the message the server sent,
+which can be more informative than the error code itself.
+All functions that may trigger server-side errors use this pattern.</p>
+</div>
+<div class="paragraph">
+<p><code>connect</code> performs I/O, so the call is prefixed by <code>co_await</code>. This suspends <code>co_main</code>
+while the operation is in progress (for instance, while waiting for the server&#8217;s response).
+Other coroutines may run during that time, making our program asynchronous.
+When the operation completes, the coroutine resumes right after <code>co_await</code>.</p>
+</div>
+<div class="paragraph">
+<p>The result of <code>co_await conn.connect(&#8230;&#8203;)</code> is a <code>capy::results&lt;&gt;</code>,
+a tuple-like that contains a <code>std::error_code</code>
+that tells us whether the operation succeeded.
+We use structured bindings to extract it.
+On failure we print the error and exit <code>co_main</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_executing_the_query"><a class="anchor" href="#_executing_the_query"></a>Executing the query</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// Compose our request
+request req;
+req.add_query("SELECT 'Hello world!'");
+
+// The rows generated by our query will be stored in this vector.
+// Our query returns a single column of type TEXT, so we use std::string.
+std::vector&lt;std::tuple&lt;std::string&gt;&gt; rows;
+
+// Execute the query
+if (auto [ec] = co_await conn.exec(req, into(rows), &amp;diag); ec)
+{
+    print_err("Error executing", ec, diag);
+    co_return {ec};
+}
+
+// Print the generated row
+std::cout &lt;&lt; std::get&lt;0&gt;(rows.at(0)) &lt;&lt; std::endl;</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>We create a <code><a href="reference/nativepg/request.html" class="xref page">request</a></code> object with the query we want the server to run.
+As we will see in later tutorials, requests can contain multiple queries, forming a pipeline.</p>
+</div>
+<div class="paragraph">
+<p>Rows are stored in a vector. Each row is represented as a tuple.
+Our query returns a single column of type <code>TEXT</code>,
+which is compatible with <code>std::string</code>, hence <code>std::tuple&lt;std::string&gt;</code>.
+Later tutorials will show other ways to represent rows.</p>
+</div>
+<div class="paragraph">
+<p><code><a href="reference/nativepg/connection.html" class="xref page">connection::exec</a></code> writes the request and reads the entire response, storing the rows
+in the vector. Error handling works like in <code>connect</code>. Once <code>exec</code> completes, <code>rows</code>
+is an ordinary C&#43;&#43; object that you can use as you please.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_closing_the_session"><a class="anchor" href="#_closing_the_session"></a>Closing the session</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// Orderly close the connection.
+static_cast&lt;void&gt;(co_await conn.shutdown());
+
+// Done!
+co_return std::error_code();</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code><a href="reference/nativepg/connection/shutdown.html" class="xref page">connection::shutdown</a></code> closes the session in an orderly manner. It is asynchronous because
+it sends a protocol message telling the server that we want to quit.
+We discard the returned error code because there is nothing useful we can do if it fails.</p>
+</div>
+<div class="paragraph">
+<p>Shutdown is optional. If you destroy the connection without calling it,
+the transport is closed and no resource is leaked, but the server may complain in its logs.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_running_co_main"><a class="anchor" href="#_running_co_main"></a>Running <code>co_main</code></h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Coroutines don&#8217;t run on their own. We still need a regular <code>main</code> that launches <code>co_main</code>
+and waits for it:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">int main()
+{
+    // The I/O context, required for all I/O operations
+    corosio::io_context ctx;
+
+    // Schedules the main coroutine for execution
+    int exit_code = EXIT_FAILURE;
+    capy::run_async(ctx.get_executor(), [&amp;exit_code](std::error_code ec) {
+        exit_code = ec ? EXIT_FAILURE : EXIT_SUCCESS;
+    })(co_main());
+
+    // Executes all pending work, including the main coroutine
+    ctx.run();
+
+    return exit_code;
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>corosio::io_context</code> is an execution context.
+Think of it as an event loop holding all the heavy lifting required to perform asynchronous I/O.
+This usually includes kernel objects (like <code>epoll</code> or IOCP), file descriptor lists and
+timer queues, among others.</p>
+</div>
+<div class="paragraph">
+<p><code>capy::run_async</code> schedules <code>co_main</code> for execution. The passed callback
+runs when <code>co_main</code> completes and gets passed the <code>std::error_code</code> that it produces.
+Nothing runs yet at this point.</p>
+</div>
+<div class="paragraph">
+<p><code>io_context::run()</code> runs the event loop until there is no more work to do.
+In our program, this means until <code>co_main</code> completes. This is where the coroutine actually runs.</p>
+</div>
+<div class="paragraph">
+<p>Congratulations, you&#8217;ve written your first nativepg program! The full source code is available at
+<a href="https://github.com/anarthal/nativepg/blob/master/example/tutorial.cpp">example/tutorial.cpp</a>.</p>
+</div>
+</div>
+</div>
+  <div class="edit-this-page">
+      <a href="https://github.com/anarthal/nativepg/edit/master/doc/modules/ROOT/pages/tutorial.adoc">Edit this Page</a>
+      </div>
+      <nav class="pagination">
+        <span class="prev"><a href="installation.html">Installation</a></span>
+        <span class="next"><a href="reference.html">Reference</a></span>
+    </nav>
+</article>
+</div>
+  <div id="footer">
+  <script id="site-script" src="../_/js/site.js" data-ui-root-path="../_"></script>
+<script async src="../_/js/vendor/highlight.js"></script>
+<script async src="../_/js/vendor/tabs.js" data-sync-storage-key="preferred-tab"></script>
+</div>
+</div>
+  </body>
+</html>

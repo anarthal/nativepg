@@ -10,6 +10,7 @@
 #include <boost/capy/task.hpp>
 #include <boost/corosio/io_context.hpp>
 
+#include <cstdlib>
 #include <iostream>
 #include <string>
 #include <string_view>
@@ -52,7 +53,7 @@ static capy::task<std::error_code> co_main()
 
     // Compose our request
     request req;
-    req.add_query("SELECT 'Hello world!");
+    req.add_query("SELECT 'Hello world!'");
 
     // Structures to parse the response into
     std::vector<std::tuple<std::string>> rows;
@@ -78,9 +79,9 @@ int main()
     corosio::io_context ctx;
 
     // Schedules the main coroutine for execution
-    int exit_code = 0;
+    int exit_code = EXIT_FAILURE;
     capy::run_async(ctx.get_executor(), [&exit_code](std::error_code ec) {
-        exit_code = ec ? 1 : 0;
+        exit_code = ec ? EXIT_FAILURE : EXIT_SUCCESS;
     })(co_main());
 
     // Executes all pending work, including the main coroutine

@@ -27,7 +27,6 @@ namespace capy = boost::capy;
 namespace corosio = boost::corosio;
 // end::namespaces[]
 
-// tag::print-err[]
 // Prints an error message to std::cerr.
 // For server-generated errors, diag contains details on what went wrong.
 static void print_err(std::string_view prefix, std::error_code err, const diagnostics& diag)
@@ -37,7 +36,6 @@ static void print_err(std::string_view prefix, std::error_code err, const diagno
         std::cerr << ": " << diag.message();
     std::cerr << '\n';
 }
-// end::print-err[]
 
 // Our main coroutine. Capy coroutines have a return type of capy::task<T>.
 // When awaited, this coroutine returns a std::error_code.
@@ -49,8 +47,8 @@ static capy::task<std::error_code> co_main()
     connection conn{co_await capy::this_coro::executor};
     // end::create-connection[]
 
-    // tag::connect[]
     // Establish a connection to the server.
+    // tag::connect[]
     diagnostics diag;  // will be populated in case of server error
     if (auto [ec] = co_await conn.connect(
             {.hostname = "localhost", .username = "postgres", .password = "secret", .database = "postgres"},

@@ -21,10 +21,13 @@
 #include "nativepg/extended_error.hpp"
 #include "nativepg/responses/into.hpp"
 
+// tag::namespaces[]
 using namespace nativepg;
 namespace capy = boost::capy;
 namespace corosio = boost::corosio;
+// end::namespaces[]
 
+// tag::print-err[]
 // Prints an error message to std::cerr.
 // For server-generated errors, diag contains details on what went wrong.
 static void print_err(std::string_view prefix, std::error_code err, const diagnostics& diag)
@@ -34,15 +37,19 @@ static void print_err(std::string_view prefix, std::error_code err, const diagno
         std::cerr << ": " << diag.message();
     std::cerr << '\n';
 }
+// end::print-err[]
 
 // Our main coroutine. Capy coroutines have a return type of capy::task<T>.
 // When awaited, this coroutine returns a std::error_code.
 static capy::task<std::error_code> co_main()
 {
+    // tag::create-connection[]
     // A connection needs an executor so it can build I/O objects internally, like sockets.
     // This line does not perform any I/O.
     connection conn{co_await capy::this_coro::executor};
+    // end::create-connection[]
 
+    // tag::connect[]
     // Establish a connection to the server.
     diagnostics diag;  // will be populated in case of server error
     if (auto [ec] = co_await conn.connect(
@@ -54,7 +61,9 @@ static capy::task<std::error_code> co_main()
         print_err("Error connecting", ec, diag);
         co_return {ec};
     }
+    // end::connect[]
 
+    // tag::exec[]
     // Compose our request
     request req;
     req.add_query("SELECT 'Hello world!'");
@@ -72,14 +81,18 @@ static capy::task<std::error_code> co_main()
 
     // Print the generated row
     std::cout << std::get<0>(rows.at(0)) << std::endl;
+    // end::exec[]
 
+    // tag::shutdown[]
     // Orderly close the connection.
     static_cast<void>(co_await conn.shutdown());
 
     // Done!
     co_return std::error_code();
+    // end::shutdown[]
 }
 
+// tag::main[]
 int main()
 {
     // The I/O context, required for all I/O operations
@@ -96,3 +109,4 @@ int main()
 
     return exit_code;
 }
+// end::main[]

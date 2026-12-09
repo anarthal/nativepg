@@ -8,98 +8,155 @@
 [#tutorial]
 = Tutorial
 
-* Follow the installation
-* You need a Postgres server. The tutorial assumes (ASSUMPTIONS), adjust as needed.
-* No Capy or Corosio background needed, we will explain the basic concepts as we go.
-* We will build a program that connects to a postgres server and runs a query
-  returning "Hello world!"
-* Assume using namespaces: capy, corosio, nativepg
+In this tutorial we will build a complete program that connects to a PostgreSQL server,
+runs a query returning `Hello world!`, and prints the result.
+No https://github.com/cppalliance/capy[Capy] or
+https://github.com/cppalliance/corosio[Corosio] background is required.
+
+Before you start:
+
+* Build and install the library, as described in xref:installation.adoc[].
+* Have a PostgreSQL server you can connect to. Our code connects to `localhost:5432`
+  with dummy credentials - adjust them as required.
+
+All the snippets in this page assume the following namespace declarations:
+
+[source,cpp,indent=0]
+----
+include::example$tutorial.cpp[tag=namespaces]
+----
 
 == Coroutines
 
-* The library is async, based on (TODO: link) Capy
-* API uses C++20 coroutines: async functions that look synchronous.
-* Capy handles all the low-level coroutine machinery for you:
-  don't need to manipulate `std::coroutine_handle` manually
-* In Capy, simplest way to write a coro is a function returning `capy::task`.
-  We can start writing:
+nativepg is asynchronous-only, and is built on Capy, a {cpp}20 coroutine framework.
+Its API is based on coroutines, which make asynchronous functions look like synchronous ones.
+Capy takes care of the low-level coroutine machinery: you never manipulate
+`std::coroutine_handle` yourself.
 
-```
-static capy::task<std::error_code> /* <1> */ co_main() // <2>
+In Capy, the simplest way to write a coroutine is a function returning `capy::task`:
+
+[source,cpp]
+----
+static capy::task<std::error_code> co_main() // <.>
 {
-    co_return std::error_code(); // <3>
+    co_return std::error_code(); // <.>
 }
-```
+----
+<.> The return type is what makes the compiler treat this function as a coroutine.
+    It declares a task that, when awaited, yields a `std::error_code`.
+    We named the function `co_main`, but that name has no special meaning.
+<.> Inside a coroutine body, the result is communicated with `co_return`,
+    rather than with a regular `return`.
 
-1 The compiler knows it's a coro because of the return type. This is a task
-  that, when awaited, returns a `std::error_code`.
-2 We named it `co_main`, but that name is not special. Name it however you want
-3 In the coroutine body, use `co_return` (rather than regular `return`)
-  to communicate the coroutine's result.
-
-Note that you don't need to create a `capy::task` object anywhere in your code.
-Created by the coroutine machinery.
+Note that you never construct a `capy::task` yourself: the object is created
+by the coroutine machinery when the function is called.
 
 == Creating a connection
 
-* (TODO: ref) connection is an object that can establish a session to the postgres server
-* Create one as follows (TODO: include the tutorial's section)
-* `co_await this_coro::executor` retrieves the executor associated to `co_main`.
-  Required by the connection to create objects to perform I/O, like sockets.
-  Note that this line doesn't perform any I/O, even if it contains `co_await`. Just an idiom.
+A cpp:connection[] is an object that can establish a session with a PostgreSQL server
+and run requests on it. Create one like this:
+
+[source,cpp,indent=0]
+----
+include::example$tutorial.cpp[tag=create-connection]
+----
+
+`co_await capy::this_coro::executor` retrieves the executor that `co_main` is running on.
+The connection needs it to create the I/O objects it uses internally, like sockets.
+Despite the `co_await`, this expression performs no I/O and never suspends the coroutine:
+it is just the idiom to query the current coroutine's environment.
 
 == Establishing a session
 
-* Use cpp:connection::connect[]:
+cpp:connection::connect[] establishes a session with the server: it opens the transport,
+performs authentication and leaves the connection ready to run requests.
 
-(TODO: include snippet)
+[source,cpp,indent=0]
+----
+include::example$tutorial.cpp[tag=connect]
+----
 
-* The first argument is cpp:connect_params[], a struct describing how to establish the connection.
-  Adjust as required.
-* The second argument is a cpp:diagnostics[] pointer. Populated with an error message in case
-  of server error. All APIs that might generate server errors do this.
-* In front of `connect` we have the `co_await` keyword. `connect` does I/O. `co_await`
-  causes `co_main` to suspend while waiting for the I/O to finish (e.g. for the server to send a response).
-  In the meanwhile, other coroutines can run. This is what makes coroutines async.
-  When all I/O is completed, the coroutine resumes immediately after this "suspension point".
-* The result of `co_await connect(...)` is a `capy::results<>`. Using structured bindings, we
-  extract the error code and store it into `ec`. Describes whether connect succeeded or not.
-  Server errors cause the operation to fail. On error, we print and exit `co_main`.
+The first argument is a cpp:connect_params[] object, describing how to reach the server:
+hostname, port, credentials and database. Adjust it to match your setup.
+
+The second argument is a pointer to a cpp:diagnostics[] object. When the failure is
+generated by the server, it is populated with the message the server sent, which is usually
+much more informative than the error code. All functions that may trigger server-side errors
+take one; passing `nullptr` is valid if you don't need the extra information.
+
+`connect` performs I/O, so the call is prefixed by `co_await`. This suspends `co_main`
+while the operation is in progress (for instance, while waiting for the server's response).
+Other coroutines may run during that time, which is what makes the operation asynchronous.
+When the operation completes, the coroutine resumes right after the suspension point.
+
+The result of `co_await conn.connect(...)` is a `capy::results<>`, a tuple-like type
+whose first element is a `std::error_code`. We use structured bindings to extract it into `ec`,
+which tells us whether the operation succeeded. Errors reported by the server, like a failed
+authentication, make the operation fail, too. On failure we print the error and exit `co_main`,
+using this helper:
+
+[source,cpp,indent=0]
+----
+include::example$tutorial.cpp[tag=print-err]
+----
 
 == Executing the query
 
-(TODO: include snippet)
+[source,cpp,indent=0]
+----
+include::example$tutorial.cpp[tag=exec]
+----
 
-* We create a cpp:request[] object with the query we want to run.
-* Rows will be stored in a vector of tuples. Our query returns a single column
-  of type `TEXT`, compatible with `std::string`. That's why `std::tuple<std::string>`.
-* cpp:connection::exec[] to run the request. Rows stored in the vector. Same error handling
-* Do whatever you need with the rows. They are now a regular C++ object.
+A cpp:request[] object holds what we want the server to run. Ours contains a single query,
+but a request may contain several, which get pipelined into a single round-trip.
 
-== Closing the connection to the server
+Rows are stored in a vector of tuples. Our query returns a single column of type `TEXT`,
+which is compatible with `std::string`, hence `std::tuple<std::string>`.
+cpp:into[] creates a response handler that parses the incoming rows into the vector.
 
-(TODO: include snippet)
+cpp:connection::exec[] writes the request and reads the entire response, storing the rows
+in the vector. Error handling works like in `connect`. Once `exec` completes, `rows`
+is an ordinary {cpp} object that you can use as you please.
 
-* We use cpp:connection::shutdown[].
-* Also async because it sends a protocol message indicating that we want to quit.
-* Best-effort. If this fails, we don't care.
-* Optional: if you skip it, the socket still closed and no leak. The server might complain in the logs.
+== Closing the session
+
+[source,cpp,indent=0]
+----
+include::example$tutorial.cpp[tag=shutdown]
+----
+
+cpp:connection::shutdown[] closes the session in an orderly manner. It is asynchronous because
+it sends a protocol message telling the server that we want to quit.
+
+Shutting down is best-effort: there is nothing useful we can do if it fails, so we discard
+the returned error code. It is also optional. If you destroy the connection without calling it,
+the transport is closed and no resource is leaked, but the server may log the abrupt
+disconnection.
 
 == Running `co_main`
 
-(TODO: include snippet)
+Coroutines don't run on their own, so we still need a regular `main` that starts `co_main`
+and waits for it to finish:
 
-* We still need a regular `main()` that invokes `co_main` and waits for it to finish.
-* Create an `io_context`. This is an execution context. Think of it as an event loop,
-  containing (TODO: adjust) a reactor, file descriptors, timers...
-* `capy::run_async()` schedules `co_main` for execution. The callback invoked when
-  the coroutine completes. Note that nothing is executed at this point yet.
-* `io_context::run()` runs the event loop until all asynchronous operations finish.
-  In our program, until `co_main` completes. This is where the coroutine actually runs.
+[source,cpp,indent=0]
+----
+include::example$tutorial.cpp[tag=main]
+----
 
-TODO: link to full source code.
+`corosio::io_context` is an execution context: an event loop containing a reactor
+(`epoll`, `io_uring`, IOCP or `kqueue`, depending on the platform), the registered file
+descriptors, timers and a thread pool. It is provided by Corosio, the networking library
+that nativepg uses to perform I/O.
 
-Congrats!
+`capy::run_async` schedules `co_main` for execution on the context's executor, and registers
+a completion handler that receives the coroutine's result - the `std::error_code` we
+`co_return`ed - which we translate into the program's exit code. Nothing runs yet at this point.
+Note that `run_async` must be invoked on the task immediately, as a single expression.
+
+`io_context::run()` runs the event loop until there is no more work to do, which in our
+program means until `co_main` completes. This is where the coroutine actually runs.
+
+Congratulations, you've written your first nativepg program! The full source code is available at
+https://github.com/anarthal/nativepg/blob/master/example/tutorial.cpp[example/tutorial.cpp].
 
 // TODO: link to next tutorial.
-

@@ -151,7 +151,7 @@ jobs:
           set -e
           apt-get update
           apt-get install --no-install-recommends -y wget # required by the script below
-          ./tools/setup-boost.sh
+          ./nativepg/tools/setup-boost.sh
 
       - name: Save Boost to cache
         if: steps.restore-boost.outputs.cache-hit != 'true'

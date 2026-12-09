@@ -7,4 +7,5 @@
 
 * xref:index.adoc[]
 * xref:installation.adoc[]
+* xref:tutorial.adoc[]
 * xref:reference.adoc[]

@@ -18,8 +18,8 @@ target_link_libraries(nativepg_example_queries_with_params PRIVATE nativepg)
 add_executable(nativepg_example_select_nulls select_nulls.cpp)
 target_link_libraries(nativepg_example_select_nulls PRIVATE nativepg)
 
-add_executable(nativepg_struct_row_type struct_row_type.cpp)
-target_link_libraries(nativepg_struct_row_type PRIVATE nativepg)
+add_executable(nativepg_example_struct_row_type struct_row_type.cpp)
+target_link_libraries(nativepg_example_struct_row_type PRIVATE nativepg)
 
 add_executable(nativepg_example_inserts inserts.cpp)
 target_link_libraries(nativepg_example_inserts PRIVATE nativepg)

@@ -8,7 +8,7 @@
 [#inserts]
 = INSERT statements
 
-In the xref:select-nulls.adoc[previous tutorial] we learnt how to handle `NULL` values.
+In the xref:struct-row-type.adoc[previous tutorial] we learnt how to use structs as row types.
 
 Every statement we have run so far has been a `SELECT`, which produces rows.
 Many statements don't, including `INSERT`, `UPDATE`, `DELETE` and `CREATE TABLE`.

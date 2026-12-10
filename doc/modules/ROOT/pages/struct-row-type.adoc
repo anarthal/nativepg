@@ -8,14 +8,16 @@
 [#struct-row-type]
 = Using structs as row types
 
-In the (TODO: link) we learnt how to handle NULLs.
-We've been using std::tuple as our row types.
-Flexible, but as we add more and more fields things get messy.
+In the xref:select-nulls.adoc[previous tutorial] we learnt how to handle `NULL` values.
 
-This program is a improvement over the last tutorial. Adds the price field
-and uses a C++ struct as the row type.
+All our row types have been `std::tuple` so far.
+Tuples are flexible, but they identify fields by position,
+which gets unwieldy as soon as a query returns more than a couple of columns.
+This tutorial teaches how to use a {cpp} struct as a row type, instead.
 
-Recall that we're using the (TODO: link) board game db. Product table is:
+Our program is an evolution of the one in the previous tutorial:
+it retrieves a product from the xref:board-game-db.adoc[board game store database]
+by ID, and now prints its price, too. Recall the `products` table definition:
 
 [source,sql,indent=0]
 ----
@@ -24,23 +26,71 @@ include::example$db_setup.sql[tag=products]
 
 == Declaring the row type
 
-(TODO: snippet)
+Any struct can be used as a row type, as long as the library is told about its members:
 
-A simple struct, with
+[source,cpp,indent=0]
+----
+include::example$struct_row_type.cpp[tag=row-type]
+----
 
-* BOOST_DESCRIBE_STRUCT annotation. Provides metadata for the library.
-  Expect the need for this macro to go away once compilers implement C++26 reflection.
-* Field names must match the ones in our query.
-* Field types must be compatible.
+`BOOST_DESCRIBE_STRUCT` is a https://www.boost.org/libs/describe[Boost.Describe] annotation
+that generates the metadata the library needs to know which members your struct has.
+Expect the need for this macro to go away once compilers implement {cpp}26 reflection.
 
-Matching is by name, so decl order in C++ doesn't need to match what gets returned in the query.
-Excess fields are ignored.
+Member types must be compatible with the fields your query returns,
+following the same rules we've been using for tuples.
+`descr` is nullable, so it is declared as a `std::optional`.
 
-What if our table is defined with another naming convention? Just use AS. TODO: a super simplistic SQL-only example.
+== Matching fields by name
 
-Do I need to use `std::tuple`? Rule of thumb, use structs when having many fields,
-to create mappings. Use `std::tuple` when few or unnamed fields.
+Struct members are matched to query fields by name:
 
-Example: COUNT(*)
+[source,cpp,indent=0]
+----
+include::example$struct_row_type.cpp[tag=query]
+----
 
-Congrats! Link to source. Link to next tutorial.
+Every member in the struct must have a field with the same name in the query,
+or `exec` will fail with the `field_not_found` error code.
+The reverse is not true: fields that don't match any member are ignored.
+
+Because matching happens by name, the order in which you declare your members
+is irrelevant, and need not match the order of the columns in the query.
+
+If your schema follows a naming convention different from the one you want in {cpp},
+rename the fields in your query using `AS`:
+
+[source,sql]
+----
+SELECT "ProductName" AS short_name FROM products
+----
+
+== Reading the rows
+
+Everything else works like it did with tuples:
+
+[source,cpp,indent=0]
+----
+include::example$struct_row_type.cpp[tag=rows]
+----
+
+Rows are now plain {cpp} objects with named members,
+which is much easier to read than `std::get<2>(row)`.
+
+Should you always use structs? As a rule of thumb, use them when your query returns
+several fields, and especially when you can reuse the mapping across queries.
+`std::tuple` remains a good choice for queries returning few or unnamed fields,
+like the one you would use to count products:
+
+[source,cpp]
+----
+req.add_query("SELECT COUNT(*) FROM products");
+std::vector<std::tuple<std::int64_t>> rows;
+----
+
+Congratulations, your row types are now self-documenting!
+The full source code is available at
+https://github.com/anarthal/nativepg/blob/master/example/struct_row_type.cpp[example/struct_row_type.cpp].
+
+In the xref:inserts.adoc[next tutorial] we will learn how to run statements
+that don't produce rows, like `INSERT`.

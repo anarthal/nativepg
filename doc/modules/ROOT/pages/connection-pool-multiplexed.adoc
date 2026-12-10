@@ -6,7 +6,7 @@
 //
 
 [#connection-pool-multiplexed]
-= Connection pools: multiplexed connections
+= Connection pools: multiplexed API
 
 Every program we have written so far creates a cpp:connection[], uses it once and exits.
 This is fine for a command-line tool, but not for a server:

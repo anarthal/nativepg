@@ -78,7 +78,7 @@
 </script>    <title>Queries with parameters :: nativepg</title>
   <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/queries-with-params.html">
     <link rel="prev" href="tutorial.html">
-    <link rel="next" href="reference.html">
+    <link rel="next" href="select-nulls.html">
   <meta name="generator" content="Antora 3.2.3">
     <link rel="stylesheet" href="../_/css/boostlook.css">
     <link rel="stylesheet" href="../_/css/site.css">
@@ -135,6 +135,9 @@
               <li class=" is-current-page" data-depth="2">
             <a class="nav-link" href="queries-with-params.html">Queries with parameters</a>
         </li>
+              <li class="" data-depth="2">
+            <a class="nav-link" href="select-nulls.html">Handling NULL values</a>
+        </li>
         </ul>
         <li class="" data-depth="1">
             <a class="nav-link" href="reference.html">Reference</a>
@@ -168,8 +171,8 @@
     <a class="disabled" accesskey="u" aria-disabled="true" tabindex="-1">
       <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
     </a>
-    <a accesskey="n" href="reference.html">
-      <span class="material-symbols-outlined" title="Next: Reference">arrow_forward</span>
+    <a accesskey="n" href="select-nulls.html">
+      <span class="material-symbols-outlined" title="Next: Handling NULL values">arrow_forward</span>
     </a>
 </div></div>
     <h1 class="page">Queries with parameters</h1>
@@ -267,12 +270,27 @@ if (auto [ec] = co_await conn.exec(req, into(rows), &amp;diag); ec)
 {
     print_err("Error executing", ec, diag);
     co_return {ec};
+}
+
+// Did we find the product?
+if (rows.empty())
+{
+    std::cout &lt;&lt; "Not found\n";
+}
+else
+{
+    const auto&amp; [title, description] = rows[0];
+    std::cout &lt;&lt; "Found product: \n" &lt;&lt; title &lt;&lt; '\n' &lt;&lt; description &lt;&lt; "\n\n";
 }</code></pre>
 </div>
 </div>
 <div class="paragraph">
 <p>Congratulations, you can now run queries safely! The full source code is available at
 <a href="https://github.com/anarthal/nativepg/blob/master/example/queries_with_params.cpp">example/queries_with_params.cpp</a>.</p>
+</div>
+<div class="paragraph">
+<p>Our program has one limitation, though: it doesn&#8217;t handle <code>NULL</code> values.
+In the <a href="select-nulls.html" class="xref page">next tutorial</a> we will see how to fix that.</p>
 </div>
 </div>
 </div>
@@ -281,7 +299,7 @@ if (auto [ec] = co_await conn.exec(req, into(rows), &amp;diag); ec)
       </div>
       <nav class="pagination">
         <span class="prev"><a href="tutorial.html">Tutorial</a></span>
-        <span class="next"><a href="reference.html">Reference</a></span>
+        <span class="next"><a href="select-nulls.html">Handling NULL values</a></span>
     </nav>
 </article>
 </div>

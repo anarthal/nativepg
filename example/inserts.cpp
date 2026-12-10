@@ -65,6 +65,7 @@ static capy::task<std::error_code> co_main(
         co_return {ec};
     }
 
+    // tag::request[]
     // Compose our request. An INSERT is no different to another query.
     request req;
     req.add_query(
@@ -73,13 +74,16 @@ static capy::task<std::error_code> co_main(
         price,
         product_descr
     );
+    // end::request[]
 
+    // tag::exec[]
     // Execute the query. We don't expect rows, so we use the check() handler.
     if (auto [ec] = co_await conn.exec(req, check(), &diag); ec)
     {
         print_err("Error executing", ec, diag);
         co_return {ec};
     }
+    // end::exec[]
 
     // Done!
     co_return std::error_code();

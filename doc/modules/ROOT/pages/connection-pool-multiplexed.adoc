@@ -1,0 +1,216 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#connection-pool-multiplexed]
+= Connection pools: multiplexed API
+
+Every program we have written so far creates a cpp:connection[], uses it once and exits.
+This is fine for a command-line tool, but not for a server:
+
+* Establishing a session is expensive. It involves a TCP connect, optionally a TLS handshake,
+  and an authentication round-trip. A server should establish its connections once
+  and reuse them across client requests.
+* There is no fault tolerance. If the database is down when we start, we print an error and exit.
+  A server should implement retries, detect broken connections and re-establish them.
+
+cpp:connection_pool[] addresses both points.
+It establishes connections, keeps them healthy,
+and hands them to your code when you need them.
+
+It exposes two different APIs:
+
+* *Multiplexed connections*, through cpp:connection_pool::exec[].
+  The pool pipelines requests made by different sessions using a small
+  number of connections. Use it for lightweight queries.
+* *Dedicated connections*, through cpp:connection_pool::get_connection[].
+  The pool grants you exclusive access to a connection until you return it.
+  Use it for heavyweight queries, transactions footnote:[Some transactions can be run through multiplexed connections.], `COPY` and `LISTEN` operations.
+
+This tutorial covers multiplexed connections.
+
+We will write a toy server that lets clients retrieve information about products
+in the xref:board-game-db.adoc[board game store database].
+
+== The protocol
+
+Our server speaks a simple request/response protocol over TCP:
+
+. The client connects.
+. The client sends the ID of the product to retrieve, as a string terminated by `'\n'`.
+. The server replies with a human-readable description of the product, or an error message.
+. The connection is closed.
+
+This protocol is intentionally simplistic, and should not be used in production,
+but it saves us from implementing a proper HTTP server.
+
+== Creating the pool
+
+A pool is created like any other I/O object, passing an executor and a cpp:pool_params[]
+object with its configuration:
+
+[source,cpp,indent=0]
+----
+include::example$connection_pool_multiplexed.cpp[tag=pool]
+----
+
+cpp:pool_params::transport[] is an object of type cpp:connect_params[],
+like the one we have been passing to cpp:connection::connect[].
+Adjust it as required.
+
+Creating a pool performs no I/O: no connection is established until the pool is run.
+For the pool to do anything, you must call cpp:connection_pool::run[] exactly once.
+We will do it <<the-main-program,in the main function>>.
+
+The pool must stay alive while any operation on it is outstanding,
+so it is usually created in `main`, or stored in a long-lived object.
+
+== Database access logic
+
+Let's write the function that retrieves a product by ID.
+We will use a struct as a row type, as we learnt in the
+xref:struct-row-type.adoc[struct row type tutorial]:
+
+[source,cpp,indent=0]
+----
+include::example$connection_pool_multiplexed.cpp[tag=row-type]
+----
+
+We can now write:
+
+[source,cpp,indent=0]
+----
+include::example$connection_pool_multiplexed.cpp[tag=get-product]
+----
+
+cpp:connection_pool::exec[] takes the same arguments as cpp:connection::exec[],
+and with the same meaning. Everything you have learnt in previous tutorials applies here.
+
+The difference is which connection runs the request.
+The pool keeps a fixed number of connections for multiplexing, configured by
+cpp:multiplexed_pool_params[`pool_params::multiplexed.size`].
+It defaults to 2, which is a sensible value for most applications.
+When you call `exec`, the pool picks the healthy connection with the least outstanding work
+and sends your request through it.
+
+If no connection is healthy (for instance, because the server is down),
+`exec` waits until one becomes available.
+This is gives us fault tolerance, but means that `exec` may wait forever.
+For this reason, we wrap it in a 20 second timeout.
+
+=== What you shouldn't do with multiplexed connections
+
+Because your requests share a connection with other sessions, two rules apply:
+
+1. *Other sessions' requests may be executed between two of your `exec` calls*.
+Statements in a single cpp:request[] run as a unit, but separate calls don't.
+2. *Don't mutate session state*. Statements like `BEGIN`, `SET` or `LISTEN`
+will also affect other sessions using the connection.
+
+For instance *do NOT do this*:
+
+[source,cpp]
+----
+// DON'T DO THIS: BEGIN mutates session state by starting a transaction.
+// Other sessions may run requests on the same connection
+// between these two calls. Their statements would incorrectly be placed
+// in our transaction block. Use connection_pool::get_connection(), instead. 
+request req1;
+req1.add_query("BEGIN");
+co_await pool.exec(req1, check());
+
+request req2;
+req2.add_query("UPDATE products SET price = price + 100 WHERE id = $1", product_id);
+co_await pool.exec(req2, check());
+----
+
+If you need either of these, use dedicated connections.
+// TODO: link to the dedicated connections tutorial when it exists
+
+== Handling a client session
+
+The rest of the program is plain Capy/Corosio networking code.
+If you are only interested in the database bits,
+you can skip to <<the-main-program,the main program>>.
+
+Handling a session means reading the product ID, querying the database and writing the response:
+
+[source,cpp,indent=0]
+----
+include::example$connection_pool_multiplexed.cpp[tag=handle-session]
+----
+
+`read_line` is a small helper that reads from the socket until it finds a `'\n'`.
+`format_product` composes a string representation of a `product` object suitable
+to send to the client. They are not shown here for brevity.
+
+== Implementing the TCP server
+
+`corosio::tcp_server` accepts connections and dispatches them to a set of _workers_.
+Workers are created up front and recycled across connections, so there is no
+per-connection allocation:
+
+[source,cpp,indent=0]
+----
+include::example$connection_pool_multiplexed.cpp[tag=worker]
+----
+
+When the launched coroutine completes, the worker goes back to the idle pool,
+ready for the next connection.
+
+The number of workers caps the number of connections we serve concurrently:
+
+[source,cpp,indent=0]
+----
+include::example$connection_pool_multiplexed.cpp[tag=server]
+----
+
+Note that these 256 concurrent sessions are served by just 2 database connections.
+This is the point of multiplexing: the number of connections to PostgreSQL is
+decoupled from the number of clients we serve.
+
+[#the-main-program]
+== The main program
+
+`main` creates the pool and the server, as described above, and runs the pool:
+
+[source,cpp,indent=0]
+----
+include::example$connection_pool_multiplexed.cpp[tag=run-pool]
+----
+
+cpp:connection_pool::run[] is the coroutine that
+establishes connections and keeps them healthy.
+It must be called exactly once per pool, and it doesn't complete
+until it's cancelled. We launch it with `capy::run_async`, passing a `std::stop_token`,
+so we can ask it to stop later.
+
+It also sets up a signal handler, so `Ctrl+C` shuts the application down gracefully:
+
+[source,cpp,indent=0]
+----
+include::example$connection_pool_multiplexed.cpp[tag=signals]
+----
+
+`tcp_server::stop` closes the listener and asks the active sessions to finish,
+and stopping `connection_pool::run()` closes the pool's connections.
+When all sessions have finished, `io_context::run()` returns.
+
+NOTE: Don't call `io_context::stop`. It doesn't give established client
+sessions the chance to cleanly shut down.
+
+Here is the entire function:
+
+[source,cpp,indent=0]
+----
+include::example$connection_pool_multiplexed.cpp[tag=main]
+----
+
+Congratulations, your programs are now ready to serve many clients!
+The full source code is available at
+https://github.com/anarthal/nativepg/blob/master/example/connection_pool_multiplexed.cpp[example/connection_pool_multiplexed.cpp].
+
+// TODO: link to the next tutorial (dedicated connections) when it exists.

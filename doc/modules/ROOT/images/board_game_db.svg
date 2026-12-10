@@ -1,0 +1,86 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="910" height="180" viewBox="0 0 910 180" role="img"
+     aria-label="Entity-relationship diagram for the board game store database: orders and products are each referenced by order_items">
+  <title>Board game store database</title>
+  <desc>Three tables. order_items.order_id references orders.id, and order_items.product_id
+        references products.id. Each order has many order items, and each product may appear
+        in many order items.</desc>
+
+  <style>
+    .entity   { fill: none; stroke: #8fa9bf; stroke-width: 1.2; }
+    .header   { fill: #dce7f1; stroke: none; }
+    .hline    { stroke: #8fa9bf; stroke-width: 1.2; }
+    .sep      { stroke: #eaf0f5; stroke-width: 1; }
+    .title    { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+                font-size: 13px; font-weight: 600; fill: #14334f; text-anchor: middle; }
+    .col      { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 12px; fill: #1f2933; }
+    .type     { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+                font-size: 11px; fill: #6b7a88; text-anchor: end; }
+    .key      { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+                font-size: 8.5px; font-weight: 700; fill: #9aa7b3; }
+    .rel      { fill: none; stroke: #5b7a95; stroke-width: 1.6; stroke-linecap: round;
+                stroke-linejoin: round; }
+  </style>
+
+  <rect width="910" height="180" fill="#ffffff"/>
+
+  <!-- ===== orders ===== -->
+  <path class="header" d="M 20 58 V 34 Q 20 30 24 30 H 266 Q 270 30 270 34 V 58 Z"/>
+  <rect class="entity" x="20" y="30" width="250" height="72" rx="4"/>
+  <line class="hline" x1="20" y1="58" x2="270" y2="58"/>
+  <line class="sep" x1="20" y1="80" x2="270" y2="80"/>
+  <text class="title" x="145" y="48">orders</text>
+  <text class="key"  x="32" y="73">PK</text>
+  <text class="col"  x="58" y="73">id</text>
+  <text class="type" x="258" y="73">SERIAL</text>
+  <text class="col"  x="58" y="95">status</text>
+  <text class="type" x="258" y="95">order_status</text>
+
+  <!-- ===== order_items ===== -->
+  <path class="header" d="M 330 58 V 34 Q 330 30 334 30 H 576 Q 580 30 580 34 V 58 Z"/>
+  <rect class="entity" x="330" y="30" width="250" height="116" rx="4"/>
+  <line class="hline" x1="330" y1="58" x2="580" y2="58"/>
+  <line class="sep" x1="330" y1="80"  x2="580" y2="80"/>
+  <line class="sep" x1="330" y1="102" x2="580" y2="102"/>
+  <line class="sep" x1="330" y1="124" x2="580" y2="124"/>
+  <text class="title" x="455" y="48">order_items</text>
+  <text class="key"  x="342" y="73">PK</text>
+  <text class="col"  x="368" y="73">id</text>
+  <text class="type" x="568" y="73">SERIAL</text>
+  <text class="key"  x="342" y="95">FK</text>
+  <text class="col"  x="368" y="95">order_id</text>
+  <text class="type" x="568" y="95">INT</text>
+  <text class="key"  x="342" y="117">FK</text>
+  <text class="col"  x="368" y="117">product_id</text>
+  <text class="type" x="568" y="117">INT</text>
+  <text class="col"  x="368" y="139">quantity</text>
+  <text class="type" x="568" y="139">INT</text>
+
+  <!-- ===== products ===== -->
+  <path class="header" d="M 640 58 V 34 Q 640 30 644 30 H 886 Q 890 30 890 34 V 58 Z"/>
+  <rect class="entity" x="640" y="30" width="250" height="116" rx="4"/>
+  <line class="hline" x1="640" y1="58" x2="890" y2="58"/>
+  <line class="sep" x1="640" y1="80"  x2="890" y2="80"/>
+  <line class="sep" x1="640" y1="102" x2="890" y2="102"/>
+  <line class="sep" x1="640" y1="124" x2="890" y2="124"/>
+  <text class="title" x="765" y="48">products</text>
+  <text class="key"  x="652" y="73">PK</text>
+  <text class="col"  x="678" y="73">id</text>
+  <text class="type" x="878" y="73">SERIAL</text>
+  <text class="col"  x="678" y="95">short_name</text>
+  <text class="type" x="878" y="95">VARCHAR(100)</text>
+  <text class="col"  x="678" y="117">descr</text>
+  <text class="type" x="878" y="117">TEXT</text>
+  <text class="col"  x="678" y="139">price</text>
+  <text class="type" x="878" y="139">INT</text>
+
+  <!-- ===== orders 1 : N order_items ===== -->
+  <polyline class="rel" points="270,69 300,69 300,91 318,91"/>
+  <line class="rel" x1="282" y1="61" x2="282" y2="77"/>
+  <path class="rel" d="M 318 91 L 330 83 M 318 91 L 330 91 M 318 91 L 330 99"/>
+
+  <!-- ===== products 1 : N order_items ===== -->
+  <polyline class="rel" points="592,113 610,113 610,69 640,69"/>
+  <line class="rel" x1="628" y1="61" x2="628" y2="77"/>
+  <path class="rel" d="M 592 113 L 580 105 M 592 113 L 580 113 M 592 113 L 580 121"/>
+</svg>

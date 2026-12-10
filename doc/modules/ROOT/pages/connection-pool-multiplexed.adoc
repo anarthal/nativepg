@@ -1,0 +1,146 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#connection-pool-multiplexed]
+= Connection pools: multiplexed connections
+
+In the (TODO: link) previous tutorial, we learnt about inserts.
+
+Until now, all our programs used one-shot connections.
+Simple, but
+
+* Connection establishment takes time. Real world deployments should establish
+  connections once, then re-use them.
+* We have no fault tolerance. If the server is down, we print an error and exit.
+  Real-world deployments need to detect broken connections and re-establish them.
+
+connection_pool allows us to address these points without writing too much code.
+
+connection_pool has two APIs, for two different use cases:
+
+* Multiplexed connections, through connection_pool::exec().
+  Use to run lightweight queries and maximize throughput.
+* Dedicated connections, through connection_pool::get_connection().
+  Use when for heavyweight queries, or operations requiring exclusive
+  access to a connection.
+
+This tutorial teaches multiplexed connections.
+
+We will write a toy server that allows clients retrieve information from
+the product table from the (TODO: Link) board game database.
+
+== The protocol
+
+A simple request/reply protocol, TCP based:
+
+. Client connects
+. Client sends a message with the product ID that wants to retrieve. As a string, terminated by a '\n'
+. Server replies with a human-readable string with the product details, or an error.
+. Connection closed
+
+This protocol is intentionally overly simplistic, and shouldn't be used in production. But it saves us from implementing a proper HTTP server.
+
+== Creating a pool
+
+(TODO: place the snippet here)
+
+Create as a regular I/O object, pass a pool_params. Transport is a connect_params
+with the same info you'd pass to connection::connect(), adjust as required.
+
+You need to call connection_pool::run() exactly once per pool!!!
+This is done in (TODO: link) one of the following sections.
+
+== Database access logic
+
+We create a function to encapsulate it.
+
+(TODO: place snippet here)
+
+We use connection_pool::exec(). Same parameters and with the same meaning than in connection.
+All what you've learnt is applicable here.
+
+But differences. The pool creates a fixed amount of connections it uses for
+multiplexing. Configure with pool_params::multiplexed_size (by default 2, and good as is).
+When you call exec(), the pool selects the healthy connection that is less loaded and hands in your request.
+timeout() because if no connection is healthy, exec() waits.
+
+Important:
+
+* Your request may be pipelined together with requests from other sessions: maximizes throughput.
+  BUT: other requests might get between two consecutive execs()
+
+(TODO: snippet with a DON'T DO where two consecutive queries are run)
+
+* Don't mutate session state! It will affect requests in other sessions.
+
+If you need any of these, you need a dedicated connection (see next tutorial).
+// TODO: link this tutorial when it exists
+
+== Handling a client session
+
+This has nothing to do with nativepg.
+
+(TODO: place the snippet here and explain it)
+
+== 
+
+* All the multiplexed connections should be shared between the sessions 
+
+
+You can adjust other options in pool_params. For instance, (TODO: fill this)
+
+
+[source,sql,indent=0]
+----
+include::example$db_setup.sql[tag=products]
+----
+
+== Creating the request object
+
+`INSERT` is regular SQL, so it is added to the request exactly like the queries
+we have been running so far:
+
+[source,cpp,indent=0]
+----
+include::example$inserts.cpp[tag=request]
+----
+
+Parameters work as usual, too.
+We pass `price` as a `std::int32_t`, the {cpp} type matching the `INT` type.
+// TODO: link here to the table of mappings when we have it.
+
+`descr` is nullable, and our program treats the
+description as optional, so we pass a `std::optional<std::string_view>`.
+An empty optional is sent to the server as a `NULL`.
+
+== Executing the request
+
+[source,cpp,indent=0]
+----
+include::example$inserts.cpp[tag=exec]
+----
+
+Our `INSERT` generates no rows, so using `into()` doesn't make sense.
+We use cpp:check[] instead, which verifies that no statement in the request
+resulted in an error.
+
+`into()` and `check()` are both _response handlers_: objects that react to the protocol
+messages the server sends and do something useful with them.
+// TODO: link here to the response handler page once we have it.
+
+`check()` works with any statement, including ones that produce rows.
+In this case, rows would be discarded.
+
+If you need the ID that the server assigned to the new product, add a
+https://www.postgresql.org/docs/current/dml-returning.html[`RETURNING` clause]
+to the `INSERT`, and use `into()` as your response handler.
+
+Congratulations, you can now modify the contents of your database!
+The full source code is available at
+https://github.com/anarthal/nativepg/blob/master/example/inserts.cpp[example/inserts.cpp].
+
+// TODO: link to next tutorial.

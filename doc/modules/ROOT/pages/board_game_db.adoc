@@ -1,0 +1,14 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#board-game-db]
+= Board game store database
+
+* A very simple database, used throughout the tutorials and examples.
+* TODO: paste here a snippet of the definition
+* TODO: generate an entity-relationship diagram and include it here.
+

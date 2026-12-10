@@ -5,33 +5,35 @@
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
 
+#include <boost/capy/buffers.hpp>
 #include <boost/capy/buffers/make_buffer.hpp>
 #include <boost/capy/ex/run_async.hpp>
 #include <boost/capy/ex/this_coro.hpp>
-#include <boost/capy/read.hpp>
-#include <boost/capy/read_at_least.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 #include <boost/capy/when_any.hpp>
 #include <boost/capy/write.hpp>
 #include <boost/corosio/endpoint.hpp>
 #include <boost/corosio/io_context.hpp>
-#include <boost/corosio/shutdown_type.hpp>
 #include <boost/corosio/signal_set.hpp>
 #include <boost/corosio/tcp_server.hpp>
 #include <boost/corosio/tcp_socket.hpp>
 #include <boost/corosio/timeout.hpp>
 #include <boost/describe/class.hpp>
-#include <boost/endian/conversion.hpp>
 
+#include <charconv>
 #include <csignal>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <iomanip>
 #include <iostream>
 #include <memory>
 #include <optional>
+#include <span>
+#include <sstream>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 #include <vector>
@@ -95,26 +97,74 @@ capy::task<capy::results<std::optional<product>>> get_product(connection_pool& p
     co_return {std::error_code(), std::move(rows[0])};
 }
 
+// Reads a line, terminated by '\n', from sock.
+// On success, returns a view into buff holding the line, without the trailing '\n'.
+capy::task<capy::results<std::string_view>> read_line(corosio::tcp_socket& sock, std::span<char> buff)
+{
+    std::size_t size = 0u;  // number of bytes read so far
+
+    while (true)
+    {
+        // Did we read a complete line?
+        std::string_view data(buff.data(), size);
+        if (auto pos = data.find('\n'); pos != std::string_view::npos)
+            co_return {std::error_code(), data.substr(0u, pos)};
+
+        // Is there room for more data?
+        if (size == buff.size())
+            co_return {std::make_error_code(std::errc::value_too_large), {}};
+
+        // Read more data. read_some transfers at least one byte.
+        auto [ec, n] = co_await sock.read_some(capy::mutable_buffer(buff.data() + size, buff.size() - size));
+        if (ec)
+            co_return {ec, {}};
+        size += n;
+    }
+}
+
+// Formats a product, in a way similar to our previous examples
+std::string format_product(const product& prod)
+{
+    std::ostringstream oss;
+    oss << "Found product:\n"
+        << "  id: " << prod.id << '\n'
+        << "  short_name: " << prod.short_name << '\n'
+        << "  price: $" << prod.price / 100 << '.' << std::setfill('0') << std::setw(2) << prod.price % 100
+        << '\n'
+        << "  descr: " << prod.descr.value_or("<No description available>") << '\n';
+    return std::move(oss).str();
+}
+
 // Handles a session
 capy::task<> handle_session(corosio::tcp_socket& sock, connection_pool& pool)
 {
+    // Read the request: the ID of the product to look up, terminated by a '\n'
     char buff[64]{};
-    // TODO: read until we find a '\n'
-    // TODO: parse the value as an int32_t
-
-    const std::int32_t product_id = 0;
-
-    std::string response_text = "ERROR";
-
-    // Look it up in the DB.
-    auto [ec_db, prod] = co_await get_product(pool, product_id);
-    if (ec_db)
+    auto [ec_read, line] = co_await read_line(sock, buff);
+    if (ec_read)
     {
-        response_text = "ERROR";
+        print_err("Error reading from the client", ec_read, {});
+        co_return;
+    }
+
+    // Parse the received ID
+    std::string response_text;
+    std::int64_t product_id{};
+    if (auto res = std::from_chars(line.data(), line.data() + line.size(), product_id);
+        res.ec != std::errc() || res.ptr != line.data() + line.size())
+    {
+        response_text = "ERROR: expected a numeric product ID\n";
     }
     else
     {
-        response_text = "";  // TODO: format the product in a way similar to previous examples
+        // Look it up in the DB.
+        auto [ec_db, prod] = co_await get_product(pool, product_id);
+        if (ec_db)
+            response_text = "ERROR: the product could not be retrieved\n";
+        else if (!prod.has_value())
+            response_text = "Not found\n";
+        else
+            response_text = format_product(*prod);
     }
 
     // Write the response back. capy::write writes the whole buffer or fails.
@@ -176,8 +226,18 @@ capy::task<std::error_code> co_main(corosio::tcp_server& server, connection_pool
         co_return {};
     };
 
-    // TODO: this retval
-    co_await capy::when_any(pool.run(), wait_for_shutdown());
+    // Run the pool and the signal handler concurrently.
+    // When the signal handler completes, when_any cancels pool.run(),
+    // which closes all the connections owned by the pool.
+    auto res = co_await capy::when_any(pool.run(), wait_for_shutdown());
+
+    // when_any returns a variant. Index 0 means that no operation succeeded,
+    // and holds the error code of the last failure.
+    if (res.index() == 0u)
+    {
+        print_err("Error running the pool", std::get<0>(res), {});
+        co_return std::get<0>(res);
+    }
 
     // Done!
     co_return std::error_code();
@@ -187,14 +247,13 @@ capy::task<std::error_code> co_main(corosio::tcp_server& server, connection_pool
 
 int main(int argc, char** argv)
 {
-    // TODO: update all this to only take the port
-    if (argc != 5)
+    if (argc != 2)
     {
-        std::cerr << "Usage: " << argv[0] << " <username> <password> <server-hostname> <listener-port>\n";
-        return 1;
+        std::cerr << "Usage: " << argv[0] << " <listener-port>\n";
+        return EXIT_FAILURE;
     }
 
-    const auto listener_port = static_cast<std::uint16_t>(std::stoi(argv[4]));
+    const auto listener_port = static_cast<std::uint16_t>(std::stoi(argv[1]));
 
     // The I/O context.
     corosio::io_context ctx;
@@ -208,7 +267,9 @@ int main(int argc, char** argv)
             .username = "postgres",
             .password = "secret",
             .database = "nativepg_orders",
-        }
+        },
+        // All our sessions share these connections, rather than getting one each
+        .multiplexed = {.size = 4u},
     });
     // clang-format on
 
@@ -236,4 +297,6 @@ int main(int argc, char** argv)
     // Final join from a thread NOT running ctx.run() (we are now). Waits for
     // any lingering accept-loop tasks to fully exit before destruction.
     srv.join();
+
+    return exit_code;
 }

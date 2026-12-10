@@ -48,6 +48,9 @@ target_link_libraries(nativepg_json_example PRIVATE nativepg Boost::json)
 add_executable(nativepg_connection_pool connection_pool.cpp)
 target_link_libraries(nativepg_connection_pool PRIVATE nativepg)
 
+add_executable(nativepg_example_connection_pool_multiplexed connection_pool_multiplexed.cpp)
+target_link_libraries(nativepg_example_connection_pool_multiplexed PRIVATE nativepg)
+
 add_executable(nativepg_prepared_statements prepared_statements.cpp)
 target_link_libraries(nativepg_prepared_statements PRIVATE nativepg)
 

@@ -37,7 +37,7 @@ The only thing that changes is how we build the request:
 
 [source,cpp,indent=0]
 ----
-include::example$tutorial_query_with_params.cpp[tag=request]
+include::example$queries_with_params.cpp[tag=request]
 ----
 
 The query we pass to cpp:request::add_query[] is a template containing placeholders.
@@ -65,10 +65,10 @@ so we use `std::tuple<std::string, std::string>` as our row type:
 
 [source,cpp,indent=0]
 ----
-include::example$tutorial_query_with_params.cpp[tag=rows]
+include::example$queries_with_params.cpp[tag=rows]
 ----
 
 Congratulations, you can now run queries safely! The full source code is available at
-https://github.com/anarthal/nativepg/blob/master/example/tutorial_query_with_params.cpp[example/tutorial_query_with_params.cpp].
+https://github.com/anarthal/nativepg/blob/master/example/queries_with_params.cpp[example/queries_with_params.cpp].
 
 // TODO: link to next tutorial.

@@ -18,6 +18,9 @@ target_link_libraries(nativepg_example_queries_with_params PRIVATE nativepg)
 add_executable(nativepg_example_select_nulls select_nulls.cpp)
 target_link_libraries(nativepg_example_select_nulls PRIVATE nativepg)
 
+add_executable(nativepg_struct_row_type struct_row_type.cpp)
+target_link_libraries(nativepg_struct_row_type PRIVATE nativepg)
+
 add_executable(nativepg_example_inserts inserts.cpp)
 target_link_libraries(nativepg_example_inserts PRIVATE nativepg)
 
@@ -41,9 +44,6 @@ target_link_libraries(nativepg_datetime_example PRIVATE nativepg)
 
 add_executable(nativepg_json_example types/json.cpp)
 target_link_libraries(nativepg_json_example PRIVATE nativepg Boost::json)
-
-add_executable(nativepg_connection connection.cpp)
-target_link_libraries(nativepg_connection PRIVATE nativepg)
 
 add_executable(nativepg_connection_pool connection_pool.cpp)
 target_link_libraries(nativepg_connection_pool PRIVATE nativepg)

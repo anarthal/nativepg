@@ -152,5 +152,5 @@ In our program, this means until `co_main` completes. This is where the coroutin
 
 Congratulations, you've written your first nativepg program! The full source code is available at
 https://github.com/anarthal/nativepg/blob/master/example/tutorial.cpp[example/tutorial.cpp].
-
-// TODO: link to next tutorial.
+In the xref:queries-with-params.adoc[next tutorial] we will learn how to execute
+queries that contain untrusted values.

@@ -1,0 +1,73 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#board-game-db]
+= Board game store database
+
+The tutorials and the examples all run against the same database: a minimal online board game store.
+The store keeps a catalog of the games it sells, and records the orders that customers place on them.
+It is a toy example to show the library's possibilities.
+
+== Setting up the database
+
+The script that creates everything lives at
+https://github.com/anarthal/nativepg/blob/master/example/db_setup.sql[example/db_setup.sql].
+Run it with `psql`, connected to a database other than the one being created:
+
+[source,bash]
+----
+psql -U postgres -d postgres -f example/db_setup.sql
+----
+
+The script drops and re-creates the database every time it is run.
+All entities live in the `nativepg_orders` database.
+
+== The schema
+
+Three tables make up the schema. `products` holds the catalog, `orders` holds one row per customer
+order, and `order_items` links the two, recording which products an order contains and in what
+quantity:
+
+image::board_game_db.svg[Entity-relationship diagram of the board game store database,align=center]
+
+=== Products
+
+Each row in `products` is a game on sale:
+
+[source,sql,indent=0]
+----
+include::example$db_setup.sql[tag=products]
+----
+
+Prices are expressed in cents and stored as integers to keep arithmetic exact.
+Searching the catalog by keyword is a common operation, so descriptions are indexed for full-text
+search.
+
+=== Orders
+
+An order progresses through a fixed set of states, which is modelled as an enumerated type:
+
+[source,sql,indent=0]
+----
+include::example$db_setup.sql[tag=order-status]
+----
+
+Orders themselves then carry little more than their state, with new orders starting as drafts:
+
+[source,sql,indent=0]
+----
+include::example$db_setup.sql[tag=orders]
+----
+
+=== Order items
+
+An order item is a line within an order: a product, and how many units of it the customer wants:
+
+[source,sql,indent=0]
+----
+include::example$db_setup.sql[tag=order-items]
+----

@@ -7,5 +7,7 @@
 
 * xref:index.adoc[]
 * xref:installation.adoc[]
-* xref:tutorial.adoc[]
+* Basic concepts
+** xref:tutorial.adoc[]
+** xref:queries-with-params.adoc[]
 * xref:reference.adoc[]

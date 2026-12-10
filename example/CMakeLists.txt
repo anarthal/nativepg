@@ -12,6 +12,9 @@ find_package(boost_json REQUIRED)
 add_executable(nativepg_example_tutorial tutorial.cpp)
 target_link_libraries(nativepg_example_tutorial PRIVATE nativepg)
 
+add_executable(nativepg_example_queries_with_params queries_with_params.cpp)
+target_link_libraries(nativepg_example_queries_with_params PRIVATE nativepg)
+
 add_executable(nativepg_example nativepg.cpp)
 target_link_libraries(nativepg_example PRIVATE nativepg)
 

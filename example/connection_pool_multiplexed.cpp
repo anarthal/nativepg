@@ -217,7 +217,7 @@ std::vector<std::unique_ptr<corosio::tcp_server::worker_base>> make_workers(
     return v;
 }
 
-capy::task<std::error_code> co_main(corosio::tcp_server& server, connection_pool& pool)
+capy::task<> co_main(corosio::tcp_server& server, connection_pool& pool)
 {
     // Wait for SIGINT/SIGTERM and trigger a cooperative shutdown
     auto wait_for_shutdown = [&server]() -> capy::task<capy::results<>> {
@@ -232,18 +232,8 @@ capy::task<std::error_code> co_main(corosio::tcp_server& server, connection_pool
     // Run the pool and the signal handler concurrently.
     // When the signal handler completes, when_any cancels pool.run(),
     // which closes all the connections owned by the pool.
-    auto res = co_await capy::when_any(pool.run(), wait_for_shutdown());
-
-    // when_any returns a variant. Index 0 means that no operation succeeded,
-    // and holds the error code of the last failure.
-    if (res.index() == 0u)
-    {
-        print_err("Error running the pool", std::get<0>(res), {});
-        co_return std::get<0>(res);
-    }
-
-    // Done!
-    co_return std::error_code();
+    // None of these can fail in a meaningful way.
+    static_cast<void>(co_await capy::when_any(pool.run(), wait_for_shutdown()));
 }
 
 }  // namespace
@@ -279,17 +269,14 @@ int main(int argc, char** argv)
     srv.set_workers(make_workers(ctx, pool, 256));
     if (auto ec = srv.bind(corosio::endpoint(listener_port)))
     {
-        std::cerr << "Bind failed: " << ec << '\n';
+        print_err("Error in bind", ec, {});
         return EXIT_FAILURE;
     }
     srv.start();
     std::cout << "Server listening on port " << srv.local_endpoint().port() << '\n';
 
     // Run our application
-    int exit_code = EXIT_FAILURE;
-    capy::run_async(ctx.get_executor(), [&exit_code](std::error_code ec) {
-        exit_code = ec ? EXIT_FAILURE : EXIT_SUCCESS;
-    })(co_main(srv, pool));
+    capy::run_async(ctx.get_executor())(co_main(srv, pool));
 
     // Drain the context. Returns once the pool, the server's workers and
     // accept loops, and the signal handler have all finished.
@@ -299,5 +286,5 @@ int main(int argc, char** argv)
     // any lingering accept-loop tasks to fully exit before destruction.
     srv.join();
 
-    return exit_code;
+    return EXIT_SUCCESS;
 }

@@ -271,13 +271,9 @@ int main(int argc, char** argv)
         pool_stop.request_stop();  // unblock pool.run() so connections shut down
     }());
 
-    // Drain the context. Returns once the pool, the server's workers and
+    // Run the application. Returns once the pool, the server's workers and
     // accept loops, and the signal handler have all finished.
     ctx.run();
-
-    // Final join from a thread NOT running ctx.run() (we are now). Waits for
-    // any lingering accept-loop tasks to fully exit before destruction.
-    srv.join();
 
     return EXIT_SUCCESS;
 }

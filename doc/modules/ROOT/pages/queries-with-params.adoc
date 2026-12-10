@@ -1,0 +1,74 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#queries-with-params]
+= Queries with parameters
+
+In the xref:tutorial.adoc[previous tutorial] we learnt how to create connections,
+run simple queries and read rows.
+
+The query we ran there was a fixed string, known when the program was written.
+In most real programs, however, some portions of the query are only known at runtime.
+For example, a web server needs to retrieve database objects based on the values
+received in a HTTP request. This tutorial teaches how to handle cases like this.
+
+[WARNING]
+====
+Never build queries by concatenating strings, even if the value looks harmless.
+Doing so exposes your program to SQL injection vulnerabilities.
+Use the facilities described in this page instead.
+====
+
+We will write a program that runs against a board game store database.
+See xref:board-game-db.adoc[this page] for a description and instructions to set it up. 
+
+Our program will receive a numeric product ID in the command line,
+look the product up in the database, and print its name and description.
+
+== Creating the request object
+
+The structure of our program is identical to the previous tutorial: we create a connection,
+establish a session, run a request, and close the session.
+The only thing that changes is how we build the request:
+
+[source,cpp,indent=0]
+----
+include::example$tutorial_query_with_params.cpp[tag=request]
+----
+
+The query we pass to cpp:request::add_query[] is a template containing placeholders.
+Placeholders are written `$1`, `$2`, and so on, numbered from one.
+For each placeholder, we pass an extra argument to `add_query`, in order.
+
+nativepg sends both the query template and the values to the server,
+where the values get replaced and the query is executed.
+The library does no query expansion itself.
+A value can thus never be interpreted as SQL, which is what makes
+this approach injection-safe. If you have used libpq, this is the same mechanism exposed by
+https://www.postgresql.org/docs/current/libpq-exec.html#LIBPQ-PQEXECPARAMS[`PQexecParams`].
+
+Placeholders stand for values only.
+You cannot use them for table or column names, or for any other part of the query's syntax.
+
+We passed a `std::int64_t`, but parameters may have many other types,
+including other integers, strings and floating point numbers.
+// TODO: link here to the table of mappings when we have it.
+
+== Reading the rows
+
+Our query retrieves two columns, both of type `TEXT`,
+so we use `std::tuple<std::string, std::string>` as our row type:
+
+[source,cpp,indent=0]
+----
+include::example$tutorial_query_with_params.cpp[tag=rows]
+----
+
+Congratulations, you can now run queries safely! The full source code is available at
+https://github.com/anarthal/nativepg/blob/master/example/tutorial_query_with_params.cpp[example/tutorial_query_with_params.cpp].
+
+// TODO: link to next tutorial.

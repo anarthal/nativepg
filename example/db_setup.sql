@@ -15,29 +15,38 @@ CREATE DATABASE nativepg_orders;
 \connect nativepg_orders
 
 -- Types. Postgres has native enumerated types, declared separately from the tables.
+-- tag::order-status[]
 CREATE TYPE order_status AS ENUM ('draft', 'pending_payment', 'complete');
+-- end::order-status[]
 
 -- Tables
+-- tag::products[]
 CREATE TABLE products (
     id SERIAL PRIMARY KEY,
     short_name VARCHAR(100) NOT NULL,
     descr TEXT,
     price INT NOT NULL
 );
+
 CREATE INDEX products_text_search ON products
     USING GIN (to_tsvector('english', short_name || ' ' || coalesce(descr, '')));
+-- end::products[]
 
+-- tag::orders[]
 CREATE TABLE orders(
     id SERIAL PRIMARY KEY,
     status order_status NOT NULL DEFAULT 'draft'
 );
+-- end::orders[]
 
+-- tag::order-items[]
 CREATE TABLE order_items(
     id SERIAL PRIMARY KEY,
     order_id INT NOT NULL REFERENCES orders(id),
     product_id INT NOT NULL REFERENCES products(id),
     quantity INT NOT NULL
 );
+-- end::order-items[]
 
 -- Contents for the products table
 INSERT INTO products (price, short_name, descr) VALUES

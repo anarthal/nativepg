@@ -54,11 +54,9 @@ struct product
 BOOST_DESCRIBE_STRUCT(product, (), (id, short_name, descr, price))
 // end::row-type[]
 
-}  // namespace
-
 // Our main coroutine. Capy coroutines have a return type of capy::task<T>.
 // When awaited, this coroutine returns a std::error_code.
-static capy::task<std::error_code> co_main(std::int64_t product_id)
+capy::task<std::error_code> co_main(std::int64_t product_id)
 {
     // A connection needs an executor so it can build I/O objects internally, like sockets.
     // This line does not perform any I/O.
@@ -117,6 +115,8 @@ static capy::task<std::error_code> co_main(std::int64_t product_id)
     // Done!
     co_return std::error_code();
 }
+
+}  // namespace
 
 int main(int argc, char** argv)
 {

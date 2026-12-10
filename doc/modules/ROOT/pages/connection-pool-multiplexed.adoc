@@ -86,61 +86,21 @@ This has nothing to do with nativepg.
 
 (TODO: place the snippet here and explain it)
 
-== 
+== Implementing the TCP server
 
-* All the multiplexed connections should be shared between the sessions 
+This has nothing to do with nativepg.
 
+(TODO: place the snippet here and explain it)
 
-You can adjust other options in pool_params. For instance, (TODO: fill this)
+== The main program
 
+* Creates the pool, as per the section above
+* Runs it. We use a stop_source, to cancel run() when a signal arrives, so the application exits gracefully.
+* Creates a TCP server and runs it.
+* Creates a signal handler. Once we receive a signal, stops other entities.
 
-[source,sql,indent=0]
-----
-include::example$db_setup.sql[tag=products]
-----
+(Include snippet)
 
-== Creating the request object
-
-`INSERT` is regular SQL, so it is added to the request exactly like the queries
-we have been running so far:
-
-[source,cpp,indent=0]
-----
-include::example$inserts.cpp[tag=request]
-----
-
-Parameters work as usual, too.
-We pass `price` as a `std::int32_t`, the {cpp} type matching the `INT` type.
-// TODO: link here to the table of mappings when we have it.
-
-`descr` is nullable, and our program treats the
-description as optional, so we pass a `std::optional<std::string_view>`.
-An empty optional is sent to the server as a `NULL`.
-
-== Executing the request
-
-[source,cpp,indent=0]
-----
-include::example$inserts.cpp[tag=exec]
-----
-
-Our `INSERT` generates no rows, so using `into()` doesn't make sense.
-We use cpp:check[] instead, which verifies that no statement in the request
-resulted in an error.
-
-`into()` and `check()` are both _response handlers_: objects that react to the protocol
-messages the server sends and do something useful with them.
-// TODO: link here to the response handler page once we have it.
-
-`check()` works with any statement, including ones that produce rows.
-In this case, rows would be discarded.
-
-If you need the ID that the server assigned to the new product, add a
-https://www.postgresql.org/docs/current/dml-returning.html[`RETURNING` clause]
-to the `INSERT`, and use `into()` as your response handler.
-
-Congratulations, you can now modify the contents of your database!
-The full source code is available at
-https://github.com/anarthal/nativepg/blob/master/example/inserts.cpp[example/inserts.cpp].
+Congrats! Full source.
 
 // TODO: link to next tutorial.

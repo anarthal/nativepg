@@ -37,7 +37,7 @@ The fix is to use `std::optional` with the type you would use otherwise:
 include::example$select_nulls.cpp[tag=rows]
 ----
 
-`std::optional<T>` here means "either a `T` or a `NULL`", and can be used anywhere a `T` could.
+`std::optional<T>` here means _either a `T` or a `NULL_`, and can be used anywhere a `T` could.
 A `NULL` in the database becomes an empty optional.
 
 As a rule of thumb, make your {cpp} types match your schema:

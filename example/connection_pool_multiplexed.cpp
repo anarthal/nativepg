@@ -60,8 +60,8 @@ void print_err(std::string_view prefix, std::error_code err, const diagnostics& 
     std::cerr << '\n';
 }
 
-// tag::row-type[]
 // This struct will be used as a row type.
+// tag::row-type[]
 struct product
 {
     std::int32_t id;
@@ -242,9 +242,9 @@ int main(int argc, char** argv)
     corosio::io_context ctx;
     auto ex = ctx.get_executor();
 
-    // tag::pool[]
     // The connection pool. It must be kept alive for the lifetime of the application.
     // clang-format off
+    // tag::pool[]
     connection_pool pool(ex, {
         .transport = {
             .hostname = "localhost",
@@ -253,8 +253,8 @@ int main(int argc, char** argv)
             .database = "nativepg_orders",
         },
     });
-    // clang-format on
     // end::pool[]
+    // clang-format on
 
     // tag::server[]
     // The TCP server. set_workers caps the number of concurrent sessions.

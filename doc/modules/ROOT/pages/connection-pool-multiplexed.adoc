@@ -8,9 +8,6 @@
 [#connection-pool-multiplexed]
 = Connection pools: multiplexed connections
 
-In the xref:inserts.adoc[previous tutorial] we learnt how to run statements
-that don't produce rows, like `INSERT`.
-
 Every program we have written so far creates a cpp:connection[], uses it once and exits.
 This is fine for a command-line tool, but not for a server:
 
@@ -18,31 +15,25 @@ This is fine for a command-line tool, but not for a server:
   and an authentication round-trip. A server should establish its connections once
   and reuse them across client requests.
 * There is no fault tolerance. If the database is down when we start, we print an error and exit.
-  A server should keep trying, detect broken connections and re-establish them.
+  A server should implement retries, detect broken connections and re-establish them.
 
-cpp:connection_pool[] addresses both points without you having to write any of that code.
-It owns a set of connections, establishes them in the background, keeps them healthy,
+cpp:connection_pool[] addresses both points.
+It establishes connections, keeps them healthy,
 and hands them to your code when you need them.
 
-A pool exposes two different APIs:
+It exposes two different APIs:
 
 * *Multiplexed connections*, through cpp:connection_pool::exec[].
-  Several requests may be in flight over the same connection at the same time.
-  Use it for lightweight queries, to maximize throughput.
+  The pool pipelines requests made by different sessions using a small
+  number of connections. Use it for lightweight queries.
 * *Dedicated connections*, through cpp:connection_pool::get_connection[].
-  You get exclusive access to a connection until you return it.
-  Use it for heavyweight queries, or operations that require a connection to themselves.
+  The pool grants you exclusive access to a connection until you return it.
+  Use it for heavyweight queries, transactions footnote:[Some transactions can be run through multiplexed connections.], `COPY` and `LISTEN` operations.
 
 This tutorial covers multiplexed connections.
 
 We will write a toy server that lets clients retrieve information about products
 in the xref:board-game-db.adoc[board game store database].
-Recall the `products` table definition:
-
-[source,sql,indent=0]
-----
-include::example$db_setup.sql[tag=products]
-----
 
 == The protocol
 
@@ -66,8 +57,9 @@ object with its configuration:
 include::example$connection_pool_multiplexed.cpp[tag=pool]
 ----
 
-`pool_params::transport` is the same cpp:connect_params[] object we have been passing to
-cpp:connection::connect[], and describes how to reach the server. Adjust it as required.
+cpp:pool_params::transport[] is an object of type cpp:connect_params[],
+like the one we have been passing to cpp:connection::connect[].
+Adjust it as required.
 
 Creating a pool performs no I/O: no connection is established until the pool is run.
 For the pool to do anything, you must call cpp:connection_pool::run[] exactly once.
@@ -87,7 +79,7 @@ xref:struct-row-type.adoc[struct row type tutorial]:
 include::example$connection_pool_multiplexed.cpp[tag=row-type]
 ----
 
-And here is the query:
+We can now write:
 
 [source,cpp,indent=0]
 ----
@@ -95,54 +87,53 @@ include::example$connection_pool_multiplexed.cpp[tag=get-product]
 ----
 
 cpp:connection_pool::exec[] takes the same arguments as cpp:connection::exec[],
-and means the same thing: a cpp:request[], a response handler like cpp:into[],
-and an optional cpp:diagnostics[] object. Everything you have learnt about requests,
-parameters, row types and response handlers applies here unchanged.
+and with the same meaning. Everything you have learnt in previous tutorials applies here.
 
 The difference is which connection runs the request.
 The pool keeps a fixed number of connections for multiplexing, configured by
-`pool_params::multiplexed.size` (see cpp:multiplexed_pool_params[]).
+cpp:multiplexed_pool_params[`pool_params::multiplexed.size`].
 It defaults to 2, which is a sensible value for most applications.
 When you call `exec`, the pool picks the healthy connection with the least outstanding work
-and sends your request through it. You don't get to choose which one.
+and sends your request through it.
 
 If no connection is healthy (for instance, because the server is down),
-`exec` waits until one becomes available, rather than failing.
-This is what gives us fault tolerance: if the database is restarted,
-requests that arrive in the meantime are served as soon as the pool reconnects.
-It also means that `exec` may wait forever, which is why we wrap it in a 20 second timeout.
+`exec` waits until one becomes available.
+This is gives us fault tolerance, but means that `exec` may wait forever.
+For this reason, we wrap it in a 20 second timeout.
 
 === What you shouldn't do with multiplexed connections
 
 Because your requests share a connection with other sessions, two rules apply:
 
-First, *other sessions' requests may be executed between two of your `exec` calls*.
-Statements in a single cpp:request[] run as a unit, but separate calls don't:
+1. *Other sessions' requests may be executed between two of your `exec` calls*.
+Statements in a single cpp:request[] run as a unit, but separate calls don't.
+2. *Don't mutate session state*. Statements like `BEGIN`, `SET` or `LISTEN`
+will also affect other sessions using the connection.
+
+For instance *do NOT do this*:
 
 [source,cpp]
 ----
-// DON'T DO THIS: another session may run requests on the same connection
-// between these two calls, so the two statements are not atomic
+// DON'T DO THIS: BEGIN mutates session state by starting a transaction.
+// Other sessions may run requests on the same connection
+// between these two calls. Their statements would incorrectly be placed
+// in our transaction block. Use connection_pool::get_connection(), instead. 
 request req1;
 req1.add_query("BEGIN");
 co_await pool.exec(req1, check());
 
 request req2;
 req2.add_query("UPDATE products SET price = price + 100 WHERE id = $1", product_id);
-req2.add_query("COMMIT");
 co_await pool.exec(req2, check());
 ----
 
-Second, *don't mutate session state*. Statements like `SET`, `LISTEN`, advisory locks or
-temporary tables affect the connection, and therefore every other session using it.
-
-If you need either of these, you need a dedicated connection.
+If you need either of these, use dedicated connections.
 // TODO: link to the dedicated connections tutorial when it exists
 
 == Handling a client session
 
-The rest of the program is plain https://github.com/cppalliance/corosio[Corosio] networking code,
-and has nothing to do with nativepg. If you are only interested in the database bits,
+The rest of the program is plain Capy/Corosio networking code.
+If you are only interested in the database bits,
 you can skip to <<the-main-program,the main program>>.
 
 Handling a session means reading the product ID, querying the database and writing the response:
@@ -153,18 +144,14 @@ include::example$connection_pool_multiplexed.cpp[tag=handle-session]
 ----
 
 `read_line` is a small helper that reads from the socket until it finds a `'\n'`.
-`capy::write` writes the entire buffer, or fails.
-
-Note that `handle_session` only takes a reference to the pool.
-Nothing in this function knows about connections, reconnection or timeouts:
-that is the pool's job.
+`format_product` composes a string representation of a `product` object suitable
+to send to the client. They are not shown here for brevity.
 
 == Implementing the TCP server
 
 `corosio::tcp_server` accepts connections and dispatches them to a set of _workers_.
 Workers are created up front and recycled across connections, so there is no
-per-connection allocation. Each worker exposes the socket the server should accept into,
-and launches a coroutine to handle the connection:
+per-connection allocation:
 
 [source,cpp,indent=0]
 ----

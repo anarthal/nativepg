@@ -40,7 +40,7 @@ Each row in `products` is a game on sale:
 
 [source,sql,indent=0]
 ----
-include::example$db_setup.sql[tag=products]
+include::example$db_setup.sql[tags=products;products-index]
 ----
 
 Prices are expressed in cents and stored as integers to keep arithmetic exact.

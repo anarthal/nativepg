@@ -27,10 +27,12 @@ CREATE TABLE products (
     descr TEXT,
     price INT NOT NULL
 );
+-- end::products[]
 
+-- tag::products-index[]
 CREATE INDEX products_text_search ON products
     USING GIN (to_tsvector('english', short_name || ' ' || coalesce(descr, '')));
--- end::products[]
+-- end::products-index[]
 
 -- tag::orders[]
 CREATE TABLE orders(

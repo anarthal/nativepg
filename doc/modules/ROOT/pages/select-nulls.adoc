@@ -17,55 +17,37 @@ That program has a subtle problem. If we look closely at the `products` table:
 include::example$db_setup.sql[tag=products]
 ----
 
-`descr` is not marked as `NOT NULL`, which makes it nullable:
-rows may store a `NULL` in it, meaning that the product has no description.
+`descr` is not marked as `NOT NULL`. We can encounter products
+with a `NULL` description.
 Our row type was `std::tuple<std::string, std::string>`,
 and a `std::string` has no way to represent such a value.
 
-If the row we retrieve happens to contain a `NULL` description,
-`exec` fails with the `unexpected_null` error code, and no rows are parsed.
-Like all client-side error codes, it is a cpp:client_errc[] value.
+If the row we retrieve contains a `NULL` description,
+`exec` fails with cpp:client_errc[`client_errc::unexpected_null`].
 
 Note that this is a property of the data, and not of the query:
 the same program succeeds or fails depending on the product you ask for.
 
 == Using `std::optional`
 
-The fix is to use `std::optional` with the type you would use otherwise,
-`std::string` in our case:
+The fix is to use `std::optional` with the type you would use otherwise:
 
 [source,cpp,indent=0]
 ----
 include::example$select_nulls.cpp[tag=rows]
 ----
 
-`std::optional<T>` means "either a `T` or a `NULL`", and can be used anywhere a `T` could.
-A `NULL` in the database becomes an empty optional, so `value_or` is enough
-to supply a placeholder when the description is missing.
-
-The database setup script creates a product with no description, so you can see both cases:
-
-[source,bash]
-----
-$ nativepg_example_select_nulls 3
-Found product:
-Catan
-Catan is a board game for two to four players [...]
-
-$ nativepg_example_select_nulls 6
-Found product:
-Seven Wonders
-<No description available>
-----
+`std::optional<T>` here means "either a `T` or a `NULL`", and can be used anywhere a `T` could.
+A `NULL` in the database becomes an empty optional.
 
 As a rule of thumb, make your {cpp} types match your schema:
 use `std::optional` for columns that may be `NULL`, and the plain type for the rest.
 Using an optional for a `NOT NULL` column is harmless, but it forces you to handle
 a case that can never happen.
 
-As we will see in the next tutorial, this also applies to the parameters you pass to
-cpp:request::add_query[]: they can be `std::optional`,
-and an empty one is sent to the server as a `NULL`.
+As we will see in the next tutorial, the parameters passed to
+cpp:request::add_query[] can also be `std::optional`,
+with a empty optionals sent to the server as a `NULL` values.
 
 Congratulations, your program now handles `NULL` values correctly!
 The full source code is available at

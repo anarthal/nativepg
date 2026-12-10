@@ -10,4 +10,5 @@
 * Basic concepts
 ** xref:tutorial.adoc[]
 ** xref:queries-with-params.adoc[]
+** xref:select-nulls.adoc[]
 * xref:reference.adoc[]

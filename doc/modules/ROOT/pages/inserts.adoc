@@ -1,0 +1,71 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#inserts]
+= INSERT statements
+
+In the xref:select-nulls.adoc[previous tutorial] we learnt how to handle `NULL` values.
+
+Every statement we have run so far has been a `SELECT`, which produces rows.
+Many statements don't, including `INSERT`, `UPDATE`, `DELETE` and `CREATE TABLE`.
+This tutorial teaches how to run statements like these.
+
+We will write a program that adds a product to the catalog of the
+xref:board-game-db.adoc[board game store database],
+taking the product's name, price and optional description from the command line.
+Recall the `products` table definition:
+
+[source,sql,indent=0]
+----
+include::example$db_setup.sql[tag=products]
+----
+
+== Creating the request object
+
+`INSERT` is regular SQL, so it is added to the request exactly like the queries
+we have been running so far:
+
+[source,cpp,indent=0]
+----
+include::example$inserts.cpp[tag=request]
+----
+
+Parameters work as usual, too.
+We pass `price` as a `std::int32_t`, the {cpp} type matching the `INT` type.
+// TODO: link here to the table of mappings when we have it.
+
+`descr` is nullable, and our program treats the
+description as optional, so we pass a `std::optional<std::string_view>`.
+An empty optional is sent to the server as a `NULL`.
+
+== Executing the request
+
+[source,cpp,indent=0]
+----
+include::example$inserts.cpp[tag=exec]
+----
+
+Our `INSERT` generates no rows, so using `into()` doesn't make sense.
+We use cpp:check[] instead, which verifies that no statement in the request
+resulted in an error.
+
+`into()` and `check()` are both _response handlers_: objects that react to the protocol
+messages the server sends and do something useful with them.
+// TODO: link here to the response handler page once we have it.
+
+`check()` works with any statement, including ones that produce rows.
+In this case, rows would be discarded.
+
+If you need the ID that the server assigned to the new product, add a
+https://www.postgresql.org/docs/current/dml-returning.html[`RETURNING` clause]
+to the `INSERT`, and use `into()` as your response handler.
+
+Congratulations, you can now modify the contents of your database!
+The full source code is available at
+https://github.com/anarthal/nativepg/blob/master/example/inserts.cpp[example/inserts.cpp].
+
+// TODO: link to next tutorial.

@@ -45,12 +45,10 @@ use `std::optional` for columns that may be `NULL`, and the plain type for the r
 Using an optional for a `NOT NULL` column is harmless, but it forces you to handle
 a case that can never happen.
 
-As we will see in the next tutorial, the parameters passed to
+As we will see in the xref:inserts.adoc[next tutorial], the parameters passed to
 cpp:request::add_query[] can also be `std::optional`,
-with a empty optionals sent to the server as a `NULL` values.
+with empty optionals sent to the server as `NULL` values.
 
 Congratulations, your program now handles `NULL` values correctly!
 The full source code is available at
 https://github.com/anarthal/nativepg/blob/master/example/select_nulls.cpp[example/select_nulls.cpp].
-
-// TODO: link to next tutorial.

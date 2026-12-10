@@ -11,4 +11,5 @@
 ** xref:tutorial.adoc[]
 ** xref:queries-with-params.adoc[]
 ** xref:select-nulls.adoc[]
+** xref:inserts.adoc[]
 * xref:reference.adoc[]

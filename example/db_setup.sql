@@ -27,10 +27,12 @@ CREATE TABLE products (
     descr TEXT,
     price INT NOT NULL
 );
+-- end::products[]
 
+-- tag::products-index[]
 CREATE INDEX products_text_search ON products
     USING GIN (to_tsvector('english', short_name || ' ' || coalesce(descr, '')));
--- end::products[]
+-- end::products-index[]
 
 -- tag::orders[]
 CREATE TABLE orders(
@@ -54,5 +56,6 @@ INSERT INTO products (price, short_name, descr) VALUES
     (1600, 'Railroad Ink',     'The critically acclaimed roll and write game where you draw routes on your board trying to connect the exits at its edges. The more you connect, the more points you make, but beware: each incomplete route will make you lose points!'),
     (4000, 'Catan',            'Catan is a board game for two to four players in which you compete to gather resources and build the biggest settlements on the fictional island of Catan. It takes approximately one hour to play.'),
     (2500, 'Not Alone',        'It is the 25th century. You are a member of an intergalactic expedition shipwrecked on a mysterious planet named Artemia. While waiting for the rescue ship, you begin to explore the planet but an alien entity picks up your scent and begins to hunt you. You are NOT ALONE! Will you survive the dangers of Artemia?'),
-    (4500, 'Dice Hospital',    'In Dice Hospital, a worker placement board game, players are tasked with running a local hospital. Each round you''ll be admitting new patients, hiring specialists, building new departments, and treating as many incoming patients as you can.')
+    (4500, 'Dice Hospital',    'In Dice Hospital, a worker placement board game, players are tasked with running a local hospital. Each round you''ll be admitting new patients, hiring specialists, building new departments, and treating as many incoming patients as you can.'),
+    (5500, 'Seven Wonders',    NULL)
 ;

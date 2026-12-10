@@ -78,7 +78,6 @@ static capy::task<std::error_code> co_main(std::int64_t product_id)
         print_err("Error executing", ec, diag);
         co_return {ec};
     }
-    // end::rows[]
 
     // Did we find the product?
     if (rows.empty())
@@ -90,6 +89,7 @@ static capy::task<std::error_code> co_main(std::int64_t product_id)
         const auto& [title, description] = rows[0];
         std::cout << "Found product: \n" << title << '\n' << description << "\n\n";
     }
+    // end::rows[]
 
     // Done!
     co_return std::error_code();

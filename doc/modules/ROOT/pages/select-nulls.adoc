@@ -1,0 +1,56 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#select-nulls]
+= Handling NULL values
+
+In the xref:queries-with-params.adoc[previous tutorial] we learnt how to run queries
+with parameters, and wrote a program that prints a product's name and description.
+That program has a subtle problem. If we look closely at the `products` table:
+
+[source,sql,indent=0]
+----
+include::example$db_setup.sql[tag=products]
+----
+
+`descr` is not marked as `NOT NULL`. We can encounter products
+with a `NULL` description.
+Our row type was `std::tuple<std::string, std::string>`,
+and a `std::string` has no way to represent such a value.
+
+If the row we retrieve contains a `NULL` description,
+`exec` fails with cpp:client_errc[`client_errc::unexpected_null`].
+
+Note that this is a property of the data, and not of the query:
+the same program succeeds or fails depending on the product you ask for.
+
+== Using `std::optional`
+
+The fix is to use `std::optional` with the type you would use otherwise:
+
+[source,cpp,indent=0]
+----
+include::example$select_nulls.cpp[tag=rows]
+----
+
+`std::optional<T>` here means _either a `T` or a `NULL_`, and can be used anywhere a `T` could.
+A `NULL` in the database becomes an empty optional.
+
+As a rule of thumb, make your {cpp} types match your schema:
+use `std::optional` for columns that may be `NULL`, and the plain type for the rest.
+Using an optional for a `NOT NULL` column is harmless, but it forces you to handle
+a case that can never happen.
+
+As we will see in the next tutorial, the parameters passed to
+cpp:request::add_query[] can also be `std::optional`,
+with a empty optionals sent to the server as a `NULL` values.
+
+Congratulations, your program now handles `NULL` values correctly!
+The full source code is available at
+https://github.com/anarthal/nativepg/blob/master/example/select_nulls.cpp[example/select_nulls.cpp].
+
+// TODO: link to next tutorial.

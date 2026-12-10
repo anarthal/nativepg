@@ -71,4 +71,5 @@ include::example$queries_with_params.cpp[tag=rows]
 Congratulations, you can now run queries safely! The full source code is available at
 https://github.com/anarthal/nativepg/blob/master/example/queries_with_params.cpp[example/queries_with_params.cpp].
 
-// TODO: link to next tutorial.
+Our program has one limitation, though: it doesn't handle `NULL` values.
+In the xref:select-nulls.adoc[next tutorial] we will see how to fix that.

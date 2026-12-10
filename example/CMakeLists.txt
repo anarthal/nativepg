@@ -80,6 +80,3 @@ target_link_libraries(nativepg_resultsets PRIVATE nativepg)
 
 add_executable(nativepg_row_traits row_traits.cpp)
 target_link_libraries(nativepg_row_traits PRIVATE nativepg)
-
-add_executable(nativepg_into_tuples into_tuples.cpp)
-target_link_libraries(nativepg_into_tuples PRIVATE nativepg)

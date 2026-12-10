@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+        <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>html.fonts-loading{visibility:hidden;opacity:0}</style>
+<script>document.documentElement.classList.add('fonts-loading');</script>
+
+<link rel="preload" href="../_/font/NotoSansDisplay.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/NotoSansDisplay-Italic.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/MonaspaceNeon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/MonaspaceXenon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+
+<script>
+(function() {
+  'use strict';
+  
+  var revealed = false;
+  
+  var reveal = function() {
+    if (revealed) return;
+    revealed = true;
+    document.documentElement.classList.remove('fonts-loading');
+  };
+  
+  setTimeout(reveal, 3000);
+  
+  if (!('FontFace' in window) || !('fonts' in document)) {
+    setTimeout(reveal, 100);
+    return;
+  }
+  
+  var uiRoot = '../_';
+  var fonts = [
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay.woff2',
+      descriptors: { style: 'normal', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay-Italic.woff2',
+      descriptors: { style: 'italic', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Monaspace Neon', 
+      url: uiRoot + '/font/MonaspaceNeon-Var.woff2',
+      descriptors: { style: 'normal', weight: '400' }
+    },
+    { 
+      family: 'Monaspace Xenon', 
+      url: uiRoot + '/font/MonaspaceXenon-Var.woff2',
+      descriptors: { style: 'italic', weight: '400' }
+    }
+  ];
+  
+  var loadPromises = fonts.map(function(f) {
+    try {
+      var face = new FontFace(f.family, 'url("' + f.url + '")', f.descriptors);
+      return face.load().then(function(loaded) {
+        document.fonts.add(loaded);
+        return loaded;
+      }).catch(function() {
+        return null;
+      });
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  });
+  
+  Promise.all(loadPromises)
+    .then(function() {
+      return document.fonts.ready;
+    })
+    .then(reveal)
+    .catch(reveal);
+})();
+</script>    <title>Connection pools: multiplexed API :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/connection-pool-multiplexed.html">
+    <link rel="prev" href="inserts.html">
+    <link rel="next" href="reference.html">
+  <meta name="generator" content="Antora 3.2.3">
+    <link rel="stylesheet" href="../_/css/boostlook.css">
+    <link rel="stylesheet" href="../_/css/site.css">
+    <link rel="stylesheet" href="../_/css/vendor/tabs.css">
+    <script>
+    (function() {
+      if (window.self !== window.top) return;
+      var theme = localStorage.getItem('antora-theme');
+      if (!theme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        theme = 'dark';
+      }
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+    })();
+    </script>
+    <script>var uiRootPath = '../_'</script>
+<link rel="icon" href="../_/img/favicons/favicon.ico" type="image/x-icon">
+    <!-- Favicon configuration -->
+    <link rel="apple-touch-icon" sizes="180x180" href="../_/img/favicons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../_/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../_/img/favicons/favicon-16x16.png">
+    <link rel="manifest" href="../_/img/favicons/site.webmanifest">
+    <link rel="shortcut icon" href="../_/img/favicons/favicon.ico">
+  </head>
+  <body class="article toc2 toc-left">
+    <div class="boostlook">
+   <div id="header">
+      <div id="toc" class="nav-container toc2" data-component="nativepg" data-version="">
+  <aside class="nav">
+    <button class="nav-close"></button>
+    <div class="panels">
+      <div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+      <div class="title-row">
+        <h3 class="title"><a href="index.html">nativepg</a></h3>
+        <button class="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme" style="display:none">
+  <i class="fas fa-sun theme-icon-light"></i>
+  <i class="fas fa-moon theme-icon-dark"></i>
+</button>      </div>
+      <ul class="nav-list">
+        <ul class="nav-list">
+        <li class="" data-depth="1">
+            <a class="nav-link" href="index.html">Introduction</a>
+        </li>
+              <li class="" data-depth="1">
+            <a class="nav-link" href="installation.html">Installation</a>
+        </li>
+              <li class="" data-depth="1">
+            <span class="nav-text">Basic concepts</span>
+        </li>
+        <ul class="nav-list">
+        <li class="" data-depth="2">
+            <a class="nav-link" href="tutorial.html">Tutorial</a>
+        </li>
+              <li class="" data-depth="2">
+            <a class="nav-link" href="queries-with-params.html">Queries with parameters</a>
+        </li>
+              <li class="" data-depth="2">
+            <a class="nav-link" href="select-nulls.html">Handling NULL values</a>
+        </li>
+              <li class="" data-depth="2">
+            <a class="nav-link" href="struct-row-type.html">Using structs as row types</a>
+        </li>
+              <li class="" data-depth="2">
+            <a class="nav-link" href="inserts.html">INSERT statements</a>
+        </li>
+              <li class=" is-current-page" data-depth="2">
+            <a class="nav-link" href="connection-pool-multiplexed.html">Connection pools: multiplexed API</a>
+        </li>
+        </ul>
+        <li class="" data-depth="1">
+            <a class="nav-link" href="reference.html">Reference</a>
+        </li>
+        </ul>
+  </ul>
+  </nav>
+</div>
+    </div>
+  </aside>
+</div>
+  </div>  <div id="content">
+    <article class="doc max-width-reset">
+  <div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li>
+      <a href="index.html" aria-label="Home: nativepg">
+        <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
+      </a>
+    </li>
+    <li>Basic concepts</li>
+    <li><a href="connection-pool-multiplexed.html">Connection pools: multiplexed API</a></li>
+  </ul>
+</nav>
+<div class="spirit-nav">
+    <a accesskey="p" href="inserts.html">
+      <span class="material-symbols-outlined" title="Previous: INSERT statements">arrow_back</span>
+    </a>
+    <a class="disabled" accesskey="u" aria-disabled="true" tabindex="-1">
+      <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
+    </a>
+    <a accesskey="n" href="reference.html">
+      <span class="material-symbols-outlined" title="Next: Reference">arrow_forward</span>
+    </a>
+</div></div>
+    <h1 class="page">Connection pools: multiplexed API</h1>
+  <div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>Every program we have written so far creates a <code><a href="reference/nativepg/connection.html" class="xref page">connection</a></code>, uses it once and exits.
+This is fine for a command-line tool, but not for a server:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p>Establishing a session is expensive. It involves a TCP connect, optionally a TLS handshake,
+and an authentication round-trip. A server should establish its connections once
+and reuse them across client requests.</p>
+</li>
+<li>
+<p>There is no fault tolerance. If the database is down when we start, we print an error and exit.
+A server should implement retries, detect broken connections and re-establish them.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p><code><a href="reference/nativepg/connection_pool.html" class="xref page">connection_pool</a></code> addresses both points.
+It establishes connections, keeps them healthy,
+and hands them to your code when you need them.</p>
+</div>
+<div class="paragraph">
+<p>It exposes two different APIs:</p>
+</div>
+<div class="ulist">
+<ul>
+<li>
+<p><strong>Multiplexed connections</strong>, through <code><a href="reference/nativepg/connection_pool.html" class="xref page">connection_pool::exec</a></code>.
+The pool pipelines requests made by different sessions using a small
+number of connections. Use it for lightweight queries.</p>
+</li>
+<li>
+<p><strong>Dedicated connections</strong>, through <code><a href="reference/nativepg/connection_pool.html" class="xref page">connection_pool::get_connection</a></code>.
+The pool grants you exclusive access to a connection until you return it.
+Use it for heavyweight queries, transactions <sup class="footnote">[<a id="_footnoteref_1" class="footnote" href="#_footnotedef_1" title="View footnote.">1</a>]</sup>, <code>COPY</code> and <code>LISTEN</code> operations.</p>
+</li>
+</ul>
+</div>
+<div class="paragraph">
+<p>This tutorial covers multiplexed connections.</p>
+</div>
+<div class="paragraph">
+<p>We will write a toy server that lets clients retrieve information about products
+in the <a href="board-game-db.html" class="xref page">board game store database</a>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_protocol"><a class="anchor" href="#_the_protocol"></a>The protocol</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Our server speaks a simple request/response protocol over TCP:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p>The client connects.</p>
+</li>
+<li>
+<p>The client sends the ID of the product to retrieve, as a string terminated by <code>'\n'</code>.</p>
+</li>
+<li>
+<p>The server replies with a human-readable description of the product, or an error message.</p>
+</li>
+<li>
+<p>The connection is closed.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>This protocol is intentionally simplistic, and should not be used in production,
+but it saves us from implementing a proper HTTP server.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_creating_the_pool"><a class="anchor" href="#_creating_the_pool"></a>Creating the pool</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>A pool is created like any other I/O object, passing an executor and a <code><a href="reference/nativepg/pool_params.html" class="xref page">pool_params</a></code>
+object with its configuration:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">connection_pool pool(ex, {
+    .transport = {
+        .hostname = "localhost",
+        .username = "postgres",
+        .password = "secret",
+        .database = "nativepg_orders",
+    },
+});</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code><a href="reference/nativepg/pool_params/transport.html" class="xref page">pool_params::transport</a></code> is an object of type <code><a href="reference/nativepg/connect_params.html" class="xref page">connect_params</a></code>,
+like the one we have been passing to <code><a href="reference/nativepg/connection/connect.html" class="xref page">connection::connect</a></code>.
+Adjust it as required.</p>
+</div>
+<div class="paragraph">
+<p>Creating a pool performs no I/O: no connection is established until the pool is run.
+For the pool to do anything, you must call <code><a href="reference/nativepg/connection_pool.html" class="xref page">connection_pool::run</a></code> exactly once.
+We will do it <a href="#the-main-program">in the main function</a>.</p>
+</div>
+<div class="paragraph">
+<p>The pool must stay alive while any operation on it is outstanding,
+so it is usually created in <code>main</code>, or stored in a long-lived object.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_database_access_logic"><a class="anchor" href="#_database_access_logic"></a>Database access logic</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Let&#8217;s write the function that retrieves a product by ID.
+We will use a struct as a row type, as we learnt in the
+<a href="struct-row-type.html" class="xref page">struct row type tutorial</a>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">struct product
+{
+    std::int32_t id;
+    std::string short_name;
+    std::optional&lt;std::string&gt; descr;
+    std::int32_t price;
+};
+BOOST_DESCRIBE_STRUCT(product, (), (id, short_name, descr, price))</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>We can now write:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// Encapsulates the database access logic.
+// Given a product_id, retrieves a product object.
+capy::task&lt;capy::results&lt;std::optional&lt;product&gt;&gt;&gt; get_product(connection_pool&amp; pool, std::int64_t product_id)
+{
+    // Compose our request. Our query must return a field for every member in product.
+    request req;
+    req.add_query("SELECT id, short_name, descr, price FROM products WHERE id = $1", product_id);
+
+    // The rows generated by our query will be stored in this vector.
+    std::vector&lt;product&gt; rows;
+
+    // Execute the query. The request will be picked by any of the healthy
+    // connections in the pool.
+    // If there are none, it will wait until one becomes available.
+    // This is why we set a timeout of 20s: if the server is down, this might otherwise take forever.
+    diagnostics diag;
+    if (auto [ec] = co_await corosio::timeout(pool.exec(req, into(rows), &amp;diag), 20s); ec)
+    {
+        print_err("Error executing", ec, diag);
+        co_return {ec, {}};
+    }
+
+    // Did we find the product?
+    if (rows.empty())
+        co_return {std::error_code(), std::nullopt};
+
+    // Product found!
+    co_return {std::error_code(), std::move(rows[0])};
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code><a href="reference/nativepg/connection_pool.html" class="xref page">connection_pool::exec</a></code> takes the same arguments as <code><a href="reference/nativepg/connection.html" class="xref page">connection::exec</a></code>,
+and with the same meaning. Everything you have learnt in previous tutorials applies here.</p>
+</div>
+<div class="paragraph">
+<p>The difference is which connection runs the request.
+The pool keeps a fixed number of connections for multiplexing, configured by
+<code><a href="reference/nativepg/multiplexed_pool_params.html" class="xref page"><code>pool_params::multiplexed.size</code></a></code>.
+It defaults to 2, which is a sensible value for most applications.
+When you call <code>exec</code>, the pool picks the healthy connection with the least outstanding work
+and sends your request through it.</p>
+</div>
+<div class="paragraph">
+<p>If no connection is healthy (for instance, because the server is down),
+<code>exec</code> waits until one becomes available.
+This is gives us fault tolerance, but means that <code>exec</code> may wait forever.
+For this reason, we wrap it in a 20 second timeout.</p>
+</div>
+<div class="sect2">
+<h3 id="_what_you_shouldnt_do_with_multiplexed_connections"><a class="anchor" href="#_what_you_shouldnt_do_with_multiplexed_connections"></a>What you shouldn&#8217;t do with multiplexed connections</h3>
+<div class="paragraph">
+<p>Because your requests share a connection with other sessions, two rules apply:</p>
+</div>
+<div class="olist arabic">
+<ol class="arabic">
+<li>
+<p><strong>Other sessions' requests may be executed between two of your <code>exec</code> calls</strong>.
+Statements in a single <code><a href="reference/nativepg/request.html" class="xref page">request</a></code> run as a unit, but separate calls don&#8217;t.</p>
+</li>
+<li>
+<p><strong>Don&#8217;t mutate session state</strong>. Statements like <code>BEGIN</code>, <code>SET</code> or <code>LISTEN</code>
+will also affect other sessions using the connection.</p>
+</li>
+</ol>
+</div>
+<div class="paragraph">
+<p>For instance <strong>do NOT do this</strong>:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// DON'T DO THIS: BEGIN mutates session state by starting a transaction.
+// Other sessions may run requests on the same connection
+// between these two calls. Their statements would incorrectly be placed
+// in our transaction block. Use connection_pool::get_connection(), instead.
+request req1;
+req1.add_query("BEGIN");
+co_await pool.exec(req1, check());
+
+request req2;
+req2.add_query("UPDATE products SET price = price + 100 WHERE id = $1", product_id);
+co_await pool.exec(req2, check());</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>If you need either of these, use dedicated connections.</p>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_handling_a_client_session"><a class="anchor" href="#_handling_a_client_session"></a>Handling a client session</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The rest of the program is plain Capy/Corosio networking code.
+If you are only interested in the database bits,
+you can skip to <a href="#the-main-program">the main program</a>.</p>
+</div>
+<div class="paragraph">
+<p>Handling a session means reading the product ID, querying the database and writing the response:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// Handles a session
+capy::task&lt;&gt; handle_session(corosio::tcp_socket&amp; sock, connection_pool&amp; pool)
+{
+    // Read the request: the ID of the product to look up, terminated by a '\n'
+    char buff[64]{};
+    auto [ec_read, line] = co_await read_line(sock, buff);
+    if (ec_read)
+    {
+        print_err("Error reading from the client", ec_read, {});
+        co_return;
+    }
+
+    // Parse the received ID
+    std::string response_text;
+    std::int64_t product_id{};
+    if (auto res = std::from_chars(line.data(), line.data() + line.size(), product_id);
+        res.ec != std::errc() || res.ptr != line.data() + line.size())
+    {
+        response_text = "ERROR: expected a numeric product ID\n";
+    }
+    else
+    {
+        // Look it up in the DB.
+        auto [ec_db, prod] = co_await get_product(pool, product_id);
+        if (ec_db)
+            response_text = "ERROR: the product could not be retrieved\n";
+        else if (!prod.has_value())
+            response_text = "ERROR: not found\n";
+        else
+            response_text = format_product(*prod);
+    }
+
+    // Write the response back. capy::write writes the whole buffer or fails.
+    if (auto [ec, n] = co_await capy::write(sock, capy::make_buffer(response_text)); ec)
+    {
+        print_err("Error writing to the client: ", ec, {});
+        co_return;
+    }
+
+    // Cleanly close the connection. tcp_server will re-initialize the
+    // socket on the next accept dispatched to this worker.
+    sock.close();
+    co_return;
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>read_line</code> is a small helper that reads from the socket until it finds a <code>'\n'</code>.
+<code>format_product</code> composes a string representation of a <code>product</code> object suitable
+to send to the client. They are not shown here for brevity.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_implementing_the_tcp_server"><a class="anchor" href="#_implementing_the_tcp_server"></a>Implementing the TCP server</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>corosio::tcp_server</code> accepts connections and dispatches them to a set of <em>workers</em>.
+Workers are created up front and recycled across connections, so there is no
+per-connection allocation:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// One session worker, recycled by tcp_server across many connections.
+// tcp_server holds the workers, accepts into worker.socket(), then calls
+// worker.run(launcher); when the launched coroutine completes, the worker
+// goes back to the idle pool.
+class session_worker final : public corosio::tcp_server::worker_base
+{
+    corosio::tcp_socket sock_;
+    corosio::io_context* ctx_;
+    connection_pool* pool_;
+
+public:
+    session_worker(corosio::io_context&amp; ctx, connection_pool&amp; pool) : sock_(ctx), ctx_(&amp;ctx), pool_(&amp;pool) {}
+
+    corosio::tcp_socket&amp; socket() override { return sock_; }
+
+    void run(corosio::tcp_server::launcher launch) override
+    {
+        launch(ctx_-&gt;get_executor(), [this]() -&gt; capy::task&lt;&gt; { return handle_session(sock_, *pool_); }());
+    }
+};
+
+std::vector&lt;std::unique_ptr&lt;corosio::tcp_server::worker_base&gt;&gt; make_workers(
+    corosio::io_context&amp; ctx,
+    connection_pool&amp; pool,
+    std::size_t n
+)
+{
+    std::vector&lt;std::unique_ptr&lt;corosio::tcp_server::worker_base&gt;&gt; v;
+    v.reserve(n);
+    for (std::size_t i = 0; i &lt; n; ++i)
+        v.push_back(std::make_unique&lt;session_worker&gt;(ctx, pool));
+    return v;
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>When the launched coroutine completes, the worker goes back to the idle pool,
+ready for the next connection.</p>
+</div>
+<div class="paragraph">
+<p>The number of workers caps the number of connections we serve concurrently:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// The TCP server. set_workers caps the number of concurrent sessions.
+corosio::tcp_server srv(ctx, ex);
+srv.set_workers(make_workers(ctx, pool, 256));
+if (auto ec = srv.bind(corosio::endpoint(listener_port)))
+{
+    print_err("Error in bind", ec, {});
+    return EXIT_FAILURE;
+}
+srv.start();
+std::cout &lt;&lt; "Server listening on port " &lt;&lt; srv.local_endpoint().port() &lt;&lt; '\n';</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Note that these 256 concurrent sessions are served by just 2 database connections.
+This is the point of multiplexing: the number of connections to PostgreSQL is
+decoupled from the number of clients we serve.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="the-main-program"><a class="anchor" href="#the-main-program"></a>The main program</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>main</code> creates the pool and the server, as described above, and runs the pool:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// connection_pool::run() must be called exactly once.
+// This stop source will be signaled when the user hits Ctrl+C
+std::stop_source pool_stop;
+capy::run_async(ex, pool_stop.get_token())(pool.run());</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code><a href="reference/nativepg/connection_pool.html" class="xref page">connection_pool::run</a></code> is the coroutine that
+establishes connections and keeps them healthy.
+It must be called exactly once per pool, and it doesn&#8217;t complete
+until it&#8217;s cancelled. We launch it with <code>capy::run_async</code>, passing a <code>std::stop_token</code>,
+so we can ask it to stop later.</p>
+</div>
+<div class="paragraph">
+<p>It also sets up a signal handler, so <code>Ctrl+C</code> shuts the application down gracefully:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// Wait for SIGINT/SIGTERM and trigger a cooperative shutdown
+corosio::signal_set signals(ctx, SIGINT, SIGTERM);
+capy::run_async(ex)([&amp;]() -&gt; capy::task&lt;&gt; {
+    auto [ec, signum] = co_await signals.wait();
+    if (!ec)
+        std::cout &lt;&lt; "Received signal " &lt;&lt; signum &lt;&lt; ", shutting down\n";
+    srv.stop();                // stop accepting new connections, drain active workers
+    pool_stop.request_stop();  // unblock pool.run() so connections shut down
+}());</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p><code>tcp_server::stop</code> closes the listener and asks the active sessions to finish,
+and stopping <code>connection_pool::run()</code> closes the pool&#8217;s connections.
+When all sessions have finished, <code>io_context::run()</code> returns.</p>
+</div>
+<div class="admonitionblock note">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-note" title="Note"></i>
+</td>
+<td class="content">
+Don&#8217;t call <code>io_context::stop</code>. It doesn&#8217;t give established client
+sessions the chance to cleanly shut down.
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>Here is the entire function:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">int main(int argc, char** argv)
+{
+    if (argc != 2)
+    {
+        std::cerr &lt;&lt; "Usage: " &lt;&lt; argv[0] &lt;&lt; " &lt;listener-port&gt;\n";
+        return EXIT_FAILURE;
+    }
+
+    const auto listener_port = static_cast&lt;std::uint16_t&gt;(std::stoi(argv[1]));
+
+    // The I/O context.
+    corosio::io_context ctx;
+    auto ex = ctx.get_executor();
+
+    // The connection pool. It must be kept alive for the lifetime of the application.
+    // clang-format off
+    connection_pool pool(ex, {
+        .transport = {
+            .hostname = "localhost",
+            .username = "postgres",
+            .password = "secret",
+            .database = "nativepg_orders",
+        },
+    });
+    // clang-format on
+
+    // The TCP server. set_workers caps the number of concurrent sessions.
+    corosio::tcp_server srv(ctx, ex);
+    srv.set_workers(make_workers(ctx, pool, 256));
+    if (auto ec = srv.bind(corosio::endpoint(listener_port)))
+    {
+        print_err("Error in bind", ec, {});
+        return EXIT_FAILURE;
+    }
+    srv.start();
+    std::cout &lt;&lt; "Server listening on port " &lt;&lt; srv.local_endpoint().port() &lt;&lt; '\n';
+
+    // connection_pool::run() must be called exactly once.
+    // This stop source will be signaled when the user hits Ctrl+C
+    std::stop_source pool_stop;
+    capy::run_async(ex, pool_stop.get_token())(pool.run());
+
+    // Wait for SIGINT/SIGTERM and trigger a cooperative shutdown
+    corosio::signal_set signals(ctx, SIGINT, SIGTERM);
+    capy::run_async(ex)([&amp;]() -&gt; capy::task&lt;&gt; {
+        auto [ec, signum] = co_await signals.wait();
+        if (!ec)
+            std::cout &lt;&lt; "Received signal " &lt;&lt; signum &lt;&lt; ", shutting down\n";
+        srv.stop();                // stop accepting new connections, drain active workers
+        pool_stop.request_stop();  // unblock pool.run() so connections shut down
+    }());
+
+    // Run the application. Returns once the pool, the server's workers and
+    // accept loops, and the signal handler have all finished.
+    ctx.run();
+
+    return EXIT_SUCCESS;
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Congratulations, your programs are now ready to serve many clients!
+The full source code is available at
+<a href="https://github.com/anarthal/nativepg/blob/master/example/connection_pool_multiplexed.cpp">example/connection_pool_multiplexed.cpp</a>.</p>
+</div>
+</div>
+</div>
+<div id="footnotes">
+<hr>
+<div class="footnote" id="_footnotedef_1">
+<a href="#_footnoteref_1">1</a>. Some transactions can be run through multiplexed connections.
+</div>
+</div>
+  <div class="edit-this-page">
+      <a href="https://github.com/anarthal/nativepg/edit/master/doc/modules/ROOT/pages/connection-pool-multiplexed.adoc">Edit this Page</a>
+      </div>
+      <nav class="pagination">
+        <span class="prev"><a href="inserts.html">INSERT statements</a></span>
+        <span class="next"><a href="reference.html">Reference</a></span>
+    </nav>
+</article>
+</div>
+  <div id="footer">
+  <script id="site-script" src="../_/js/site.js" data-ui-root-path="../_"></script>
+<script async src="../_/js/vendor/highlight.js"></script>
+<script async src="../_/js/vendor/tabs.js" data-sync-storage-key="preferred-tab"></script>
+</div>
+</div>
+  </body>
+</html>

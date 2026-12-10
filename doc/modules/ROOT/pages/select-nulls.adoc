@@ -8,26 +8,67 @@
 [#select-nulls]
 = Handling NULL values
 
-* In the (TODO: link) previous tutorial we learnt how to use queries with params.
-* Limitation in the previous example: if we look close to the products table
+In the xref:queries-with-params.adoc[previous tutorial] we learnt how to run queries
+with parameters, and wrote a program that prints a product's name and description.
+That program has a subtle problem. If we look closely at the `products` table:
 
-(TODO: link it)
+[source,sql,indent=0]
+----
+include::example$db_setup.sql[tag=products]
+----
 
-We see that `descr` can be NULL. We used `std::tuple<std::string, std::string>`
-for our row type. Since `descr` 2nd field: std::string. What happens if the value is NULL?
+`descr` is not marked as `NOT NULL`, which makes it nullable:
+rows may store a `NULL` in it, meaning that the product has no description.
+Our row type was `std::tuple<std::string, std::string>`,
+and a `std::string` has no way to represent such a value.
 
-The query fails with client_errc unexpected_null.
+If the row we retrieve happens to contain a `NULL` description,
+`exec` fails with the `unexpected_null` error code, and no rows are parsed.
+Like all client-side error codes, it is a cpp:client_errc[] value.
 
-Fixing this: just use `std::optional` with the type you want (std::string here).
-If the value is NULL, then set to nullopt:
+Note that this is a property of the data, and not of the query:
+the same program succeeds or fails depending on the product you ask for.
 
-(TODO: link from select_nulls.cpp)
+== Using `std::optional`
 
-As we will see in the next example, this applies to request params you pass to
-add_query: they can be optional<>, and a nullopt translates into a NULL.
+The fix is to use `std::optional` with the type you would use otherwise,
+`std::string` in our case:
 
-Congrats!
+[source,cpp,indent=0]
+----
+include::example$select_nulls.cpp[tag=rows]
+----
 
-Link to source code.
+`std::optional<T>` means "either a `T` or a `NULL`", and can be used anywhere a `T` could.
+A `NULL` in the database becomes an empty optional, so `value_or` is enough
+to supply a placeholder when the description is missing.
+
+The database setup script creates a product with no description, so you can see both cases:
+
+[source,bash]
+----
+$ nativepg_example_select_nulls 3
+Found product:
+Catan
+Catan is a board game for two to four players [...]
+
+$ nativepg_example_select_nulls 6
+Found product:
+Seven Wonders
+<No description available>
+----
+
+As a rule of thumb, make your {cpp} types match your schema:
+use `std::optional` for columns that may be `NULL`, and the plain type for the rest.
+Using an optional for a `NOT NULL` column is harmless, but it forces you to handle
+a case that can never happen.
+
+As we will see in the next tutorial, this also applies to the parameters you pass to
+cpp:request::add_query[]: they can be `std::optional`,
+and an empty one is sent to the server as a `NULL`.
+
+Congratulations, your program now handles `NULL` values correctly!
+The full source code is available at
+https://github.com/anarthal/nativepg/blob/master/example/select_nulls.cpp[example/select_nulls.cpp].
 
 // TODO: link to next tutorial.

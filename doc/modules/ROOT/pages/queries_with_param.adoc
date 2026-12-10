@@ -1,0 +1,51 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#queries-with-params]
+= Queries with parameters
+
+* In the (TODO: link) previous tutorial we learnt how to create
+  connections, run simple queries and read rows.
+* Chances are that you need to run queries that aren't fully known at compile-time.
+  One part of the query is untrusted (e.g. obtained from the user).
+* This tutorial teaches how to handle this case.
+
+Note: never build queries by string concatenation. Use the facilities provided here.
+Otherwise, you run into SQL injection vulnerabilities.
+
+* This tutorial uses a simple database about a board game store.
+  Obtain it by running (TODO: link) db_setup.sql.
+  We will write a program that, given a numeric ID passed through the command line,
+  retrieves a product title and description from the database.
+  Visit (TODO: link) page for more details on the database schema.
+
+== Creating the request object
+
+Most of the code is identical to the previous tutorial.
+The only thing that changes is how we build the request:
+
+(TODO: link here the code where we build the request)
+
+* The given query is a template containing placeholders: `$1`, `$2`...
+* For each placeholder, we need to provide an extra argument to `add_query`.
+* nativepg sends the query template and the values to the server.
+  Query expansion happens there. If you've used libpq, this is similar to (TODO: LINK) PQexecParams.
+* We've passed a `std::int64_t`. You can use parameters of different types,
+  including integers, strings, floating points (TODO: some of this is WIP yet)...
+// TODO: link here to the table of mappings when we have it.
+
+== Reading the rows
+
+Our query returns two string fields, so `std::tuple<std::string, std::string>`:
+
+(TODO: link)
+
+Full source code here (TODO: link)
+
+Congrats!
+
+// TODO: link to next tutorial.

@@ -217,25 +217,6 @@ std::vector<std::unique_ptr<corosio::tcp_server::worker_base>> make_workers(
     return v;
 }
 
-capy::task<> co_main(corosio::tcp_server& server, connection_pool& pool)
-{
-    // Wait for SIGINT/SIGTERM and trigger a cooperative shutdown
-    auto wait_for_shutdown = [&server]() -> capy::task<capy::results<>> {
-        corosio::signal_set signals(co_await capy::this_coro::executor, SIGINT, SIGTERM);
-        auto [ec, signum] = co_await signals.wait();
-        if (!ec)
-            std::cout << "Received signal " << signum << ", shutting down\n";
-        server.stop();  // stop accepting new connections, drain active workers
-        co_return {};
-    };
-
-    // Run the pool and the signal handler concurrently.
-    // When the signal handler completes, when_any cancels pool.run(),
-    // which closes all the connections owned by the pool.
-    // None of these can fail in a meaningful way.
-    static_cast<void>(co_await capy::when_any(pool.run(), wait_for_shutdown()));
-}
-
 }  // namespace
 
 int main(int argc, char** argv)
@@ -275,8 +256,20 @@ int main(int argc, char** argv)
     srv.start();
     std::cout << "Server listening on port " << srv.local_endpoint().port() << '\n';
 
-    // Run our application
-    capy::run_async(ctx.get_executor())(co_main(srv, pool));
+    // connection_pool::run() must be called exactly once.
+    // This stop source will be signaled when the user hits Ctrl+C
+    std::stop_source pool_stop;
+    capy::run_async(ex, pool_stop.get_token())(pool.run());
+
+    // Wait for SIGINT/SIGTERM and trigger a cooperative shutdown
+    corosio::signal_set signals(ctx, SIGINT, SIGTERM);
+    capy::run_async(ex)([&]() -> capy::task<> {
+        auto [ec, signum] = co_await signals.wait();
+        if (!ec)
+            std::cout << "Received signal " << signum << ", shutting down\n";
+        srv.stop();                // stop accepting new connections, drain active workers
+        pool_stop.request_stop();  // unblock pool.run() so connections shut down
+    }());
 
     // Drain the context. Returns once the pool, the server's workers and
     // accept loops, and the signal handler have all finished.

@@ -15,5 +15,7 @@ ext:
     config: doc/mrdocs.yml
   collector:
     scan:
-      dir: example
-      into: modules/ROOT/examples
+      - dir: example
+        into: modules/ROOT/examples
+      - dir: test/integration/snippets
+        into: modules/ROOT/examples

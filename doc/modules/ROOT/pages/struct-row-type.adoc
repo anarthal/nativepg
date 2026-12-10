@@ -81,10 +81,9 @@ several fields, and especially when you can reuse the mapping across queries.
 `std::tuple` remains a good choice for queries returning few or unnamed fields.
 For instance:
 
-[source,cpp]
+[source,cpp,indent=0]
 ----
-req.add_query("SELECT COUNT(*) FROM products");
-std::vector<std::tuple<std::int64_t>> rows;
+include::example$test_snippets.cpp[tag=count-products]
 ----
 
 Congratulations, your row types are now self-documenting!

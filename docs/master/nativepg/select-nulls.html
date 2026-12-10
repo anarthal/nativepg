@@ -78,7 +78,7 @@
 </script>    <title>Handling NULL values :: nativepg</title>
   <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/select-nulls.html">
     <link rel="prev" href="queries-with-params.html">
-    <link rel="next" href="reference.html">
+    <link rel="next" href="inserts.html">
   <meta name="generator" content="Antora 3.2.3">
     <link rel="stylesheet" href="../_/css/boostlook.css">
     <link rel="stylesheet" href="../_/css/site.css">
@@ -138,6 +138,9 @@
               <li class=" is-current-page" data-depth="2">
             <a class="nav-link" href="select-nulls.html">Handling NULL values</a>
         </li>
+              <li class="" data-depth="2">
+            <a class="nav-link" href="inserts.html">INSERT statements</a>
+        </li>
         </ul>
         <li class="" data-depth="1">
             <a class="nav-link" href="reference.html">Reference</a>
@@ -171,8 +174,8 @@
     <a class="disabled" accesskey="u" aria-disabled="true" tabindex="-1">
       <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
     </a>
-    <a accesskey="n" href="reference.html">
-      <span class="material-symbols-outlined" title="Next: Reference">arrow_forward</span>
+    <a accesskey="n" href="inserts.html">
+      <span class="material-symbols-outlined" title="Next: INSERT statements">arrow_forward</span>
     </a>
 </div></div>
     <h1 class="page">Handling NULL values</h1>
@@ -255,9 +258,9 @@ Using an optional for a <code>NOT NULL</code> column is harmless, but it forces 
 a case that can never happen.</p>
 </div>
 <div class="paragraph">
-<p>As we will see in the next tutorial, the parameters passed to
+<p>As we will see in the <a href="inserts.html" class="xref page">next tutorial</a>, the parameters passed to
 <code><a href="reference/nativepg/request/add_query.html" class="xref page">request::add_query</a></code> can also be <code>std::optional</code>,
-with a empty optionals sent to the server as a <code>NULL</code> values.</p>
+with empty optionals sent to the server as <code>NULL</code> values.</p>
 </div>
 <div class="paragraph">
 <p>Congratulations, your program now handles <code>NULL</code> values correctly!
@@ -271,7 +274,7 @@ The full source code is available at
       </div>
       <nav class="pagination">
         <span class="prev"><a href="queries-with-params.html">Queries with parameters</a></span>
-        <span class="next"><a href="reference.html">Reference</a></span>
+        <span class="next"><a href="inserts.html">INSERT statements</a></span>
     </nav>
 </article>
 </div>

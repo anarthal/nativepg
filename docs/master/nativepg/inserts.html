@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+        <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>html.fonts-loading{visibility:hidden;opacity:0}</style>
+<script>document.documentElement.classList.add('fonts-loading');</script>
+
+<link rel="preload" href="../_/font/NotoSansDisplay.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/NotoSansDisplay-Italic.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/MonaspaceNeon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/MonaspaceXenon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+
+<script>
+(function() {
+  'use strict';
+  
+  var revealed = false;
+  
+  var reveal = function() {
+    if (revealed) return;
+    revealed = true;
+    document.documentElement.classList.remove('fonts-loading');
+  };
+  
+  setTimeout(reveal, 3000);
+  
+  if (!('FontFace' in window) || !('fonts' in document)) {
+    setTimeout(reveal, 100);
+    return;
+  }
+  
+  var uiRoot = '../_';
+  var fonts = [
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay.woff2',
+      descriptors: { style: 'normal', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay-Italic.woff2',
+      descriptors: { style: 'italic', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Monaspace Neon', 
+      url: uiRoot + '/font/MonaspaceNeon-Var.woff2',
+      descriptors: { style: 'normal', weight: '400' }
+    },
+    { 
+      family: 'Monaspace Xenon', 
+      url: uiRoot + '/font/MonaspaceXenon-Var.woff2',
+      descriptors: { style: 'italic', weight: '400' }
+    }
+  ];
+  
+  var loadPromises = fonts.map(function(f) {
+    try {
+      var face = new FontFace(f.family, 'url("' + f.url + '")', f.descriptors);
+      return face.load().then(function(loaded) {
+        document.fonts.add(loaded);
+        return loaded;
+      }).catch(function() {
+        return null;
+      });
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  });
+  
+  Promise.all(loadPromises)
+    .then(function() {
+      return document.fonts.ready;
+    })
+    .then(reveal)
+    .catch(reveal);
+})();
+</script>    <title>INSERT statements :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/inserts.html">
+    <link rel="prev" href="select-nulls.html">
+    <link rel="next" href="reference.html">
+  <meta name="generator" content="Antora 3.2.3">
+    <link rel="stylesheet" href="../_/css/boostlook.css">
+    <link rel="stylesheet" href="../_/css/site.css">
+    <link rel="stylesheet" href="../_/css/vendor/tabs.css">
+    <script>
+    (function() {
+      if (window.self !== window.top) return;
+      var theme = localStorage.getItem('antora-theme');
+      if (!theme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        theme = 'dark';
+      }
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+    })();
+    </script>
+    <script>var uiRootPath = '../_'</script>
+<link rel="icon" href="../_/img/favicons/favicon.ico" type="image/x-icon">
+    <!-- Favicon configuration -->
+    <link rel="apple-touch-icon" sizes="180x180" href="../_/img/favicons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../_/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../_/img/favicons/favicon-16x16.png">
+    <link rel="manifest" href="../_/img/favicons/site.webmanifest">
+    <link rel="shortcut icon" href="../_/img/favicons/favicon.ico">
+  </head>
+  <body class="article toc2 toc-left">
+    <div class="boostlook">
+   <div id="header">
+      <div id="toc" class="nav-container toc2" data-component="nativepg" data-version="">
+  <aside class="nav">
+    <button class="nav-close"></button>
+    <div class="panels">
+      <div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+      <div class="title-row">
+        <h3 class="title"><a href="index.html">nativepg</a></h3>
+        <button class="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme" style="display:none">
+  <i class="fas fa-sun theme-icon-light"></i>
+  <i class="fas fa-moon theme-icon-dark"></i>
+</button>      </div>
+      <ul class="nav-list">
+        <ul class="nav-list">
+        <li class="" data-depth="1">
+            <a class="nav-link" href="index.html">Introduction</a>
+        </li>
+              <li class="" data-depth="1">
+            <a class="nav-link" href="installation.html">Installation</a>
+        </li>
+              <li class="" data-depth="1">
+            <span class="nav-text">Basic concepts</span>
+        </li>
+        <ul class="nav-list">
+        <li class="" data-depth="2">
+            <a class="nav-link" href="tutorial.html">Tutorial</a>
+        </li>
+              <li class="" data-depth="2">
+            <a class="nav-link" href="queries-with-params.html">Queries with parameters</a>
+        </li>
+              <li class="" data-depth="2">
+            <a class="nav-link" href="select-nulls.html">Handling NULL values</a>
+        </li>
+              <li class=" is-current-page" data-depth="2">
+            <a class="nav-link" href="inserts.html">INSERT statements</a>
+        </li>
+        </ul>
+        <li class="" data-depth="1">
+            <a class="nav-link" href="reference.html">Reference</a>
+        </li>
+        </ul>
+  </ul>
+  </nav>
+</div>
+    </div>
+  </aside>
+</div>
+  </div>  <div id="content">
+    <article class="doc max-width-reset">
+  <div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li>
+      <a href="index.html" aria-label="Home: nativepg">
+        <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
+      </a>
+    </li>
+    <li>Basic concepts</li>
+    <li><a href="inserts.html">INSERT statements</a></li>
+  </ul>
+</nav>
+<div class="spirit-nav">
+    <a accesskey="p" href="select-nulls.html">
+      <span class="material-symbols-outlined" title="Previous: Handling NULL values">arrow_back</span>
+    </a>
+    <a class="disabled" accesskey="u" aria-disabled="true" tabindex="-1">
+      <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
+    </a>
+    <a accesskey="n" href="reference.html">
+      <span class="material-symbols-outlined" title="Next: Reference">arrow_forward</span>
+    </a>
+</div></div>
+    <h1 class="page">INSERT statements</h1>
+  <div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>In the <a href="select-nulls.html" class="xref page">previous tutorial</a> we learnt how to handle <code>NULL</code> values.</p>
+</div>
+<div class="paragraph">
+<p>Every statement we have run so far has been a <code>SELECT</code>, which produces rows.
+Many statements don&#8217;t, including <code>INSERT</code>, <code>UPDATE</code>, <code>DELETE</code> and <code>CREATE TABLE</code>.
+This tutorial teaches how to run statements like these.</p>
+</div>
+<div class="paragraph">
+<p>We will write a program that adds a product to the catalog of the
+<a href="board-game-db.html" class="xref page">board game store database</a>,
+taking the product&#8217;s name, price and optional description from the command line.
+Recall the <code>products</code> table definition:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sql hljs" data-lang="sql">CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    short_name VARCHAR(100) NOT NULL,
+    descr TEXT,
+    price INT NOT NULL
+);</code></pre>
+</div>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_creating_the_request_object"><a class="anchor" href="#_creating_the_request_object"></a>Creating the request object</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p><code>INSERT</code> is regular SQL, so it is added to the request exactly like the queries
+we have been running so far:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// Compose our request. An INSERT is no different to another query.
+request req;
+req.add_query(
+    "INSERT INTO products (short_name, price, descr) VALUES ($1, $2, $3)",
+    product_name,
+    price,
+    product_descr
+);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Parameters work as usual, too.
+We pass <code>price</code> as a <code>std::int32_t</code>, the C&#43;&#43; type matching the <code>INT</code> type.</p>
+</div>
+<div class="paragraph">
+<p><code>descr</code> is nullable, and our program treats the
+description as optional, so we pass a <code>std::optional&lt;std::string_view&gt;</code>.
+An empty optional is sent to the server as a <code>NULL</code>.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_executing_the_request"><a class="anchor" href="#_executing_the_request"></a>Executing the request</h2>
+<div class="sectionbody">
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// Execute the query. We don't expect rows, so we use the check() handler.
+if (auto [ec] = co_await conn.exec(req, check(), &amp;diag); ec)
+{
+    print_err("Error executing", ec, diag);
+    co_return {ec};
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Our <code>INSERT</code> generates no rows, so using <code>into()</code> doesn&#8217;t make sense.
+We use <code><a href="reference/nativepg/check.html" class="xref page">check</a></code> instead, which verifies that no statement in the request
+resulted in an error.</p>
+</div>
+<div class="paragraph">
+<p><code>into()</code> and <code>check()</code> are both <em>response handlers</em>: objects that react to the protocol
+messages the server sends and do something useful with them.</p>
+</div>
+<div class="paragraph">
+<p><code>check()</code> works with any statement, including ones that produce rows.
+In this case, rows would be discarded.</p>
+</div>
+<div class="paragraph">
+<p>If you need the ID that the server assigned to the new product, add a
+<a href="https://www.postgresql.org/docs/current/dml-returning.html"><code>RETURNING</code> clause</a>
+to the <code>INSERT</code>, and use <code>into()</code> as your response handler.</p>
+</div>
+<div class="paragraph">
+<p>Congratulations, you can now modify the contents of your database!
+The full source code is available at
+<a href="https://github.com/anarthal/nativepg/blob/master/example/inserts.cpp">example/inserts.cpp</a>.</p>
+</div>
+</div>
+</div>
+  <div class="edit-this-page">
+      <a href="https://github.com/anarthal/nativepg/edit/master/doc/modules/ROOT/pages/inserts.adoc">Edit this Page</a>
+      </div>
+      <nav class="pagination">
+        <span class="prev"><a href="select-nulls.html">Handling NULL values</a></span>
+        <span class="next"><a href="reference.html">Reference</a></span>
+    </nav>
+</article>
+</div>
+  <div id="footer">
+  <script id="site-script" src="../_/js/site.js" data-ui-root-path="../_"></script>
+<script async src="../_/js/vendor/highlight.js"></script>
+<script async src="../_/js/vendor/tabs.js" data-sync-storage-key="preferred-tab"></script>
+</div>
+</div>
+  </body>
+</html>

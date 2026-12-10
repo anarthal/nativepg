@@ -5,32 +5,38 @@
 -- file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 --
 
+-- Run this script with psql, connected to a database other than the one
+-- we're creating. For instance:
+--     psql -U postgres -d postgres -f db_setup.sql
+
 -- Database
-DROP DATABASE IF EXISTS boost_mysql_orders;
-CREATE DATABASE boost_mysql_orders;
-USE boost_mysql_orders;
+DROP DATABASE IF EXISTS nativepg_orders;
+CREATE DATABASE nativepg_orders;
+\connect nativepg_orders
+
+-- Types. Postgres has native enumerated types, declared separately from the tables.
+CREATE TYPE order_status AS ENUM ('draft', 'pending_payment', 'complete');
 
 -- Tables
 CREATE TABLE products (
-    id INT PRIMARY KEY AUTO_INCREMENT,
+    id SERIAL PRIMARY KEY,
     short_name VARCHAR(100) NOT NULL,
     descr TEXT,
-    price INT NOT NULL,
-    FULLTEXT(short_name, descr)
+    price INT NOT NULL
 );
+CREATE INDEX products_text_search ON products
+    USING GIN (to_tsvector('english', short_name || ' ' || coalesce(descr, '')));
 
 CREATE TABLE orders(
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    `status` ENUM('draft', 'pending_payment', 'complete') NOT NULL DEFAULT 'draft'
+    id SERIAL PRIMARY KEY,
+    status order_status NOT NULL DEFAULT 'draft'
 );
 
 CREATE TABLE order_items(
-    id INT PRIMARY KEY AUTO_INCREMENT,
-    order_id INT NOT NULL,
-    product_id INT NOT NULL,
-    quantity INT NOT NULL,
-    FOREIGN KEY (order_id) REFERENCES orders(id),
-    FOREIGN KEY (product_id) REFERENCES products(id)
+    id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL REFERENCES orders(id),
+    product_id INT NOT NULL REFERENCES products(id),
+    quantity INT NOT NULL
 );
 
 -- Contents for the products table
@@ -39,5 +45,5 @@ INSERT INTO products (price, short_name, descr) VALUES
     (1600, 'Railroad Ink',     'The critically acclaimed roll and write game where you draw routes on your board trying to connect the exits at its edges. The more you connect, the more points you make, but beware: each incomplete route will make you lose points!'),
     (4000, 'Catan',            'Catan is a board game for two to four players in which you compete to gather resources and build the biggest settlements on the fictional island of Catan. It takes approximately one hour to play.'),
     (2500, 'Not Alone',        'It is the 25th century. You are a member of an intergalactic expedition shipwrecked on a mysterious planet named Artemia. While waiting for the rescue ship, you begin to explore the planet but an alien entity picks up your scent and begins to hunt you. You are NOT ALONE! Will you survive the dangers of Artemia?'),
-    (4500, 'Dice Hospital',    "In Dice Hospital, a worker placement board game, players are tasked with running a local hospital. Each round you'll be admitting new patients, hiring specialists, building new departments, and treating as many incoming patients as you can.")
+    (4500, 'Dice Hospital',    'In Dice Hospital, a worker placement board game, players are tasked with running a local hospital. Each round you''ll be admitting new patients, hiring specialists, building new departments, and treating as many incoming patients as you can.')
 ;

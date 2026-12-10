@@ -60,6 +60,7 @@ void print_err(std::string_view prefix, std::error_code err, const diagnostics& 
     std::cerr << '\n';
 }
 
+// tag::row-type[]
 // This struct will be used as a row type.
 struct product
 {
@@ -69,7 +70,9 @@ struct product
     std::int32_t price;
 };
 BOOST_DESCRIBE_STRUCT(product, (), (id, short_name, descr, price))
+// end::row-type[]
 
+// tag::get-product[]
 // Encapsulates the database access logic.
 // Given a product_id, retrieves a product object.
 capy::task<capy::results<std::optional<product>>> get_product(connection_pool& pool, std::int64_t product_id)
@@ -99,6 +102,7 @@ capy::task<capy::results<std::optional<product>>> get_product(connection_pool& p
     // Product found!
     co_return {std::error_code(), std::move(rows[0])};
 }
+// end::get-product[]
 
 // Reads a line, terminated by '\n', from sock.
 // On success, returns a view into buff holding the line, without the trailing '\n'.
@@ -138,6 +142,7 @@ std::string format_product(const product& prod)
     return std::move(oss).str();
 }
 
+// tag::handle-session[]
 // Handles a session
 capy::task<> handle_session(corosio::tcp_socket& sock, connection_pool& pool)
 {
@@ -182,7 +187,9 @@ capy::task<> handle_session(corosio::tcp_socket& sock, connection_pool& pool)
     sock.close();
     co_return;
 }
+// end::handle-session[]
 
+// tag::worker[]
 // One session worker, recycled by tcp_server across many connections.
 // tcp_server holds the workers, accepts into worker.socket(), then calls
 // worker.run(launcher); when the launched coroutine completes, the worker
@@ -216,9 +223,11 @@ std::vector<std::unique_ptr<corosio::tcp_server::worker_base>> make_workers(
         v.push_back(std::make_unique<session_worker>(ctx, pool));
     return v;
 }
+// end::worker[]
 
 }  // namespace
 
+// tag::main[]
 int main(int argc, char** argv)
 {
     if (argc != 2)
@@ -233,6 +242,7 @@ int main(int argc, char** argv)
     corosio::io_context ctx;
     auto ex = ctx.get_executor();
 
+    // tag::pool[]
     // The connection pool. It must be kept alive for the lifetime of the application.
     // clang-format off
     connection_pool pool(ex, {
@@ -244,7 +254,9 @@ int main(int argc, char** argv)
         },
     });
     // clang-format on
+    // end::pool[]
 
+    // tag::server[]
     // The TCP server. set_workers caps the number of concurrent sessions.
     corosio::tcp_server srv(ctx, ex);
     srv.set_workers(make_workers(ctx, pool, 256));
@@ -255,12 +267,16 @@ int main(int argc, char** argv)
     }
     srv.start();
     std::cout << "Server listening on port " << srv.local_endpoint().port() << '\n';
+    // end::server[]
 
+    // tag::run-pool[]
     // connection_pool::run() must be called exactly once.
     // This stop source will be signaled when the user hits Ctrl+C
     std::stop_source pool_stop;
     capy::run_async(ex, pool_stop.get_token())(pool.run());
+    // end::run-pool[]
 
+    // tag::signals[]
     // Wait for SIGINT/SIGTERM and trigger a cooperative shutdown
     corosio::signal_set signals(ctx, SIGINT, SIGTERM);
     capy::run_async(ex)([&]() -> capy::task<> {
@@ -270,6 +286,7 @@ int main(int argc, char** argv)
         srv.stop();                // stop accepting new connections, drain active workers
         pool_stop.request_stop();  // unblock pool.run() so connections shut down
     }());
+    // end::signals[]
 
     // Run the application. Returns once the pool, the server's workers and
     // accept loops, and the signal handler have all finished.
@@ -277,3 +294,4 @@ int main(int argc, char** argv)
 
     return EXIT_SUCCESS;
 }
+// end::main[]

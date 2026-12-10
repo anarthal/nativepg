@@ -68,4 +68,5 @@ Congratulations, you can now modify the contents of your database!
 The full source code is available at
 https://github.com/anarthal/nativepg/blob/master/example/inserts.cpp[example/inserts.cpp].
 
-// TODO: link to next tutorial.
+In the xref:connection-pool-multiplexed.adoc[next tutorial] we will learn how to use
+connection pools to reuse connections across client sessions.

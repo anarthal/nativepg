@@ -13,4 +13,5 @@
 ** xref:select-nulls.adoc[]
 ** xref:struct-row-type.adoc[]
 ** xref:inserts.adoc[]
+** xref:connection-pool-multiplexed.adoc[]
 * xref:reference.adoc[]

@@ -175,22 +175,20 @@ decoupled from the number of clients we serve.
 [#the-main-program]
 == The main program
 
-`main` creates the pool and the server, as described above, and then does three more things.
-
-First, it runs the pool:
+`main` creates the pool and the server, as described above, and runs the pool:
 
 [source,cpp,indent=0]
 ----
 include::example$connection_pool_multiplexed.cpp[tag=run-pool]
 ----
 
-cpp:connection_pool::run[] is the coroutine that does the pool's background work:
-establishing connections, retrying when the server is unavailable, and keeping
-connections healthy. It must be called exactly once per pool, and it doesn't complete
+cpp:connection_pool::run[] is the coroutine that
+establishes connections and keeps them healthy.
+It must be called exactly once per pool, and it doesn't complete
 until it's cancelled. We launch it with `capy::run_async`, passing a `std::stop_token`,
 so we can ask it to stop later.
 
-Second, it sets up a signal handler, so `Ctrl+C` shuts the application down gracefully:
+It also sets up a signal handler, so `Ctrl+C` shuts the application down gracefully:
 
 [source,cpp,indent=0]
 ----
@@ -198,10 +196,11 @@ include::example$connection_pool_multiplexed.cpp[tag=signals]
 ----
 
 `tcp_server::stop` closes the listener and asks the active sessions to finish,
-and stopping `run` closes the pool's connections.
-`exec` operations that are waiting for a healthy connection when `run` completes
-fail with an error that compares equal to `capy::cond::canceled`,
-so no session is left hanging.
+and stopping `connection_pool::run()` closes the pool's connections.
+When all sessions have finished, `io_context::run()` returns.
+
+NOTE: Don't call `io_context::stop`. It doesn't give established client
+sessions the chance to cleanly shut down.
 
 Here is the entire function:
 
@@ -209,11 +208,6 @@ Here is the entire function:
 ----
 include::example$connection_pool_multiplexed.cpp[tag=main]
 ----
-
-Because the shutdown is cooperative, `io_context::run` returns when there is nothing
-left to do: the pool, the sessions, the accept loop and the signal handler have all finished.
-We never call `io_context::stop`, which would tear the event loop down
-without giving the coroutines a chance to clean up.
 
 Congratulations, your programs are now ready to serve many clients!
 The full source code is available at

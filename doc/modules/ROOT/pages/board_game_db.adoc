@@ -10,16 +10,7 @@
 
 The tutorials and the examples all run against the same database: a minimal online board game store.
 The store keeps a catalog of the games it sells, and records the orders that customers place on them.
-It is small enough to read in one sitting, but it uses enough PostgreSQL features
-(an enumerated type, foreign keys and a full-text search index)
-to make the examples representative of real code.
-
-Three tables make up the schema. `products` holds the catalog, `orders` holds one row per customer
-order, and `order_items` links the two, recording which products an order contains and in what
-quantity. Both relationships are one-to-many: an order has many items, and a product appears in
-many items.
-
-image::board_game_db.svg[Entity-relationship diagram of the board game store database,align=center]
+It is a toy example to show the library's possibilities.
 
 == Setting up the database
 
@@ -32,18 +23,18 @@ Run it with `psql`, connected to a database other than the one being created:
 psql -U postgres -d postgres -f example/db_setup.sql
 ----
 
-The script starts from scratch every time, so you can re-run it whenever you want a clean slate:
+The script drops and re-creates the database every time it is run.
+All entities live in the `nativepg_orders` database.
 
-[source,sql,indent=0]
-----
-include::example$db_setup.sql[tag=database]
-----
+== The schema
 
-`\connect` is a `psql` meta-command rather than SQL: it reopens the session against the database we
-just created, so that the rest of the script runs there. PostgreSQL has no statement to switch the
-current database within a session, which is why the script needs `psql` to run as-is.
+Three tables make up the schema. `products` holds the catalog, `orders` holds one row per customer
+order, and `order_items` links the two, recording which products an order contains and in what
+quantity:
 
-== Products
+image::board_game_db.svg[Entity-relationship diagram of the board game store database,align=center]
+
+=== Products
 
 Each row in `products` is a game on sale:
 
@@ -52,34 +43,13 @@ Each row in `products` is a game on sale:
 include::example$db_setup.sql[tag=products]
 ----
 
-`id` is declared as `SERIAL`, which is shorthand for an `INT` column backed by a sequence,
-so you can omit it when inserting and let the server assign it.
-Prices are expressed in cents and stored as integers, which keeps arithmetic exact.
-
+Prices are expressed in cents and stored as integers to keep arithmetic exact.
 Searching the catalog by keyword is a common operation, so descriptions are indexed for full-text
-search:
+search.
 
-[source,sql,indent=0]
-----
-include::example$db_setup.sql[tag=search-index]
-----
+=== Orders
 
-PostgreSQL has no dedicated full-text column type. Instead, text is converted to a `tsvector` with
-`to_tsvector`, and queries are expressed as a `tsquery`. A GIN index over that expression makes such
-queries fast, as long as the query spells the expression exactly as the index declares it:
-
-[source,sql]
-----
-SELECT id, short_name, price FROM products
-WHERE to_tsvector('english', short_name || ' ' || coalesce(descr, ''))
-      @@ plainto_tsquery('english', 'board game');
-----
-
-== Orders
-
-An order progresses through a fixed set of states, which is modelled as an enumerated type.
-Unlike other databases, PostgreSQL enumerations are standalone types, created separately from the
-tables that use them:
+An order progresses through a fixed set of states, which is modelled as an enumerated type:
 
 [source,sql,indent=0]
 ----
@@ -93,18 +63,11 @@ Orders themselves then carry little more than their state, with new orders start
 include::example$db_setup.sql[tag=orders]
 ----
 
-== Order items
+=== Order items
 
-An order item is a line within an order: a product, and how many units of it the customer wants.
+An order item is a line within an order: a product, and how many units of it the customer wants:
 
 [source,sql,indent=0]
 ----
 include::example$db_setup.sql[tag=order-items]
 ----
-
-The two foreign keys are what make `order_items` the junction between the other two tables.
-They also keep the data consistent: the server rejects an item that points to an order or a product
-that does not exist, and refuses to delete a product while any item still references it.
-
-The script finishes by inserting a handful of games into `products`.
-`orders` and `order_items` are left empty, so the examples can populate them as they run.

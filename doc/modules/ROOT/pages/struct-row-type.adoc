@@ -35,11 +35,10 @@ include::example$struct_row_type.cpp[tag=row-type]
 
 `BOOST_DESCRIBE_STRUCT` is a https://www.boost.org/libs/describe[Boost.Describe] annotation
 that generates the metadata the library needs to know which members your struct has.
-Expect the need for this macro to go away once compilers implement {cpp}26 reflection.
+It should no longer be needed once compilers implement {cpp}26 reflection.
 
 Member types must be compatible with the fields your query returns,
 following the same rules we've been using for tuples.
-`descr` is nullable, so it is declared as a `std::optional`.
 
 == Matching fields by name
 
@@ -51,18 +50,19 @@ include::example$struct_row_type.cpp[tag=query]
 ----
 
 Every member in the struct must have a field with the same name in the query,
-or `exec` will fail with the `field_not_found` error code.
+or `exec` will fail with the cpp:client_errc[`client_errc::field_not_found`] error code.
 The reverse is not true: fields that don't match any member are ignored.
 
-Because matching happens by name, the order in which you declare your members
-is irrelevant, and need not match the order of the columns in the query.
+Because matching happens by name, the order in which you declare your struct members
+does not need to match the order in which they appear in the query.
 
 If your schema follows a naming convention different from the one you want in {cpp},
-rename the fields in your query using `AS`:
+rename the fields in your query using `AS`. For instance, if the short name field
+had been declared using Pascal case, we could use:
 
 [source,sql]
 ----
-SELECT "ProductName" AS short_name FROM products
+SELECT "ShortName" AS short_name FROM products ...
 ----
 
 == Reading the rows
@@ -74,13 +74,12 @@ Everything else works like it did with tuples:
 include::example$struct_row_type.cpp[tag=rows]
 ----
 
-Rows are now plain {cpp} objects with named members,
-which is much easier to read than `std::get<2>(row)`.
+== When should I use tuples?
 
-Should you always use structs? As a rule of thumb, use them when your query returns
+As a rule of thumb, prefer structs them when your query returns
 several fields, and especially when you can reuse the mapping across queries.
-`std::tuple` remains a good choice for queries returning few or unnamed fields,
-like the one you would use to count products:
+`std::tuple` remains a good choice for queries returning few or unnamed fields.
+For instance:
 
 [source,cpp]
 ----

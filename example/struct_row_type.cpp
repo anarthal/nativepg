@@ -38,12 +38,12 @@ static void print_err(std::string_view prefix, std::error_code err, const diagno
     std::cerr << '\n';
 }
 
-// tag::row-type[]
 // This struct will be used as a row type.
 // Its members must have the same name as the fields returned by our query.
 // Fields may be declared in any order.
 // The BOOST_DESCRIBE_STRUCT is a polyfill for C++26 reflection:
 //   it generates metadata so the library knows the fields of our struct.
+// tag::row-type[]
 struct product
 {
     std::int32_t id;

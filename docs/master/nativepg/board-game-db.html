@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+        <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>html.fonts-loading{visibility:hidden;opacity:0}</style>
+<script>document.documentElement.classList.add('fonts-loading');</script>
+
+<link rel="preload" href="../_/font/NotoSansDisplay.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/NotoSansDisplay-Italic.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/MonaspaceNeon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/MonaspaceXenon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+
+<script>
+(function() {
+  'use strict';
+  
+  var revealed = false;
+  
+  var reveal = function() {
+    if (revealed) return;
+    revealed = true;
+    document.documentElement.classList.remove('fonts-loading');
+  };
+  
+  setTimeout(reveal, 3000);
+  
+  if (!('FontFace' in window) || !('fonts' in document)) {
+    setTimeout(reveal, 100);
+    return;
+  }
+  
+  var uiRoot = '../_';
+  var fonts = [
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay.woff2',
+      descriptors: { style: 'normal', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay-Italic.woff2',
+      descriptors: { style: 'italic', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Monaspace Neon', 
+      url: uiRoot + '/font/MonaspaceNeon-Var.woff2',
+      descriptors: { style: 'normal', weight: '400' }
+    },
+    { 
+      family: 'Monaspace Xenon', 
+      url: uiRoot + '/font/MonaspaceXenon-Var.woff2',
+      descriptors: { style: 'italic', weight: '400' }
+    }
+  ];
+  
+  var loadPromises = fonts.map(function(f) {
+    try {
+      var face = new FontFace(f.family, 'url("' + f.url + '")', f.descriptors);
+      return face.load().then(function(loaded) {
+        document.fonts.add(loaded);
+        return loaded;
+      }).catch(function() {
+        return null;
+      });
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  });
+  
+  Promise.all(loadPromises)
+    .then(function() {
+      return document.fonts.ready;
+    })
+    .then(reveal)
+    .catch(reveal);
+})();
+</script>    <title>Board game store database :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/board-game-db.html">
+  <meta name="generator" content="Antora 3.2.3">
+    <link rel="stylesheet" href="../_/css/boostlook.css">
+    <link rel="stylesheet" href="../_/css/site.css">
+    <link rel="stylesheet" href="../_/css/vendor/tabs.css">
+    <script>
+    (function() {
+      if (window.self !== window.top) return;
+      var theme = localStorage.getItem('antora-theme');
+      if (!theme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        theme = 'dark';
+      }
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+    })();
+    </script>
+    <script>var uiRootPath = '../_'</script>
+<link rel="icon" href="../_/img/favicons/favicon.ico" type="image/x-icon">
+    <!-- Favicon configuration -->
+    <link rel="apple-touch-icon" sizes="180x180" href="../_/img/favicons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../_/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../_/img/favicons/favicon-16x16.png">
+    <link rel="manifest" href="../_/img/favicons/site.webmanifest">
+    <link rel="shortcut icon" href="../_/img/favicons/favicon.ico">
+  </head>
+  <body class="article toc2 toc-left">
+    <div class="boostlook">
+   <div id="header">
+      <div id="toc" class="nav-container toc2" data-component="nativepg" data-version="">
+  <aside class="nav">
+    <button class="nav-close"></button>
+    <div class="panels">
+      <div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+      <div class="title-row">
+        <h3 class="title"><a href="index.html">nativepg</a></h3>
+        <button class="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme" style="display:none">
+  <i class="fas fa-sun theme-icon-light"></i>
+  <i class="fas fa-moon theme-icon-dark"></i>
+</button>      </div>
+      <ul class="nav-list">
+        <ul class="nav-list">
+        <li class="" data-depth="1">
+            <a class="nav-link" href="index.html">Introduction</a>
+        </li>
+              <li class="" data-depth="1">
+            <a class="nav-link" href="installation.html">Installation</a>
+        </li>
+              <li class="" data-depth="1">
+            <span class="nav-text">Basic concepts</span>
+        </li>
+        <ul class="nav-list">
+        <li class="" data-depth="2">
+            <a class="nav-link" href="tutorial.html">Tutorial</a>
+        </li>
+              <li class="" data-depth="2">
+            <a class="nav-link" href="queries-with-params.html">Queries with parameters</a>
+        </li>
+        </ul>
+        <li class="" data-depth="1">
+            <a class="nav-link" href="reference.html">Reference</a>
+        </li>
+        </ul>
+  </ul>
+  </nav>
+</div>
+    </div>
+  </aside>
+</div>
+  </div>  <div id="content">
+    <article class="doc max-width-reset">
+  <div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li>
+      <a href="index.html" aria-label="Home: nativepg">
+        <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
+      </a>
+    </li>
+    <li><a href="board-game-db.html">Board game store database</a></li>
+  </ul>
+</nav>
+<div class="spirit-nav">
+    <a class="disabled" accesskey="u" aria-disabled="true" tabindex="-1">
+      <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
+    </a>
+</div></div>
+    <h1 class="page">Board game store database</h1>
+  <div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>The tutorials and the examples all run against the same database: a minimal online board game store.
+The store keeps a catalog of the games it sells, and records the orders that customers place on them.
+It is a toy example to show the library&#8217;s possibilities.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_setting_up_the_database"><a class="anchor" href="#_setting_up_the_database"></a>Setting up the database</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The script that creates everything lives at
+<a href="https://github.com/anarthal/nativepg/blob/master/example/db_setup.sql">example/db_setup.sql</a>.
+Run it with <code>psql</code>, connected to a database other than the one being created:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-bash hljs" data-lang="bash">psql -U postgres -d postgres -f example/db_setup.sql</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The script drops and re-creates the database every time it is run.
+All entities live in the <code>nativepg_orders</code> database.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_the_schema"><a class="anchor" href="#_the_schema"></a>The schema</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Three tables make up the schema. <code>products</code> holds the catalog, <code>orders</code> holds one row per customer
+order, and <code>order_items</code> links the two, recording which products an order contains and in what
+quantity:</p>
+</div>
+<div class="imageblock text-center">
+<div class="content">
+<img src="_images/board_game_db.svg" alt="Entity-relationship diagram of the board game store database">
+</div>
+</div>
+<div class="sect2">
+<h3 id="_products"><a class="anchor" href="#_products"></a>Products</h3>
+<div class="paragraph">
+<p>Each row in <code>products</code> is a game on sale:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sql hljs" data-lang="sql">CREATE TABLE products (
+    id SERIAL PRIMARY KEY,
+    short_name VARCHAR(100) NOT NULL,
+    descr TEXT,
+    price INT NOT NULL
+);
+
+CREATE INDEX products_text_search ON products
+    USING GIN (to_tsvector('english', short_name || ' ' || coalesce(descr, '')));</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Prices are expressed in cents and stored as integers to keep arithmetic exact.
+Searching the catalog by keyword is a common operation, so descriptions are indexed for full-text
+search.</p>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_orders"><a class="anchor" href="#_orders"></a>Orders</h3>
+<div class="paragraph">
+<p>An order progresses through a fixed set of states, which is modelled as an enumerated type:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sql hljs" data-lang="sql">CREATE TYPE order_status AS ENUM ('draft', 'pending_payment', 'complete');</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Orders themselves then carry little more than their state, with new orders starting as drafts:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sql hljs" data-lang="sql">CREATE TABLE orders(
+    id SERIAL PRIMARY KEY,
+    status order_status NOT NULL DEFAULT 'draft'
+);</code></pre>
+</div>
+</div>
+</div>
+<div class="sect2">
+<h3 id="_order_items"><a class="anchor" href="#_order_items"></a>Order items</h3>
+<div class="paragraph">
+<p>An order item is a line within an order: a product, and how many units of it the customer wants:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-sql hljs" data-lang="sql">CREATE TABLE order_items(
+    id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL REFERENCES orders(id),
+    product_id INT NOT NULL REFERENCES products(id),
+    quantity INT NOT NULL
+);</code></pre>
+</div>
+</div>
+</div>
+</div>
+</div>
+  <div class="edit-this-page">
+      <a href="https://github.com/anarthal/nativepg/edit/master/doc/modules/ROOT/pages/board-game-db.adoc">Edit this Page</a>
+      </div>
+  </article>
+</div>
+  <div id="footer">
+  <script id="site-script" src="../_/js/site.js" data-ui-root-path="../_"></script>
+<script async src="../_/js/vendor/highlight.js"></script>
+<script async src="../_/js/vendor/tabs.js" data-sync-storage-key="preferred-tab"></script>
+</div>
+</div>
+  </body>
+</html>

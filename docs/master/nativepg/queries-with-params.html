@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+        <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<style>html.fonts-loading{visibility:hidden;opacity:0}</style>
+<script>document.documentElement.classList.add('fonts-loading');</script>
+
+<link rel="preload" href="../_/font/NotoSansDisplay.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/NotoSansDisplay-Italic.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/MonaspaceNeon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+<link rel="preload" href="../_/font/MonaspaceXenon-Var.woff2" as="font" type="font/woff2" crossorigin="anonymous" />
+
+<script>
+(function() {
+  'use strict';
+  
+  var revealed = false;
+  
+  var reveal = function() {
+    if (revealed) return;
+    revealed = true;
+    document.documentElement.classList.remove('fonts-loading');
+  };
+  
+  setTimeout(reveal, 3000);
+  
+  if (!('FontFace' in window) || !('fonts' in document)) {
+    setTimeout(reveal, 100);
+    return;
+  }
+  
+  var uiRoot = '../_';
+  var fonts = [
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay.woff2',
+      descriptors: { style: 'normal', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Noto Sans', 
+      url: uiRoot + '/font/NotoSansDisplay-Italic.woff2',
+      descriptors: { style: 'italic', weight: '100 900', stretch: '62.5% 100%' }
+    },
+    { 
+      family: 'Monaspace Neon', 
+      url: uiRoot + '/font/MonaspaceNeon-Var.woff2',
+      descriptors: { style: 'normal', weight: '400' }
+    },
+    { 
+      family: 'Monaspace Xenon', 
+      url: uiRoot + '/font/MonaspaceXenon-Var.woff2',
+      descriptors: { style: 'italic', weight: '400' }
+    }
+  ];
+  
+  var loadPromises = fonts.map(function(f) {
+    try {
+      var face = new FontFace(f.family, 'url("' + f.url + '")', f.descriptors);
+      return face.load().then(function(loaded) {
+        document.fonts.add(loaded);
+        return loaded;
+      }).catch(function() {
+        return null;
+      });
+    } catch (e) {
+      return Promise.resolve(null);
+    }
+  });
+  
+  Promise.all(loadPromises)
+    .then(function() {
+      return document.fonts.ready;
+    })
+    .then(reveal)
+    .catch(reveal);
+})();
+</script>    <title>Queries with parameters :: nativepg</title>
+  <link rel="canonical" href="https://anarthal.github.io/nativepg/docs/master/nativepg/queries-with-params.html">
+    <link rel="prev" href="tutorial.html">
+    <link rel="next" href="reference.html">
+  <meta name="generator" content="Antora 3.2.3">
+    <link rel="stylesheet" href="../_/css/boostlook.css">
+    <link rel="stylesheet" href="../_/css/site.css">
+    <link rel="stylesheet" href="../_/css/vendor/tabs.css">
+    <script>
+    (function() {
+      if (window.self !== window.top) return;
+      var theme = localStorage.getItem('antora-theme');
+      if (!theme && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+        theme = 'dark';
+      }
+      if (theme === 'dark') document.documentElement.classList.add('dark');
+    })();
+    </script>
+    <script>var uiRootPath = '../_'</script>
+<link rel="icon" href="../_/img/favicons/favicon.ico" type="image/x-icon">
+    <!-- Favicon configuration -->
+    <link rel="apple-touch-icon" sizes="180x180" href="../_/img/favicons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="../_/img/favicons/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="../_/img/favicons/favicon-16x16.png">
+    <link rel="manifest" href="../_/img/favicons/site.webmanifest">
+    <link rel="shortcut icon" href="../_/img/favicons/favicon.ico">
+  </head>
+  <body class="article toc2 toc-left">
+    <div class="boostlook">
+   <div id="header">
+      <div id="toc" class="nav-container toc2" data-component="nativepg" data-version="">
+  <aside class="nav">
+    <button class="nav-close"></button>
+    <div class="panels">
+      <div class="nav-panel-menu is-active" data-panel="menu">
+  <nav class="nav-menu">
+      <div class="title-row">
+        <h3 class="title"><a href="index.html">nativepg</a></h3>
+        <button class="theme-toggle" aria-label="Toggle dark mode" title="Toggle theme" style="display:none">
+  <i class="fas fa-sun theme-icon-light"></i>
+  <i class="fas fa-moon theme-icon-dark"></i>
+</button>      </div>
+      <ul class="nav-list">
+        <ul class="nav-list">
+        <li class="" data-depth="1">
+            <a class="nav-link" href="index.html">Introduction</a>
+        </li>
+              <li class="" data-depth="1">
+            <a class="nav-link" href="installation.html">Installation</a>
+        </li>
+              <li class="" data-depth="1">
+            <span class="nav-text">Basic concepts</span>
+        </li>
+        <ul class="nav-list">
+        <li class="" data-depth="2">
+            <a class="nav-link" href="tutorial.html">Tutorial</a>
+        </li>
+              <li class=" is-current-page" data-depth="2">
+            <a class="nav-link" href="queries-with-params.html">Queries with parameters</a>
+        </li>
+        </ul>
+        <li class="" data-depth="1">
+            <a class="nav-link" href="reference.html">Reference</a>
+        </li>
+        </ul>
+  </ul>
+  </nav>
+</div>
+    </div>
+  </aside>
+</div>
+  </div>  <div id="content">
+    <article class="doc max-width-reset">
+  <div class="toolbar" role="navigation">
+<button class="nav-toggle"></button>
+<nav class="breadcrumbs" aria-label="breadcrumbs">
+  <ul>
+    <li>
+      <a href="index.html" aria-label="Home: nativepg">
+        <svg xmlns="http://www.w3.org/2000/svg" width="1rem" height="1rem" viewBox="0 -960 960 960" fill="#000000" aria-hidden="true"><path d="M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"/></svg>
+      </a>
+    </li>
+    <li>Basic concepts</li>
+    <li><a href="queries-with-params.html">Queries with parameters</a></li>
+  </ul>
+</nav>
+<div class="spirit-nav">
+    <a accesskey="p" href="tutorial.html">
+      <span class="material-symbols-outlined" title="Previous: Tutorial">arrow_back</span>
+    </a>
+    <a class="disabled" accesskey="u" aria-disabled="true" tabindex="-1">
+      <span class="material-symbols-outlined" title="Up:">arrow_upward</span>
+    </a>
+    <a accesskey="n" href="reference.html">
+      <span class="material-symbols-outlined" title="Next: Reference">arrow_forward</span>
+    </a>
+</div></div>
+    <h1 class="page">Queries with parameters</h1>
+  <div id="preamble">
+<div class="sectionbody">
+<div class="paragraph">
+<p>In the <a href="tutorial.html" class="xref page">previous tutorial</a> we learnt how to create connections,
+run simple queries and read rows.</p>
+</div>
+<div class="paragraph">
+<p>The query we ran there was a fixed string, known when the program was written.
+In most real programs, however, some portions of the query are only known at runtime.
+For example, a web server needs to retrieve database objects based on the values
+received in a HTTP request. This tutorial teaches how to handle cases like this.</p>
+</div>
+<div class="admonitionblock warning">
+<table>
+<tr>
+<td class="icon">
+<i class="fa icon-warning" title="Warning"></i>
+</td>
+<td class="content">
+<div class="paragraph">
+<p>Never build queries by concatenating strings, even if the value looks harmless.
+Doing so exposes your program to SQL injection vulnerabilities.
+Use the facilities described in this page instead.</p>
+</div>
+</td>
+</tr>
+</table>
+</div>
+<div class="paragraph">
+<p>We will write a program that runs against a board game store database.
+See <a href="board-game-db.html" class="xref page">this page</a> for a description and instructions to set it up.</p>
+</div>
+<div class="paragraph">
+<p>Our program will receive a numeric product ID in the command line,
+look the product up in the database, and print its name and description.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_creating_the_request_object"><a class="anchor" href="#_creating_the_request_object"></a>Creating the request object</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>The structure of our program is identical to the previous tutorial: we create a connection,
+establish a session, run a request, and close the session.
+The only thing that changes is how we build the request:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// Compose our request. $1 is a placeholder, replaced by product_id by the server.
+request req;
+req.add_query("SELECT short_name, descr FROM products WHERE id = $1", product_id);</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>The query we pass to <code><a href="reference/nativepg/request/add_query.html" class="xref page">request::add_query</a></code> is a template containing placeholders.
+Placeholders are written <code>$1</code>, <code>$2</code>, and so on, numbered from one.
+For each placeholder, we pass an extra argument to <code>add_query</code>, in order.</p>
+</div>
+<div class="paragraph">
+<p>nativepg sends both the query template and the values to the server,
+where the values get replaced and the query is executed.
+The library does no query expansion itself.
+A value can thus never be interpreted as SQL, which is what makes
+this approach injection-safe. If you have used libpq, this is the same mechanism exposed by
+<a href="https://www.postgresql.org/docs/current/libpq-exec.html#LIBPQ-PQEXECPARAMS"><code>PQexecParams</code></a>.</p>
+</div>
+<div class="paragraph">
+<p>Placeholders stand for values only.
+You cannot use them for table or column names, or for any other part of the query&#8217;s syntax.</p>
+</div>
+<div class="paragraph">
+<p>We passed a <code>std::int64_t</code>, but parameters may have many other types,
+including other integers, strings and floating point numbers.</p>
+</div>
+</div>
+</div>
+<div class="sect1">
+<h2 id="_reading_the_rows"><a class="anchor" href="#_reading_the_rows"></a>Reading the rows</h2>
+<div class="sectionbody">
+<div class="paragraph">
+<p>Our query retrieves two columns, both of type <code>TEXT</code>,
+so we use <code>std::tuple&lt;std::string, std::string&gt;</code> as our row type:</p>
+</div>
+<div class="listingblock">
+<div class="content">
+<pre class="highlightjs highlight"><code class="language-cpp hljs" data-lang="cpp">// The rows generated by our query will be stored in this vector.
+// Our query returns two columns of type TEXT, so we use two std::string.
+std::vector&lt;std::tuple&lt;std::string, std::string&gt;&gt; rows;
+
+// Execute the query
+if (auto [ec] = co_await conn.exec(req, into(rows), &amp;diag); ec)
+{
+    print_err("Error executing", ec, diag);
+    co_return {ec};
+}</code></pre>
+</div>
+</div>
+<div class="paragraph">
+<p>Congratulations, you can now run queries safely! The full source code is available at
+<a href="https://github.com/anarthal/nativepg/blob/master/example/queries_with_params.cpp">example/queries_with_params.cpp</a>.</p>
+</div>
+</div>
+</div>
+  <div class="edit-this-page">
+      <a href="https://github.com/anarthal/nativepg/edit/master/doc/modules/ROOT/pages/queries-with-params.adoc">Edit this Page</a>
+      </div>
+      <nav class="pagination">
+        <span class="prev"><a href="tutorial.html">Tutorial</a></span>
+        <span class="next"><a href="reference.html">Reference</a></span>
+    </nav>
+</article>
+</div>
+  <div id="footer">
+  <script id="site-script" src="../_/js/site.js" data-ui-root-path="../_"></script>
+<script async src="../_/js/vendor/highlight.js"></script>
+<script async src="../_/js/vendor/tabs.js" data-sync-storage-key="preferred-tab"></script>
+</div>
+</div>
+  </body>
+</html>

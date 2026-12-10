@@ -40,6 +40,7 @@ static void print_err(std::string_view prefix, std::error_code err, const diagno
 // When awaited, this coroutine returns a std::error_code.
 static capy::task<std::error_code> co_main(
     std::string_view product_name,
+    std::int32_t price,
     std::optional<std::string_view> product_descr
 )
 {
@@ -66,7 +67,12 @@ static capy::task<std::error_code> co_main(
 
     // Compose our request. An INSERT is no different to another query.
     request req;
-    req.add_query("INSERT INTO products (name, descr) VALUES ($1, $2)", product_name, product_descr);
+    req.add_query(
+        "INSERT INTO products (short_name, price, descr) VALUES ($1, $2, $3)",
+        product_name,
+        price,
+        product_descr
+    );
 
     // Execute the query. We don't expect rows, so we use the check() handler.
     if (auto [ec] = co_await conn.exec(req, check(), &diag); ec)
@@ -82,13 +88,18 @@ static capy::task<std::error_code> co_main(
 // tag::main[]
 int main(int argc, char** argv)
 {
-    // The product to look up is passed in the command line
-    if (argc != 2)
+    // The product to insert is passed in the command line.
+    // The description is optional: if omitted, we insert a NULL.
+    if (argc != 3 && argc != 4)
     {
-        std::cerr << "Usage: " << argv[0] << " <product-id>\n";
+        std::cerr << "Usage: " << argv[0] << " <product-name> <price-in-cents> [product-description]\n";
         return EXIT_FAILURE;
     }
-    const auto product_id = static_cast<std::int64_t>(std::stoll(argv[1]));
+    std::string_view product_name = argv[1];
+    const auto price = static_cast<std::int32_t>(std::stoi(argv[2]));
+    std::optional<std::string_view> product_descr;
+    if (argc == 4)
+        product_descr = argv[3];
 
     // The I/O context, required for all I/O operations
     corosio::io_context ctx;
@@ -97,7 +108,7 @@ int main(int argc, char** argv)
     int exit_code = EXIT_FAILURE;
     capy::run_async(ctx.get_executor(), [&exit_code](std::error_code ec) {
         exit_code = ec ? EXIT_FAILURE : EXIT_SUCCESS;
-    })(co_main(product_id));
+    })(co_main(product_name, price, product_descr));
 
     // Executes all pending work, including the main coroutine
     ctx.run();

@@ -1,0 +1,49 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#inserts]
+= INSERT statements
+
+In the (TODO: link) we learnt how to handle NULLs.
+We've just been doing selects, but how do we handle statements that don't produce data?
+Like inserts, deletes, DDL...
+
+In this tutorial we write a program that inserts a product from values supplied from cmdline.
+We use (TODO: link) the board game DB. 
+
+Recall that the product table definition is:
+
+[source,sql,indent=0]
+----
+include::example$db_setup.sql[tag=products]
+----
+
+== Creating the request object
+
+* INSERTs are regular SQL, and can be added like we have been doing with selects:
+
+(TODO: the snippet)
+(TODO: can we show the parameter types?)
+
+* Note: `descr` is optional. Empty optional: we insert a NULL field.
+
+== Executing the request
+
+(TODO: the snippet)
+
+* The insert generates no rows, so it doesn't make sense to use into()
+* We use cpp:check[], instead.
+* Both into() and check() are _response handlers_, objects that react
+  to protocol messages and do something useful with them.
+// TODO: link here to the response handler page once we have it.
+
+* check() can be used with any command. If it produces rows, they are ignored.
+* If you need the newly inserted id, use `INSERT ... RETURNING` (https://www.postgresql.org/docs/current/dml-returning.html) and treat it like a select (use into()).
+
+Congrats! Link to sample code.
+
+// TODO: link to next tutorial.

@@ -1,0 +1,33 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#handling-nulls]
+= Handling NULL values
+
+* In the (TODO: link) previous tutorial we learnt how to use queries with params.
+* Limitation in the previous example: if we look close to the products table
+
+(TODO: link it)
+
+We see that `descr` can be NULL. We used `std::tuple<std::string, std::string>`
+for our row type. Since `descr` 2nd field: std::string. What happens if the value is NULL?
+
+The query fails with client_errc unexpected_null.
+
+Fixing this: just use `std::optional` with the type you want (std::string here).
+If the value is NULL, then set to nullopt:
+
+(TODO: link from select_nulls.cpp)
+
+As we will see in the next example, this applies to request params you pass to
+add_query: they can be optional<>, and a nullopt translates into a NULL.
+
+Congrats!
+
+Link to source code.
+
+// TODO: link to next tutorial.

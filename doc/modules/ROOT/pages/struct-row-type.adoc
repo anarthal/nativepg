@@ -1,0 +1,46 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#struct-row-type]
+= Using structs as row types
+
+In the (TODO: link) we learnt how to handle NULLs.
+We've been using std::tuple as our row types.
+Flexible, but as we add more and more fields things get messy.
+
+This program is a improvement over the last tutorial. Adds the price field
+and uses a C++ struct as the row type.
+
+Recall that we're using the (TODO: link) board game db. Product table is:
+
+[source,sql,indent=0]
+----
+include::example$db_setup.sql[tag=products]
+----
+
+== Declaring the row type
+
+(TODO: snippet)
+
+A simple struct, with
+
+* BOOST_DESCRIBE_STRUCT annotation. Provides metadata for the library.
+  Expect the need for this macro to go away once compilers implement C++26 reflection.
+* Field names must match the ones in our query.
+* Field types must be compatible.
+
+Matching is by name, so decl order in C++ doesn't need to match what gets returned in the query.
+Excess fields are ignored.
+
+What if our table is defined with another naming convention? Just use AS. TODO: a super simplistic SQL-only example.
+
+Do I need to use `std::tuple`? Rule of thumb, use structs when having many fields,
+to create mappings. Use `std::tuple` when few or unnamed fields.
+
+Example: COUNT(*)
+
+Congrats! Link to source. Link to next tutorial.

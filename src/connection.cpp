@@ -7,7 +7,6 @@
 
 #include <boost/assert.hpp>
 #include <boost/capy/buffers.hpp>
-#include <boost/capy/buffers/buffer_slice.hpp>
 #include <boost/capy/buffers/make_buffer.hpp>
 #include <boost/capy/cond.hpp>
 #include <boost/capy/error.hpp>
@@ -50,6 +49,7 @@
 #include "nativepg/request.hpp"
 #include "nativepg/responses/response_handler.hpp"
 #include "nativepg/write_status.hpp"
+#include "nativepg_internal/buffer_slice_to.hpp"
 #include "nativepg_internal/check_request.hpp"
 #include "nativepg_internal/copy_in.hpp"
 #include "nativepg_internal/copy_out.hpp"
@@ -550,16 +550,14 @@ struct detail::connection_impl
 
         if (prev_payload_size > 0u)
         {
-            auto prev_payload = capy::buffer_slice(input_buffs, 0u, prev_payload_size);
-            output_buffs.insert(output_buffs.end(), capy::begin(prev_payload), capy::end(prev_payload));
+            detail::buffer_slice_to(input_buffs, 0u, prev_payload_size, output_buffs);
         }
 
         if (payload_size > 0u)
         {
             frame_header = make_copy_data_header(payload_size);
             output_buffs.push_back(capy::make_buffer(frame_header));
-            auto payload = capy::buffer_slice(input_buffs, prev_payload_size, payload_size);
-            output_buffs.insert(output_buffs.end(), capy::begin(payload), capy::end(payload));
+            detail::buffer_slice_to(input_buffs, prev_payload_size, payload_size, output_buffs);
         }
 
         // Write the thing

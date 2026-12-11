@@ -34,6 +34,7 @@ function (nativepg_add_test TEST_DIR TEST_NAME)
 endfunction()
 
 nativepg_add_test(unit/nativepg_internal test_base64)
+nativepg_add_test(unit/nativepg_internal test_buffer_slice_to)
 nativepg_add_test(unit/protocol          test_scram_sha256_client_first_message)
 nativepg_add_test(unit/protocol          test_scram_sha256_server_first_message)
 nativepg_add_test(unit/protocol          test_scram_sha256_client_final_message)

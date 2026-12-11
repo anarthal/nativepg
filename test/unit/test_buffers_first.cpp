@@ -13,12 +13,11 @@
 #include <cstddef>
 #include <iostream>
 #include <list>
-#include <ostream>
-#include <ranges>
 #include <span>
 #include <vector>
 
 #include "nativepg/detail/buffers_first.hpp"
+#include "test_utils/as_printable_buffers.hpp"
 #include "test_utils/test_range_eq.hpp"
 
 using boost::capy::const_buffer;
@@ -46,25 +45,6 @@ std::vector<const_buffer> make_test_buffers(std::size_t n)
         res.push_back(make_test_buffer(i));
     return res;
 }
-
-// const_buffer has neither operator== nor operator<<
-struct buffer_wrapper
-{
-    const_buffer b;
-
-    friend bool operator==(const buffer_wrapper& lhs, const buffer_wrapper& rhs)
-    {
-        return lhs.b.data() == rhs.b.data() && lhs.b.size() == rhs.b.size();
-    }
-    friend std::ostream& operator<<(std::ostream& os, const buffer_wrapper& v)
-    {
-        return os << "{ " << v.b.data() << ", " << v.b.size() << " }";
-    }
-};
-
-constexpr auto as_printable_buffers = std::ranges::views::transform([](const_buffer b) {
-    return buffer_wrapper{b};
-});
 
 bool check_buffers(
     const buffers_first_type& actual,

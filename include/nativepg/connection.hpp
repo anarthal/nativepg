@@ -8,7 +8,6 @@
 #ifndef NATIVEPG_CONNECTION_HPP
 #define NATIVEPG_CONNECTION_HPP
 
-#include <boost/capy/buffers/buffer_param.hpp>
 #include <boost/capy/concept/const_buffer_sequence.hpp>
 #include <boost/capy/concept/executor.hpp>
 #include <boost/capy/ex/execution_context.hpp>
@@ -21,13 +20,13 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string_view>
 #include <system_error>
 
 #include "nativepg/capy-stub/io/any_buffer_source.hpp"
 #include "nativepg/capy-stub/io/any_write_sink.hpp"
 #include "nativepg/connect_params.hpp"
+#include "nativepg/detail/buffers_first.hpp"
 #include "nativepg/encoding.hpp"
 #include "nativepg/exclusivity.hpp"
 #include "nativepg/extended_error.hpp"
@@ -292,13 +291,10 @@ public:
     template <boost::capy::ConstBufferSequence ConstBufferSeq>
     boost::capy::task<boost::capy::results<std::size_t>> write_some_copy_data(
         exec_state& st,
-        ConstBufferSeq buffers
+        ConstBufferSeq&& buffers
     )
     {
-        // A plain forwarder doesn't work because param needs to be kept alive
-        // and is a template
-        boost::capy::const_buffer_param<ConstBufferSeq> param{buffers};
-        co_return co_await write_some_copy_data_impl(st, param.data());
+        return write_some_copy_data_impl(st, detail::buffers_first(std::forward<ConstBufferSeq>(buffers)));
     }
 
     /// Tells the server that we finished sending copy data successfully (CopyDone).
@@ -430,7 +426,7 @@ public:
 private:
     boost::capy::task<boost::capy::results<std::size_t>> write_some_copy_data_impl(
         exec_state& st,
-        std::span<const boost::capy::const_buffer> buffers
+        detail::buffers_first_type buffers
     );
 };
 

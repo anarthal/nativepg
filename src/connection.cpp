@@ -12,6 +12,7 @@
 #include <boost/capy/error.hpp>
 #include <boost/capy/ex/execution_context.hpp>
 #include <boost/capy/io/any_read_stream.hpp>
+#include <boost/capy/io/any_write_stream.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 #include <boost/capy/when_all.hpp>
@@ -954,11 +955,11 @@ capy::task<capy::results<std::uint64_t>> connection::copy_in(
 
 capy::task<capy::results<std::uint64_t>> connection::copy_out(
     const request& req,
-    capy::any_write_sink sink,
+    capy::any_write_stream out_data,
     diagnostics* diag
 )
 {
-    return detail::copy_out(*this, impl_->pending_ops_, req, std::move(sink), diag);
+    return detail::copy_out(*this, impl_->pending_ops_, req, std::move(out_data), diag);
 }
 
 capy::task<capy::results<std::size_t>> connection::write_some_copy_data_impl(

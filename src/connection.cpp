@@ -482,7 +482,7 @@ struct detail::connection_impl
 
     capy::task<capy::results<std::size_t>> write_some_copy_data(
         detail::exec_state_impl& exec_st,
-        std::span<const capy::const_buffer> input_buffs
+        detail::buffers_first_type input_buffs
     )
     {
         // This has write_some semantics.

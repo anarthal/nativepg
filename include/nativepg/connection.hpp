@@ -134,18 +134,19 @@ public:
     ///   - If the connection hasn't been established, fails with not_connected.
     boost::capy::task<boost::capy::results<>> receive(notification_vector& output);
 
-    // TODO: update this
     /// Runs a request containing a single COPY ... FROM STDIN, feeding the server
-    ///   with the data produced by source.
+    ///   with data read from input_data.
     /// The request is executed using exclusivity::exclusive. Requests issued while
     ///   the operation is in-flight will wait until it completes.
     /// The request must trigger copy-in exactly once. Otherwise, it
     ///   fails with client_errc::incompatible_response_type.
-    /// source is pulled until it reports EOF, and the obtained data is transferred
+    /// Data is read from the input_data stream to a temporary buffer until it reports EOF
+    ///   (by reporting an error that compares equal to capy::cond::eof),
+    ///   and the obtained data is transferred
     ///   to the server. Data is never inspected - you should make sure that its
     ///   format matches the one expected by the server.
     /// The request and diagnostics objects must be kept alive until the operation
-    ///   completes. If source is non-owning, the object pointed-to by it should
+    ///   completes. If input_data is non-owning, the object pointed-to by it should
     ///   be kept alive, too.
     /// On success, returns the number of rows that the server reports having copied.
     /// Failure modes:
@@ -153,7 +154,7 @@ public:
     ///     doesn't exist, or a row has an invalid format), the server's error is reported,
     ///     and diag is populated. Sending data stops as soon as the error is noticed.
     ///     The connection is left usable.
-    ///   - If source fails, the transfer is aborted by sending a CopyFail containing
+    ///   - If reading from input_data fails, the transfer is aborted by sending a CopyFail containing
     ///     the error's message, and the error reported by source is returned.
     ///     The connection is left usable.
     ///   - If the connection hasn't been established, fails with not_connected.

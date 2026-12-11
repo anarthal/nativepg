@@ -11,13 +11,13 @@
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 #include <boost/capy/test/read_stream.hpp>
+#include <boost/capy/test/write_stream.hpp>
 #include <boost/capy/when_all.hpp>
 #include <boost/core/lightweight_test.hpp>
 
 #include <string_view>
 #include <system_error>
 
-#include "nativepg/capy-stub/test/write_sink.hpp"
 #include "nativepg/connection.hpp"
 #include "nativepg/exclusivity.hpp"
 #include "nativepg/exec_state.hpp"
@@ -251,13 +251,13 @@ capy::task<> test_copy_out()
     request req;
     req.add_query("COPY copy_out_test TO STDOUT");
 
-    capy::test::write_sink sink;
+    capy::test::write_stream out;
     diagnostics diag;
 
     // The function makes has_ops_in_flight() return true
     static_cast<void>(co_await capy::when_all(
         [&]() -> capy::task<capy::results<>> {
-            auto [ec, rows] = co_await conn.copy_out(req, &sink, &diag);
+            auto [ec, rows] = co_await conn.copy_out(req, &out, &diag);
             if (check_success(ec, diag))
                 BOOST_TEST_EQ(rows, 2u);
             co_return {};

@@ -77,7 +77,8 @@ public:
             case any_request_message::kind::copy_data:
             {
                 // If the request triggers several Copy-out's, this hands incorrect
-                // data to the out stream. But this is OK because we never signal EOF.
+                // data to the out stream. This is probably OK.
+                // TODO: review this
                 auto data = msg.get_copy_data().data;
                 buffs_->emplace_back(data.data(), data.size());
                 break;

@@ -5,10 +5,11 @@
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
 
-#include <boost/capy/buffers.hpp>
 #include <boost/capy/concept/const_buffer_sequence.hpp>
+#include <boost/capy/concept/write_stream.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
+#include <boost/capy/test/write_stream.hpp>
 #include <boost/capy/when_all.hpp>
 #include <boost/core/lightweight_test.hpp>
 #include <boost/corosio/delay.hpp>
@@ -20,10 +21,9 @@
 #include <string>
 #include <string_view>
 #include <system_error>
+#include <utility>
 #include <vector>
 
-#include "nativepg/capy-stub/concept/write_sink.hpp"
-#include "nativepg/capy-stub/test/write_sink.hpp"
 #include "nativepg/client_errc.hpp"
 #include "nativepg/connection.hpp"
 #include "nativepg/extended_error.hpp"
@@ -80,18 +80,17 @@ capy::task<> test_success()
     request req;
     req.add_query("COPY copy_out_test TO STDOUT");
 
-    capy::test::write_sink sink;
+    capy::test::write_stream out;
     diagnostics diag;
 
     // Run the copy
-    auto [ec, rows] = co_await conn.copy_out(req, &sink, &diag);
+    auto [ec, rows] = co_await conn.copy_out(req, &out, &diag);
     if (!check_success(ec, diag))
         co_return;
 
     // Check
     BOOST_TEST_EQ(rows, 3u);
-    BOOST_TEST_EQ(sink.data(), "1\tone\n2\ttwo\n3\tthree\n"sv);
-    BOOST_TEST(sink.eof_called());
+    BOOST_TEST_EQ(out.data(), "1\tone\n2\ttwo\n3\tthree\n"sv);
 
     co_await check_connection_usable(conn);
 }
@@ -108,18 +107,17 @@ capy::task<> test_no_data()
     request req;
     req.add_query("COPY copy_out_test TO STDOUT");
 
-    capy::test::write_sink sink;
+    capy::test::write_stream out;
     diagnostics diag;
 
     // Run the copy
-    auto [ec, rows] = co_await conn.copy_out(req, &sink, &diag);
+    auto [ec, rows] = co_await conn.copy_out(req, &out, &diag);
     if (!check_success(ec, diag))
         co_return;
 
     // The copy succeeded, and copied nothing
     BOOST_TEST_EQ(rows, 0u);
-    BOOST_TEST_EQ(sink.data(), std::string_view());
-    BOOST_TEST(sink.eof_called());
+    BOOST_TEST_EQ(out.data(), std::string_view());
 
     co_await check_connection_usable(conn);
 }
@@ -135,11 +133,13 @@ capy::task<> test_big_data()
     request req;
     req.add_query("COPY (SELECT i, repeat('x', 100) FROM generate_series(1, 5000) i) TO STDOUT");
 
-    capy::test::write_sink sink;
+    // The stream only accepts a small amount of data per write,
+    // so each batch requires several writes
+    capy::test::write_stream out{{}, 512u};
     diagnostics diag;
 
     // Run the copy
-    auto [ec, rows] = co_await conn.copy_out(req, &sink, &diag);
+    auto [ec, rows] = co_await conn.copy_out(req, &out, &diag);
     if (!check_success(ec, diag))
         co_return;
 
@@ -151,8 +151,7 @@ capy::task<> test_big_data()
 
     // The copy succeeded
     BOOST_TEST_EQ(rows, 5000u);
-    BOOST_TEST_EQ(sink.data(), expected.view());
-    BOOST_TEST(sink.eof_called());
+    BOOST_TEST_EQ(out.data(), expected.view());
 
     co_await check_connection_usable(conn);
 }
@@ -175,62 +174,41 @@ capy::task<> test_request_with_other_commands()
     req.add_query("COPY copy_out_test TO STDOUT");
     req.add_query("SELECT 'after' AS value");
 
-    capy::test::write_sink sink;
+    capy::test::write_stream out;
 
     diagnostics diag;
-    auto [ec, rows] = co_await conn.copy_out(req, &sink, &diag);
+    auto [ec, rows] = co_await conn.copy_out(req, &out, &diag);
     if (!check_success(ec, diag))
         co_return;
 
     // Check
     BOOST_TEST_EQ(rows, 3u);  // not affected by the surrounding statements
-    BOOST_TEST_EQ(sink.data(), expected_copy_data);
-    BOOST_TEST(sink.eof_called());
+    BOOST_TEST_EQ(out.data(), expected_copy_data);
 
     co_await check_connection_usable(conn);
 }
 
-// A sink that returns to the event loop before consuming the buffers it is given
-class yielding_sink
+// A stream that returns to the event loop before consuming the buffers it is given
+class yielding_stream
 {
-    capy::test::write_sink sink_;
+    capy::test::write_stream stream_;
 
 public:
-    capy::test::write_sink& get() { return sink_; }
-
-    template <capy::ConstBufferSequence ConstBufferSeq>
-    capy::task<capy::results<std::size_t>> write(ConstBufferSeq buffers)
-    {
-        static_cast<void>(co_await corosio::delay(1ms));
-        co_return co_await sink_.write(std::move(buffers));
-    }
+    capy::test::write_stream& get() { return stream_; }
 
     template <capy::ConstBufferSequence ConstBufferSeq>
     capy::task<capy::results<std::size_t>> write_some(ConstBufferSeq buffers)
     {
         static_cast<void>(co_await corosio::delay(1ms));
-        co_return co_await sink_.write_some(std::move(buffers));
-    }
-
-    template <capy::ConstBufferSequence ConstBufferSeq>
-    capy::task<capy::results<std::size_t>> write_eof(ConstBufferSeq buffers)
-    {
-        static_cast<void>(co_await corosio::delay(1ms));
-        co_return co_await sink_.write_eof(std::move(buffers));
-    }
-
-    capy::task<capy::results<>> write_eof()
-    {
-        static_cast<void>(co_await corosio::delay(1ms));
-        co_return co_await sink_.write_eof();
+        co_return co_await stream_.write_some(std::move(buffers));
     }
 };
-static_assert(capy::WriteSink<yielding_sink>);
+static_assert(capy::WriteStream<yielding_stream>);
 
 // Regression test: requests multiplexed after a Copy-out don't cause use-after-free.
-// This can happen because sinks are asynchronous. The multiplexer allows subsequent readers
-// immediately after the last RFQ is read. If we are not careful, the next read operation
-// might invalidate data that the sink hasn't consumed yet.
+// This can happen because writing to the output stream is asynchronous. The multiplexer
+// allows subsequent readers immediately after the last RFQ is read. If we are not careful,
+// the next read operation might invalidate data that the stream hasn't consumed yet.
 capy::task<> test_multiplexing()
 {
     // Setup
@@ -249,17 +227,16 @@ capy::task<> test_multiplexing()
             request req;
             req.add_query("COPY copy_out_test TO STDOUT");
 
-            yielding_sink sink;
+            yielding_stream out;
             diagnostics diag;
 
-            auto [ec, rows] = co_await conn.copy_out(req, &sink, &diag);
+            auto [ec, rows] = co_await conn.copy_out(req, &out, &diag);
             if (!check_success(ec, diag))
                 co_return {};
 
             // The copy data survived the second request reading over the buffer it lived in
             BOOST_TEST_EQ(rows, 3u);
-            BOOST_TEST_EQ(sink.get().data(), expected_copy_data);
-            BOOST_TEST(sink.get().eof_called());
+            BOOST_TEST_EQ(out.get().data(), expected_copy_data);
 
             co_return {};
         }(),
@@ -300,20 +277,19 @@ capy::task<> test_server_error()
     request req;
     req.add_query("COPY copy_out_does_not_exist TO STDOUT");
 
-    capy::test::write_sink sink;
+    capy::test::write_stream out;
     diagnostics diag;
 
     // Run the copy
-    auto [ec, rows] = co_await conn.copy_out(req, &sink, &diag);
+    auto [ec, rows] = co_await conn.copy_out(req, &out, &diag);
 
     // The server's error is reported
     test_cond_eq(ec, sqlstate_cond::undefined_table);
     test_string_contains(diag.message(), "copy_out_does_not_exist");
 
-    // The copy never started, and a failed transfer doesn't finalize the sink
+    // The copy never started, so nothing was written
     BOOST_TEST_EQ(rows, 0u);
-    BOOST_TEST_EQ(sink.data(), std::string_view());
-    BOOST_TEST_NOT(sink.eof_called());
+    BOOST_TEST_EQ(out.data(), std::string_view());
 
     // A rejected request is not a protocol error
     co_await check_connection_usable(conn);
@@ -329,20 +305,18 @@ capy::task<> test_server_error_mid_copy()
     request req;
     req.add_query("COPY (SELECT repeat('x', 100), 0 / (1000 - i) FROM generate_series(1, 5000) i) TO STDOUT");
 
-    capy::test::write_sink sink;
+    capy::test::write_stream out;
     diagnostics diag;
 
     // Run the copy
-    auto [ec, rows] = co_await conn.copy_out(req, &sink, &diag);
+    auto [ec, rows] = co_await conn.copy_out(req, &out, &diag);
 
     // The server's error is reported
     test_cond_eq(ec, sqlstate_cond::division_by_zero);
     BOOST_TEST_NOT(diag.message().empty());
 
-    // What data reached the sink is unspecified.
-    // The sink is not finalized.
+    // What data reached the stream is unspecified
     BOOST_TEST_EQ(rows, 0u);
-    BOOST_TEST_NOT(sink.eof_called());
 
     // A failed copy is not a protocol error
     co_await check_connection_usable(conn);
@@ -358,11 +332,11 @@ capy::task<> test_zero_copies()
     request req;
     req.add_query("SELECT 'value' AS value");
 
-    capy::test::write_sink sink;
+    capy::test::write_stream out;
     diagnostics diag;
 
     // Run the copy
-    auto [ec, rows] = co_await conn.copy_out(req, &sink, &diag);
+    auto [ec, rows] = co_await conn.copy_out(req, &out, &diag);
 
     // The request succeeded, but it's not doing what the user wants
     BOOST_TEST_EQ(ec, std::error_code(client_errc::incompatible_response_type));
@@ -370,8 +344,7 @@ capy::task<> test_zero_copies()
 
     // Nothing was ever transferred
     BOOST_TEST_EQ(rows, 0u);
-    BOOST_TEST_EQ(sink.data(), std::string_view());
-    BOOST_TEST_NOT(sink.eof_called());
+    BOOST_TEST_EQ(out.data(), std::string_view());
 
     co_await check_connection_usable(conn);
 }
@@ -393,58 +366,39 @@ capy::task<> test_two_copies()
     req.add_query("COPY copy_out_test TO STDOUT");
     req.add_query("COPY copy_out_test TO STDOUT");
 
-    capy::test::write_sink sink;
+    capy::test::write_stream out;
     diagnostics diag;
 
     // Run the copy
-    auto [ec, rows] = co_await conn.copy_out(req, &sink, &diag);
+    auto [ec, rows] = co_await conn.copy_out(req, &out, &diag);
 
     // The request succeeded, but it's not doing what the user wants
     BOOST_TEST_EQ(ec, std::error_code(client_errc::incompatible_response_type));
     BOOST_TEST_EQ(rows, 0u);
 
-    // The transfer never completed. How much of the first copy reached the sink is unspecified
-    BOOST_TEST_NOT(sink.eof_called());
+    // The transfer never completed. How much of the first copy reached the stream is unspecified
 
     co_await check_connection_usable(conn);
 }
 
-// The error reported by failing_sink
-const std::error_code sink_error = std::make_error_code(std::errc::io_error);
+// The error reported by failing_stream
+const std::error_code stream_error = std::make_error_code(std::errc::io_error);
 
-// A WriteSink that fails on every write.
+// A WriteStream that fails on every write.
 // fuse does not allow injecting individual errors
-class failing_sink
+class failing_stream
 {
-    capy::test::write_sink sink_;
-
 public:
-    capy::test::write_sink& get() { return sink_; }
-
     template <capy::ConstBufferSequence ConstBufferSeq>
-    capy::task<capy::results<std::size_t>> write(ConstBufferSeq)
+    capy::task<capy::results<std::size_t>> write_some(ConstBufferSeq)
     {
-        co_return {sink_error, 0u};
+        co_return {stream_error, 0u};
     }
-
-    template <capy::ConstBufferSequence ConstBufferSeq>
-    capy::task<capy::results<std::size_t>> write_some(ConstBufferSeq buffers)
-    {
-        return write(std::move(buffers));
-    }
-
-    template <capy::ConstBufferSequence ConstBufferSeq>
-    capy::task<capy::results<std::size_t>> write_eof(ConstBufferSeq buffers)
-    {
-        return write(std::move(buffers));
-    }
-
-    capy::task<capy::results<>> write_eof() { co_return co_await sink_.write_eof(); }
 };
-static_assert(capy::WriteSink<failing_sink>);
+static_assert(capy::WriteStream<failing_stream>);
 
-// The sink fails while the server is sending us data
-capy::task<> test_sink_error()
+// Writing to the output stream fails while the server is sending us data
+capy::task<> test_stream_error()
 {
     // Setup
     auto conn = co_await establish_connection();
@@ -454,19 +408,18 @@ capy::task<> test_sink_error()
     request req;
     req.add_query("COPY (SELECT i, repeat('x', 100) FROM generate_series(1, 5000) i) TO STDOUT");
 
-    failing_sink sink;
+    failing_stream out;
     diagnostics diag;
 
     // Run the copy
-    auto [ec, rows] = co_await conn.copy_out(req, &sink, &diag);
+    auto [ec, rows] = co_await conn.copy_out(req, &out, &diag);
 
-    // The sink's error is reported
-    BOOST_TEST_EQ(ec, sink_error);
+    // The stream's error is reported
+    BOOST_TEST_EQ(ec, stream_error);
     BOOST_TEST(diag.message().empty());
 
-    // A failed transfer doesn't finalize the sink
+    // The transfer never completed
     BOOST_TEST_EQ(rows, 0u);
-    BOOST_TEST_NOT(sink.get().eof_called());
 
     co_await check_connection_usable(conn);
 }
@@ -485,7 +438,7 @@ int main()
     run_coroutine_test(test_server_error_mid_copy());
     run_coroutine_test(test_zero_copies());
     run_coroutine_test(test_two_copies());
-    run_coroutine_test(test_sink_error());
+    run_coroutine_test(test_stream_error());
 
     return boost::report_errors();
 }

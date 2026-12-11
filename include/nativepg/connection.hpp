@@ -155,7 +155,7 @@ public:
     ///     and diag is populated. Sending data stops as soon as the error is noticed.
     ///     The connection is left usable.
     ///   - If reading from input_data fails, the transfer is aborted by sending a CopyFail containing
-    ///     the error's message, and the error reported by source is returned.
+    ///     the error's message, and the error reported by the read is returned.
     ///     The connection is left usable.
     ///   - If the connection hasn't been established, fails with not_connected.
     ///   - If the transport fails, the relevant error is returned. The connection

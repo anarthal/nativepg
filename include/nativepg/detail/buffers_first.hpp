@@ -20,6 +20,7 @@ using buffers_first_type = boost::container::static_vector<boost::capy::const_bu
 
 // Returns the first buffers_first_max_size buffers in the given sequence,
 // or all of them, if the sequence contains less.
+// TODO: I don't love having static_vector in a public header
 template <boost::capy::ConstBufferSequence Buffers>
 buffers_first_type buffers_first(Buffers&& buffs)
 {

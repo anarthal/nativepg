@@ -354,6 +354,63 @@ capy::task<> test_stream_error()
     co_await check_connection_usable(conn);
 }
 
+// A ReadStream that reports EOF in the same read that delivers the last chunk
+// of data. The ReadStream contract allows this: a read may complete with
+// (ec, n), with n > 0, as long as n < buffer_size(buffers)
+class eof_with_data_stream
+{
+    capy::test::read_stream stream_{{}, 8u};  // max 8 bytes per read
+
+public:
+    eof_with_data_stream() { stream_.provide("1\tone\n2\ttwo\n3\tthree\n"); }
+
+    template <capy::MutableBufferSequence Buffers>
+    capy::task<capy::results<std::size_t>> read_some(Buffers buffs)
+    {
+        auto [ec, n] = co_await stream_.read_some(buffs);
+        if (ec)
+            co_return {ec, n};
+
+        // If we just handed out the last bytes, report EOF right away,
+        // instead of waiting for the next read
+        co_return {stream_.available() == 0u ? capy::error::eof : std::error_code(), n};
+    }
+};
+
+// The stream reports EOF together with the last chunk of data.
+capy::task<> test_eof_with_data()
+{
+    // Setup
+    auto conn = co_await establish_connection();
+
+    if (!co_await checked_exec(conn, "CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)"))
+        co_return;
+
+    // Run the copy
+    request req;
+    req.add_query("COPY copy_in_test FROM STDIN");
+
+    eof_with_data_stream input;
+
+    diagnostics diag;
+    auto [ec, rows] = co_await conn.copy_in(req, &input, &diag);
+    if (!check_success(ec, diag))
+        co_return;
+
+    // The server reports how many rows it copied
+    BOOST_TEST_EQ(rows, 3u);
+
+    // No row was dropped
+    const row_copy expected[] = {
+        {.id = 1, .name = "one"  },
+        {.id = 2, .name = "two"  },
+        {.id = 3, .name = "three"},
+    };
+    co_await check_copy_rows(conn, expected);
+
+    co_await check_connection_usable(conn);
+}
+
 }  // namespace
 
 int main()
@@ -367,6 +424,7 @@ int main()
     run_coroutine_test(test_request_without_copies());
     run_coroutine_test(test_request_with_two_copies());
     run_coroutine_test(test_stream_error());
+    run_coroutine_test(test_eof_with_data());
 
     return boost::report_errors();
 }

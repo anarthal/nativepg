@@ -31,8 +31,9 @@
 
 #include "nativepg/capy-stub/io/any_buffer_source.hpp"
 #include "nativepg/client_errc.hpp"
-#include "nativepg/connection.hpp"
 #include "nativepg/connect_params.hpp"
+#include "nativepg/connection.hpp"
+#include "nativepg/detail/buffers_first.hpp"
 #include "nativepg/detail/exec_state_impl.hpp"
 #include "nativepg/encoding.hpp"
 #include "nativepg/exclusivity.hpp"
@@ -486,7 +487,7 @@ struct detail::connection_impl
     {
         // This has write_some semantics.
         // We clamp the input buffer sequence to this size.
-        constexpr std::size_t max_input_buffers = 13u;
+        constexpr std::size_t max_input_buffers = detail::buffers_first_max_size;
 
         // Buffer overhead is, at most, 3: 2 frame headers, and one
         // intermediate buffer split into two
@@ -864,8 +865,7 @@ struct detail::connection_impl
     }
 };
 
-connection::connection(capy::execution_context& ctx)
-    : impl_(std::make_unique<detail::connection_impl>(ctx))
+connection::connection(capy::execution_context& ctx) : impl_(std::make_unique<detail::connection_impl>(ctx))
 {
 }
 
@@ -969,7 +969,7 @@ capy::task<capy::results<std::uint64_t>> connection::copy_out(
 
 capy::task<capy::results<std::size_t>> connection::write_some_copy_data_impl(
     exec_state& st,
-    std::span<const capy::const_buffer> buffers
+    detail::buffers_first_type buffers
 )
 {
     return impl_->write_some_copy_data(detail::exec_state_access::get_impl(st), buffers);

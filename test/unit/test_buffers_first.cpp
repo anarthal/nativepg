@@ -5,22 +5,28 @@
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
 
+#include <boost/assert/source_location.hpp>
 #include <boost/capy/buffers.hpp>
 #include <boost/core/lightweight_test.hpp>
 
 #include <array>
 #include <cstddef>
+#include <iostream>
 #include <list>
+#include <ostream>
+#include <ranges>
 #include <span>
 #include <vector>
 
 #include "nativepg/detail/buffers_first.hpp"
+#include "test_utils/test_range_eq.hpp"
 
 using boost::capy::const_buffer;
 using boost::capy::mutable_buffer;
 using nativepg::detail::buffers_first;
 using nativepg::detail::buffers_first_max_size;
 using nativepg::detail::buffers_first_type;
+using namespace nativepg::test;
 
 namespace {
 
@@ -41,16 +47,32 @@ std::vector<const_buffer> make_test_buffers(std::size_t n)
     return res;
 }
 
-void check_buffers(const buffers_first_type& actual, std::span<const const_buffer> expected)
+// const_buffer has neither operator== nor operator<<
+struct buffer_wrapper
 {
-    BOOST_TEST_EQ(actual.size(), expected.size());
-    if (actual.size() != expected.size())
-        return;
-    for (std::size_t i = 0u; i < actual.size(); ++i)
+    const_buffer b;
+
+    friend bool operator==(const buffer_wrapper& lhs, const buffer_wrapper& rhs)
     {
-        BOOST_TEST_EQ(actual[i].data(), expected[i].data());
-        BOOST_TEST_EQ(actual[i].size(), expected[i].size());
+        return lhs.b.data() == rhs.b.data() && lhs.b.size() == rhs.b.size();
     }
+    friend std::ostream& operator<<(std::ostream& os, const buffer_wrapper& v)
+    {
+        return os << "{ " << v.b.data() << ", " << v.b.size() << " }";
+    }
+};
+
+constexpr auto as_printable_buffers = std::ranges::views::transform([](const_buffer b) {
+    return buffer_wrapper{b};
+});
+
+bool check_buffers(
+    const buffers_first_type& actual,
+    std::span<const const_buffer> expected,
+    boost::source_location loc = BOOST_CURRENT_LOCATION
+)
+{
+    return test_range_eq(actual | as_printable_buffers, expected | as_printable_buffers, loc);
 }
 
 // A single buffer is a valid (one element) buffer sequence
@@ -81,7 +103,8 @@ void test_range_below_max()
     for (std::size_t n = 1u; n < buffers_first_max_size; ++n)
     {
         auto buffs = make_test_buffers(n);
-        check_buffers(buffers_first(buffs), buffs);
+        if (!check_buffers(buffers_first(buffs), buffs))
+            std::cerr << "  Called with n = " << n << std::endl;
     }
 }
 
@@ -95,13 +118,12 @@ void test_range_exactly_max()
 // Ranges with more elements than the maximum get truncated
 void test_range_above_max()
 {
-    for (std::size_t n : {buffers_first_max_size + 1u, buffers_first_max_size + 2u, std::size_t(100)})
+    for (std::size_t n : {buffers_first_max_size + 1u, buffers_first_max_size + 2u, std::size_t(30)})
     {
         auto buffs = make_test_buffers(n);
-        check_buffers(
-            buffers_first(buffs),
-            std::span<const const_buffer>(buffs).first(buffers_first_max_size)
-        );
+        auto expected = std::span<const const_buffer>(buffs).first(buffers_first_max_size);
+        if (!check_buffers(buffers_first(buffs), expected))
+            std::cerr << "  Called with n = " << n << std::endl;
     }
 }
 

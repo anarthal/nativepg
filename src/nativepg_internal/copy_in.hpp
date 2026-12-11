@@ -205,22 +205,29 @@ inline boost::capy::task<boost::capy::results<>> run_copy(
 
         // Get more data
         auto [read_ec, bytes] = co_await input_data.read_some(boost::capy::make_buffer(buffer));
-        if (read_ec == boost::capy::cond::eof)
-            co_return co_await conn.write_copy_done(st);
-        if (read_ec)
+        if (read_ec && read_ec != boost::capy::cond::eof)
         {
+            // The stream reported a transport error
             copy_ec = read_ec;
             co_return co_await conn.write_copy_fail(st, read_ec.message());
         }
 
-        // Write it. Writing it completely guarantees that we
-        // leave the connection in a clean state upon success (no partial frames)
-        auto [ec, bytes_written] = co_await boost::capy::write(
-            adaptor,
-            boost::capy::make_buffer(std::span(buffer).first(bytes))
-        );
-        if (ec)
-            co_return {ec};  // Errors are fatal
+        // We got some bytes. Note that bytes + EOF is legal
+        if (bytes > 0u)
+        {
+            // Write them. Writing them completely guarantees that we
+            // leave the connection in a clean state upon success (no partial frames)
+            auto [ec, bytes_written] = co_await boost::capy::write(
+                adaptor,
+                boost::capy::make_buffer(buffer, bytes)
+            );
+            if (ec)
+                co_return {ec};  // Errors are fatal
+        }
+
+        // Did we get an EOF?
+        if (read_ec == boost::capy::cond::eof)
+            co_return co_await conn.write_copy_done(st);
     }
 }
 

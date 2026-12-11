@@ -5,22 +5,16 @@
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
 
-#include <boost/capy/buffers.hpp>
-#include <boost/capy/ex/immediate.hpp>
 #include <boost/capy/ex/run_async.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
-#include <boost/capy/write.hpp>
 #include <boost/corosio/file_base.hpp>
 #include <boost/corosio/io_context.hpp>
 #include <boost/corosio/stream_file.hpp>
 
-#include <cstddef>
 #include <iostream>
 #include <system_error>
-#include <utility>
 
-#include "nativepg/capy-stub/concept/write_sink.hpp"
 #include "nativepg/connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
@@ -28,40 +22,6 @@
 using namespace nativepg;
 namespace capy = boost::capy;
 namespace corosio = boost::corosio;
-
-namespace {
-
-class file_sink
-{
-    corosio::stream_file file_;
-
-public:
-    explicit file_sink(corosio::stream_file f) noexcept : file_(std::move(f)) {}
-
-    template <capy::ConstBufferSequence Buffers>
-    auto write_some(Buffers&& buffs)
-    {
-        return file_.write_some(std::forward<Buffers>(buffs));
-    }
-
-    template <capy::ConstBufferSequence Buffers>
-    capy::task<capy::results<std::size_t>> write(Buffers&& buffs)
-    {
-        return capy::write(file_, std::forward<Buffers>(buffs));
-    }
-
-    template <capy::ConstBufferSequence Buffers>
-    capy::task<capy::results<std::size_t>> write_eof(Buffers&& buffs)
-    {
-        return capy::write(file_, std::forward<Buffers>(buffs));
-    }
-
-    auto write_eof() { return capy::ready(); }
-};
-
-static_assert(capy::WriteSink<file_sink>);
-
-}  // namespace
 
 static void print_err(const char* prefix, std::error_code err, const diagnostics& diag)
 {
@@ -84,7 +44,8 @@ static capy::task<> co_main()
             corosio::file_base::write_only | corosio::file_base::create | corosio::file_base::truncate
         ))
     {
-        throw std::system_error(ec);
+        print_err("Error opening /tmp/data.tsv", ec, {});
+        co_return;
     }
 
     // Connect
@@ -104,7 +65,7 @@ static capy::task<> co_main()
     req.add_query("COPY myt TO STDOUT");
 
     // Run the copy
-    auto [ec, nrows] = co_await conn.copy_out(req, file_sink(std::move(file)), &diag);
+    auto [ec, nrows] = co_await conn.copy_out(req, &file, &diag);
     if (ec)
     {
         print_err("Error in COPY OUT", ec, diag);

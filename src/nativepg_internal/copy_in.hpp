@@ -28,6 +28,7 @@
 #include "nativepg/capy-stub/io/any_buffer_source.hpp"
 #include "nativepg/client_errc.hpp"
 #include "nativepg/connection.hpp"
+#include "nativepg/detail/buffers_first.hpp"
 #include "nativepg/exclusivity.hpp"
 #include "nativepg/exec_state.hpp"
 #include "nativepg/extended_error.hpp"
@@ -185,8 +186,8 @@ inline boost::capy::task<boost::capy::results<>> run_copy(
     std::error_code& copy_ec
 )
 {
-    // write_some_copy_data can write 12 buffers in one go
-    std::array<boost::capy::const_buffer, 12u> pull_storage;
+    // write_some_copy_data can write buffers_first_max_size buffers in one go
+    std::array<boost::capy::const_buffer, detail::buffers_first_max_size> pull_storage;
     copy_in_stream_adaptor adaptor{&conn, &st};
 
     while (true)

@@ -510,10 +510,6 @@ struct detail::connection_impl
         // In-flight operation accounting
         auto in_flight_guard = pending_ops_.scoped_notify_start();
 
-        // Clamp the input sequence
-        if (input_buffs.size() > max_input_buffers)
-            input_buffs = input_buffs.first(max_input_buffers);
-
         // Empty buffers are a no-op.
         // Special case required because we might be in the middle of
         // transferring a frame header

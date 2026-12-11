@@ -215,7 +215,10 @@ inline boost::capy::task<boost::capy::results<>> run_copy(
 
         // Write it. Writing it completely guarantees that we
         // leave the connection in a clean state upon success (no partial frames)
-        auto [ec, bytes_written] = co_await boost::capy::write(adaptor, boost::capy::make_buffer(buffer));
+        auto [ec, bytes_written] = co_await boost::capy::write(
+            adaptor,
+            boost::capy::make_buffer(std::span(buffer).first(bytes))
+        );
         if (ec)
             co_return {ec};  // Errors are fatal
     }

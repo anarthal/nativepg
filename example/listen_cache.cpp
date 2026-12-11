@@ -35,8 +35,8 @@
 #include <utility>
 #include <vector>
 
-#include "nativepg/connection.hpp"
 #include "nativepg/connect_params.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/notification_vector.hpp"
 #include "nativepg/request.hpp"
@@ -46,6 +46,7 @@
 
 // Shows how to implement a listener that keeps a real-time
 // up-to-date cache of a certain table.
+// TODO: port this to use the board game database, instead
 
 using namespace nativepg;
 namespace capy = boost::capy;

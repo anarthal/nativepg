@@ -1,0 +1,94 @@
+//
+// Copyright (c) 2025 Ruben Perez Hidalgo (rubenperez038 at gmail dot com)
+//
+// Distributed under the Boost Software License, Version 1.0. (See accompanying
+// file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
+//
+
+[#struct-row-type]
+= Using structs as row types
+
+In the xref:select-nulls.adoc[previous tutorial] we learnt how to handle `NULL` values.
+
+All our row types have been `std::tuple` so far.
+Tuples are flexible, but they identify fields by position,
+which gets unwieldy as soon as a query returns more than a couple of columns.
+This tutorial teaches how to use a {cpp} struct as a row type, instead.
+
+Our program is an evolution of the one in the previous tutorial:
+it retrieves a product from the xref:board-game-db.adoc[board game store database]
+by ID, and now prints its price, too. Recall the `products` table definition:
+
+[source,sql,indent=0]
+----
+include::example$db_setup.sql[tag=products]
+----
+
+== Declaring the row type
+
+Any struct can be used as a row type, as long as the library is told about its members:
+
+[source,cpp,indent=0]
+----
+include::example$struct_row_type.cpp[tag=row-type]
+----
+
+`BOOST_DESCRIBE_STRUCT` is a https://www.boost.org/libs/describe[Boost.Describe] annotation
+that generates the metadata the library needs to know which members your struct has.
+It should no longer be needed once compilers implement {cpp}26 reflection.
+
+Member types must be compatible with the fields your query returns,
+following the same rules we've been using for tuples.
+
+== Matching fields by name
+
+Struct members are matched to query fields by name:
+
+[source,cpp,indent=0]
+----
+include::example$struct_row_type.cpp[tag=query]
+----
+
+Every member in the struct must have a field with the same name in the query,
+or `exec` will fail with the cpp:client_errc[`client_errc::field_not_found`] error code.
+The reverse is not true: fields that don't match any member are ignored.
+
+Because matching happens by name, the order in which you declare your struct members
+does not need to match the order in which they appear in the query.
+
+If your schema follows a naming convention different from the one you want in {cpp},
+rename the fields in your query using `AS`. For instance, if the short name field
+had been declared using Pascal case, we could use:
+
+[source,sql]
+----
+SELECT "ShortName" AS short_name FROM products ...
+----
+
+== Reading the rows
+
+Everything else works like it did with tuples:
+
+[source,cpp,indent=0]
+----
+include::example$struct_row_type.cpp[tag=rows]
+----
+
+== When should I use tuples?
+
+As a rule of thumb, prefer structs them when your query returns
+several fields, and especially when you can reuse the mapping across queries.
+`std::tuple` remains a good choice for queries returning few or unnamed fields.
+For instance:
+
+[source,cpp,indent=0]
+----
+include::example$test_snippets.cpp[tag=count-products]
+----
+
+Congratulations, your row types are now self-documenting!
+The full source code is available at
+https://github.com/anarthal/nativepg/blob/master/example/struct_row_type.cpp[example/struct_row_type.cpp].
+
+In the xref:inserts.adoc[next tutorial] we will learn how to run statements
+that don't produce rows, like `INSERT`.

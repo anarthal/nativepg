@@ -10,9 +10,11 @@
 
 #include <boost/capy/buffers.hpp>
 #include <boost/capy/buffers/buffer_copy.hpp>
+#include <boost/capy/io/any_write_stream.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 #include <boost/capy/when_all.hpp>
+#include <boost/capy/write.hpp>
 #include <boost/container/small_vector.hpp>
 
 #include <algorithm>
@@ -23,7 +25,6 @@
 #include <span>
 #include <system_error>
 
-#include "nativepg/capy-stub/io/any_write_sink.hpp"
 #include "nativepg/client_errc.hpp"
 #include "nativepg/connection.hpp"
 #include "nativepg/exclusivity.hpp"
@@ -76,7 +77,7 @@ public:
             case any_request_message::kind::copy_data:
             {
                 // If the request triggers several Copy-out's, this hands incorrect
-                // data to the sink. But this is OK because we never signal EOF.
+                // data to the out stream. But this is OK because we never signal EOF.
                 auto data = msg.get_copy_data().data;
                 buffs_->emplace_back(data.data(), data.size());
                 break;
@@ -114,7 +115,7 @@ inline boost::capy::task<boost::capy::results<>> copy_out_reader(
     connection& conn,
     exec_state& st,
     copy_out_buffers& buffs,
-    boost::capy::any_write_sink& sink
+    boost::capy::any_write_stream& out_data
 )
 {
     while (true)
@@ -125,7 +126,7 @@ inline boost::capy::task<boost::capy::results<>> copy_out_reader(
             co_return {ec};
 
         // We've read the response in full, and no longer hold the reader turn.
-        // Because the sink is async, we need to copy the contents of the last
+        // Because the stream is async, we need to copy the contents of the last
         // buffers (we no longer hold the read turn, so other requests might invalidate the buffer).
         // TODO: I don't like this. This is a smell. Probably we should replace
         //   exclusivity by something like 'manual turns', where the user explicitly
@@ -138,15 +139,19 @@ inline boost::capy::task<boost::capy::results<>> copy_out_reader(
                 std::unique_ptr<unsigned char[]> tail_storage{new unsigned char[tail_size]};
                 boost::capy::mutable_buffer tail_buff{tail_storage.get(), tail_size};
                 boost::capy::buffer_copy(tail_buff, buffs);
-                if (auto [ec, bytes] = co_await sink.write(boost::capy::const_buffer(tail_buff)); ec)
+                if (auto [ec, bytes] = co_await boost::capy::write(out_data, tail_buff); ec)
                     co_return {ec};
             }
             co_return {};
         }
 
-        // Hand the batch to the sink. Empty batches are a no-op
+        // Hand the batch to the stream. Empty batches are a no-op
         // No lifetime problems here because we still own the read-side.
-        if (auto [ec, bytes] = co_await sink.write(std::span<const boost::capy::const_buffer>(buffs)); ec)
+        if (auto [ec, bytes] = co_await boost::capy::write(
+                out_data,
+                std::span<const boost::capy::const_buffer>(buffs)
+            );
+            ec)
             co_return {ec};
 
         buffs.clear();
@@ -157,7 +162,7 @@ inline boost::capy::task<boost::capy::results<std::uint64_t>> copy_out(
     connection& conn,
     op_counter& pending_ops,
     const request& req,
-    boost::capy::any_write_sink sink,
+    boost::capy::any_write_stream out_data,
     diagnostics* diag
 )
 {
@@ -181,10 +186,10 @@ inline boost::capy::task<boost::capy::results<std::uint64_t>> copy_out(
     // Run the reader and the writer in parallel. Running them in
     // sequence may deadlock for big requests (neither the server nor us
     // read because we are waiting for space in the write buffer).
-    // Reports transport and sink errors.
+    // Reports transport and output stream errors.
     auto [final_ec, writer_dummy, reader_dummy] = co_await boost::capy::when_all(
         conn.write_request(st),
-        copy_out_reader(conn, st, buffs, sink)
+        copy_out_reader(conn, st, buffs, out_data)
     );
     if (final_ec)
         co_return {final_ec, 0u};
@@ -202,11 +207,6 @@ inline boost::capy::task<boost::capy::results<std::uint64_t>> copy_out(
     // Did the request start exactly one Copy-out?
     if (handler.num_copies() != 1u)
         co_return {client_errc::incompatible_response_type, 0u};
-
-    // Inform the sink that we're done. We do this here
-    // because we want it done on success only.
-    if (auto [ec] = co_await sink.write_eof(); ec)
-        co_return {ec, 0u};
 
     co_return {std::error_code(), handler.rows()};
 }

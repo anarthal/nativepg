@@ -11,6 +11,7 @@
 #include <boost/capy/concept/const_buffer_sequence.hpp>
 #include <boost/capy/concept/executor.hpp>
 #include <boost/capy/ex/execution_context.hpp>
+#include <boost/capy/io/any_read_stream.hpp>
 #include <boost/capy/io/any_stream.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
@@ -23,7 +24,6 @@
 #include <string_view>
 #include <system_error>
 
-#include "nativepg/capy-stub/io/any_buffer_source.hpp"
 #include "nativepg/capy-stub/io/any_write_sink.hpp"
 #include "nativepg/connect_params.hpp"
 #include "nativepg/detail/buffers_first.hpp"
@@ -134,6 +134,7 @@ public:
     ///   - If the connection hasn't been established, fails with not_connected.
     boost::capy::task<boost::capy::results<>> receive(notification_vector& output);
 
+    // TODO: update this
     /// Runs a request containing a single COPY ... FROM STDIN, feeding the server
     ///   with the data produced by source.
     /// The request is executed using exclusivity::exclusive. Requests issued while
@@ -162,7 +163,7 @@ public:
     ///   Close the connection if this happens.
     boost::capy::task<boost::capy::results<std::uint64_t>> copy_in(
         const request& req,
-        boost::capy::any_buffer_source source,
+        boost::capy::any_read_stream input_data,
         diagnostics* diag = nullptr
     );
 

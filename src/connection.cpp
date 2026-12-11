@@ -11,6 +11,7 @@
 #include <boost/capy/cond.hpp>
 #include <boost/capy/error.hpp>
 #include <boost/capy/ex/execution_context.hpp>
+#include <boost/capy/io/any_read_stream.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 #include <boost/capy/when_all.hpp>
@@ -28,7 +29,6 @@
 #include <system_error>
 #include <utility>
 
-#include "nativepg/capy-stub/io/any_buffer_source.hpp"
 #include "nativepg/client_errc.hpp"
 #include "nativepg/connect_params.hpp"
 #include "nativepg/connection.hpp"
@@ -945,11 +945,11 @@ capy::task<capy::results<>> connection::exec(
 
 capy::task<capy::results<std::uint64_t>> connection::copy_in(
     const request& req,
-    capy::any_buffer_source source,
+    capy::any_read_stream input_data,
     diagnostics* diag
 )
 {
-    return detail::copy_in(*this, impl_->pending_ops_, req, std::move(source), diag);
+    return detail::copy_in(*this, impl_->pending_ops_, req, std::move(input_data), diag);
 }
 
 capy::task<capy::results<std::uint64_t>> connection::copy_out(

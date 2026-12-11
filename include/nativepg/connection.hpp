@@ -11,6 +11,7 @@
 #include <boost/capy/concept/const_buffer_sequence.hpp>
 #include <boost/capy/concept/executor.hpp>
 #include <boost/capy/ex/execution_context.hpp>
+#include <boost/capy/io/any_read_stream.hpp>
 #include <boost/capy/io/any_stream.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
@@ -23,7 +24,6 @@
 #include <string_view>
 #include <system_error>
 
-#include "nativepg/capy-stub/io/any_buffer_source.hpp"
 #include "nativepg/capy-stub/io/any_write_sink.hpp"
 #include "nativepg/connect_params.hpp"
 #include "nativepg/detail/buffers_first.hpp"
@@ -135,16 +135,18 @@ public:
     boost::capy::task<boost::capy::results<>> receive(notification_vector& output);
 
     /// Runs a request containing a single COPY ... FROM STDIN, feeding the server
-    ///   with the data produced by source.
+    ///   with data read from input_data.
     /// The request is executed using exclusivity::exclusive. Requests issued while
     ///   the operation is in-flight will wait until it completes.
     /// The request must trigger copy-in exactly once. Otherwise, it
     ///   fails with client_errc::incompatible_response_type.
-    /// source is pulled until it reports EOF, and the obtained data is transferred
+    /// Data is read from the input_data stream to a temporary buffer until it reports EOF
+    ///   (by reporting an error that compares equal to capy::cond::eof),
+    ///   and the obtained data is transferred
     ///   to the server. Data is never inspected - you should make sure that its
     ///   format matches the one expected by the server.
     /// The request and diagnostics objects must be kept alive until the operation
-    ///   completes. If source is non-owning, the object pointed-to by it should
+    ///   completes. If input_data is non-owning, the object pointed-to by it should
     ///   be kept alive, too.
     /// On success, returns the number of rows that the server reports having copied.
     /// Failure modes:
@@ -152,8 +154,8 @@ public:
     ///     doesn't exist, or a row has an invalid format), the server's error is reported,
     ///     and diag is populated. Sending data stops as soon as the error is noticed.
     ///     The connection is left usable.
-    ///   - If source fails, the transfer is aborted by sending a CopyFail containing
-    ///     the error's message, and the error reported by source is returned.
+    ///   - If reading from input_data fails, the transfer is aborted by sending a CopyFail containing
+    ///     the error's message, and the error reported by the read is returned.
     ///     The connection is left usable.
     ///   - If the connection hasn't been established, fails with not_connected.
     ///   - If the transport fails, the relevant error is returned. The connection
@@ -162,7 +164,7 @@ public:
     ///   Close the connection if this happens.
     boost::capy::task<boost::capy::results<std::uint64_t>> copy_in(
         const request& req,
-        boost::capy::any_buffer_source source,
+        boost::capy::any_read_stream input_data,
         diagnostics* diag = nullptr
     );
 

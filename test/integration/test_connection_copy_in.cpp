@@ -8,11 +8,11 @@
 #include <boost/assert.hpp>
 #include <boost/assert/source_location.hpp>
 #include <boost/capy/buffers.hpp>
-#include <boost/capy/buffers/make_buffer.hpp>
 #include <boost/capy/cond.hpp>
 #include <boost/capy/error.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
+#include <boost/capy/test/read_stream.hpp>
 #include <boost/core/lightweight_test.hpp>
 #include <boost/corosio/delay.hpp>
 #include <boost/describe/class.hpp>
@@ -25,7 +25,6 @@
 #include <system_error>
 #include <vector>
 
-#include "nativepg/capy-stub/test/buffer_source.hpp"
 #include "nativepg/client_errc.hpp"
 #include "nativepg/connection.hpp"
 #include "nativepg/extended_error.hpp"
@@ -60,8 +59,8 @@ BOOST_DESCRIBE_STRUCT(row_copy, (), (id, name))
 using boost::describe::operators::operator==;
 using boost::describe::operators::operator<<;
 
-// The error reported by failing_source
-const std::error_code source_error = std::make_error_code(std::errc::io_error);
+// The error reported by failing_stream
+const std::error_code stream_error = std::make_error_code(std::errc::io_error);
 
 // TODO: duplicated
 capy::task<> check_copy_rows(
@@ -78,7 +77,7 @@ capy::task<> check_copy_rows(
     test_range_eq(actual, expected, loc);
 }
 
-// The source is drained in several separate pull() calls,
+// The stream is drained in several separate read_some() calls,
 // and all the rows reach the server
 capy::task<> test_success()
 {
@@ -92,11 +91,11 @@ capy::task<> test_success()
     request req;
     req.add_query("COPY copy_in_test FROM STDIN");
 
-    capy::test::buffer_source source{{}, 8u};  // max 8 bytes per pull
-    source.provide("1\tone\n2\ttwo\n3\tthree\n");
+    capy::test::read_stream input{{}, 8u};  // max 8 bytes per read
+    input.provide("1\tone\n2\ttwo\n3\tthree\n");
 
     diagnostics diag;
-    auto [ec, rows] = co_await conn.copy_in(req, &source, &diag);
+    auto [ec, rows] = co_await conn.copy_in(req, &input, &diag);
     if (!check_success(ec, diag))
         co_return;
 
@@ -114,7 +113,7 @@ capy::task<> test_success()
     co_await check_connection_usable(conn);
 }
 
-// The source is empty
+// The stream is empty: it reports EOF on the first read
 capy::task<> test_success_no_data()
 {
     // Setup
@@ -127,10 +126,10 @@ capy::task<> test_success_no_data()
     request req;
     req.add_query("COPY copy_in_test FROM STDIN");
 
-    capy::test::buffer_source source;
+    capy::test::read_stream input;
 
     diagnostics diag;
-    auto [ec, rows] = co_await conn.copy_in(req, &source, &diag);
+    auto [ec, rows] = co_await conn.copy_in(req, &input, &diag);
     if (!check_success(ec, diag))
         co_return;
 
@@ -153,60 +152,60 @@ capy::task<> test_server_rejects_copy()
     request req;
     req.add_query("COPY copy_in_nonexistent FROM STDIN");
 
-    capy::test::buffer_source source;
-    source.provide("1\tone\n");
+    capy::test::read_stream input;
+    input.provide("1\tone\n");
 
     diagnostics diag;
-    auto [ec, rows] = co_await conn.copy_in(req, &source, &diag);
+    auto [ec, rows] = co_await conn.copy_in(req, &input, &diag);
 
     // The server's error is reported
     test_cond_eq(ec, sqlstate_cond::undefined_table);
     test_string_contains(diag.message(), "copy_in_nonexistent");
 
-    // We never got asked for data, so the source wasn't touched
-    BOOST_TEST_EQ(source.available(), 6u);
+    // We never got asked for data, so the stream wasn't touched
+    BOOST_TEST_EQ(input.available(), 6u);
 
     // A rejected request is not a protocol error
     co_await check_connection_usable(conn);
 }
 
+// Ensure that we do not keep sending data once we receive an error.
+// This stream keeps spitting data forever, and never reports EOF.
+// If we don't stop reading, the test will fail by timeout.
+// Note: can't be local to the test, since it has a member template
+class infinite_stream
+{
+    capy::test::read_stream stream_;
+
+public:
+    infinite_stream()
+    {
+        stream_.provide("1\tone\n2\ttwo\tthree\n");  // Malformed row
+    }
+
+    template <capy::MutableBufferSequence Buffers>
+    capy::task<capy::results<std::size_t>> read_some(Buffers buffs)
+    {
+        while (true)
+        {
+            // If we have something, return it
+            auto [ec, n] = co_await stream_.read_some(buffs);
+            if (ec != capy::cond::eof)
+                co_return {ec, n};
+
+            // Sleep for a brief period of time, to return to the event loop.
+            // yield does not seem to work here
+            static_cast<void>(co_await corosio::delay(1ms));
+
+            // Replenish the data
+            stream_.provide("more_data");
+        }
+    }
+};
+
 // The server rejects our data while we're sending it
 capy::task<> test_server_error_mid_copy()
 {
-    // Ensure that we do not keep sending data once we receive an error.
-    // This source keeps spitting data forever.
-    // If we don't stop pulling, the test will fail by timeout.
-    class infinite_source
-    {
-        capy::test::buffer_source source_;
-
-    public:
-        infinite_source()
-        {
-            source_.provide("1\tone\n2\ttwo\tthree\n");  // Malformed row
-        }
-
-        capy::task<capy::results<std::span<capy::const_buffer>>> pull(std::span<capy::const_buffer> dest)
-        {
-            while (true)
-            {
-                // If we have something, return it
-                auto [ec, res] = co_await source_.pull(dest);
-                if (ec != capy::cond::eof)
-                    co_return {ec, res};
-
-                // Sleep for a brief period of time, to return to the event loop.
-                // yield does not seem to work here
-                static_cast<void>(co_await corosio::delay(1ms));
-
-                // Replenish the data
-                source_.provide("more_data");
-            }
-        }
-
-        void consume(std::size_t n) noexcept { source_.consume(n); }
-    };
-
     // Setup
     auto conn = co_await establish_connection();
 
@@ -215,10 +214,10 @@ capy::task<> test_server_error_mid_copy()
 
     request req;
     req.add_query("COPY copy_in_test FROM STDIN");
-    infinite_source source;
+    infinite_stream input;
 
     diagnostics diag;
-    auto [ec, rows] = co_await conn.copy_in(req, &source, &diag);
+    auto [ec, rows] = co_await conn.copy_in(req, &input, &diag);
 
     // The server's error is reported
     test_cond_eq(ec, sqlstate_cond::bad_copy_file_format);
@@ -241,16 +240,16 @@ capy::task<> test_request_cannot_copy()
     request req;
     req.add_prepare("SELECT 1", "stmt_copy_in");
 
-    capy::test::buffer_source source;
-    source.provide("1\tone\n");
+    capy::test::read_stream input;
+    input.provide("1\tone\n");
 
     diagnostics diag;
-    auto [ec, rows] = co_await conn.copy_in(req, &source, &diag);
+    auto [ec, rows] = co_await conn.copy_in(req, &input, &diag);
 
     // The request is rejected before anything reaches the server
     BOOST_TEST_EQ(ec, std::error_code(client_errc::incompatible_response_type));
     BOOST_TEST(diag.message().empty());
-    BOOST_TEST_EQ(source.available(), 6u);
+    BOOST_TEST_EQ(input.available(), 6u);
 
     co_await check_connection_usable(conn);
 }
@@ -264,17 +263,17 @@ capy::task<> test_request_without_copies()
     request req;
     req.add_query("SELECT 1");
 
-    capy::test::buffer_source source;
-    source.provide("1\tone\n");
+    capy::test::read_stream input;
+    input.provide("1\tone\n");
 
     diagnostics diag;
-    auto [ec, rows] = co_await conn.copy_in(req, &source, &diag);
+    auto [ec, rows] = co_await conn.copy_in(req, &input, &diag);
 
     BOOST_TEST_EQ(ec, std::error_code(client_errc::incompatible_response_type));
     BOOST_TEST(diag.message().empty());
 
-    // We never got asked for data, so the source wasn't touched
-    BOOST_TEST_EQ(source.available(), 6u);
+    // We never got asked for data, so the stream wasn't touched
+    BOOST_TEST_EQ(input.available(), 6u);
 
     co_await check_connection_usable(conn);
 }
@@ -294,11 +293,11 @@ capy::task<> test_request_with_two_copies()
         "COPY copy_in_test FROM STDIN"
     );
 
-    capy::test::buffer_source source;
-    source.provide("1\tone\n");
+    capy::test::read_stream input;
+    input.provide("1\tone\n");
 
     diagnostics diag;
-    auto [ec, rows] = co_await conn.copy_in(req, &source, &diag);
+    auto [ec, rows] = co_await conn.copy_in(req, &input, &diag);
 
     BOOST_TEST_EQ(ec, std::error_code(client_errc::incompatible_response_type));
 
@@ -306,29 +305,28 @@ capy::task<> test_request_with_two_copies()
     co_await check_connection_usable(conn);
 }
 
-// The source fails while we're transferring data
-capy::task<> test_source_error()
+// A ReadStream that delivers data for a number of reads, and then fails
+// fuse does not allow injecting individual errors
+class failing_stream
 {
-    // A BufferSource that delivers data for a number of pulls, and then fails
-    // fuse does not allow injecting individual errors
-    class failing_source
+    capy::test::read_stream stream_{{}, 8u};
+    int remaining_reads_{1};
+
+public:
+    failing_stream() { stream_.provide("1\tone\n"); }
+
+    template <capy::MutableBufferSequence Buffers>
+    capy::task<capy::results<std::size_t>> read_some(Buffers buffs)
     {
-        capy::test::buffer_source source_{{}, 8u};
-        int remaining_pulls_{1};
+        if (remaining_reads_-- == 0)
+            co_return {stream_error, 0u};
+        co_return co_await stream_.read_some(buffs);
+    }
+};
 
-    public:
-        failing_source() { source_.provide("1\tone\n"); }
-
-        capy::task<capy::results<std::span<capy::const_buffer>>> pull(std::span<capy::const_buffer> dest)
-        {
-            if (remaining_pulls_-- == 0)
-                co_return {source_error, {}};
-            co_return co_await source_.pull(dest);
-        }
-
-        void consume(std::size_t n) noexcept { source_.consume(n); }
-    };
-
+// The stream fails while we're transferring data
+capy::task<> test_stream_error()
+{
     // Setup
     auto conn = co_await establish_connection();
 
@@ -338,21 +336,78 @@ capy::task<> test_source_error()
     request req;
     req.add_query("COPY copy_in_test FROM STDIN");
 
-    // The first pull succeeds, the second one fails
-    failing_source source;
+    // The first read succeeds, the second one fails
+    failing_stream input;
 
     diagnostics diag;
-    auto [ec, rows] = co_await conn.copy_in(req, &source, &diag);
+    auto [ec, rows] = co_await conn.copy_in(req, &input, &diag);
 
-    // The source's error is reported. The error that our CopyFail triggered
+    // The stream's error is reported. The error that our CopyFail triggered
     // in the server is an echo of this one, so it's not reported instead
-    BOOST_TEST_EQ(ec, source_error);
+    BOOST_TEST_EQ(ec, stream_error);
     BOOST_TEST(diag.message().empty());
 
     // The copy was aborted, so nothing was committed
     co_await check_copy_rows(conn, {});
 
     // Aborting a copy is not a protocol error
+    co_await check_connection_usable(conn);
+}
+
+// A ReadStream that reports EOF in the same read that delivers the last chunk
+// of data. The ReadStream contract allows this: a read may complete with
+// (ec, n), with n > 0, as long as n < buffer_size(buffers)
+class eof_with_data_stream
+{
+    capy::test::read_stream stream_{{}, 8u};  // max 8 bytes per read
+
+public:
+    eof_with_data_stream() { stream_.provide("1\tone\n2\ttwo\n3\tthree\n"); }
+
+    template <capy::MutableBufferSequence Buffers>
+    capy::task<capy::results<std::size_t>> read_some(Buffers buffs)
+    {
+        auto [ec, n] = co_await stream_.read_some(buffs);
+        if (ec)
+            co_return {ec, n};
+
+        // If we just handed out the last bytes, report EOF right away,
+        // instead of waiting for the next read
+        co_return {stream_.available() == 0u ? capy::error::eof : std::error_code(), n};
+    }
+};
+
+// The stream reports EOF together with the last chunk of data.
+capy::task<> test_eof_with_data()
+{
+    // Setup
+    auto conn = co_await establish_connection();
+
+    if (!co_await checked_exec(conn, "CREATE TEMPORARY TABLE copy_in_test (id INT, name TEXT)"))
+        co_return;
+
+    // Run the copy
+    request req;
+    req.add_query("COPY copy_in_test FROM STDIN");
+
+    eof_with_data_stream input;
+
+    diagnostics diag;
+    auto [ec, rows] = co_await conn.copy_in(req, &input, &diag);
+    if (!check_success(ec, diag))
+        co_return;
+
+    // The server reports how many rows it copied
+    BOOST_TEST_EQ(rows, 3u);
+
+    // No row was dropped
+    const row_copy expected[] = {
+        {.id = 1, .name = "one"  },
+        {.id = 2, .name = "two"  },
+        {.id = 3, .name = "three"},
+    };
+    co_await check_copy_rows(conn, expected);
+
     co_await check_connection_usable(conn);
 }
 
@@ -368,7 +423,8 @@ int main()
     run_coroutine_test(test_request_cannot_copy());
     run_coroutine_test(test_request_without_copies());
     run_coroutine_test(test_request_with_two_copies());
-    run_coroutine_test(test_source_error());
+    run_coroutine_test(test_stream_error());
+    run_coroutine_test(test_eof_with_data());
 
     return boost::report_errors();
 }

@@ -9,8 +9,10 @@
 #define NATIVEPG_COPY_IN_HPP
 
 #include <boost/capy/buffers.hpp>
+#include <boost/capy/buffers/make_buffer.hpp>
 #include <boost/capy/cond.hpp>
 #include <boost/capy/ex/async_event.hpp>
+#include <boost/capy/io/any_read_stream.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 #include <boost/capy/when_all.hpp>
@@ -25,10 +27,8 @@
 #include <system_error>
 #include <utility>
 
-#include "nativepg/capy-stub/io/any_buffer_source.hpp"
 #include "nativepg/client_errc.hpp"
 #include "nativepg/connection.hpp"
-#include "nativepg/detail/buffers_first.hpp"
 #include "nativepg/exclusivity.hpp"
 #include "nativepg/exec_state.hpp"
 #include "nativepg/extended_error.hpp"
@@ -181,13 +181,18 @@ struct copy_in_stream_adaptor
 inline boost::capy::task<boost::capy::results<>> run_copy(
     connection& conn,
     exec_state& st,
-    boost::capy::any_buffer_source& source,
+    boost::capy::any_read_stream& input_data,
     const copy_in_handler& handler,
     std::error_code& copy_ec
 )
 {
-    // write_some_copy_data can write buffers_first_max_size buffers in one go
-    std::array<boost::capy::const_buffer, detail::buffers_first_max_size> pull_storage;
+    // TODO: there are more efficient ways to do this.
+    //   We could read more data while we write data, in a circular buffer fashion.
+    // TODO: this should be safe because coroutine frames are allocated on the heap,
+    //   but it is not ideal. We should probably allow the user to configure this, at least.
+    //   Ideally providing a way to re-use buffer space.
+    std::array<std::byte, 8192u> buffer;
+
     copy_in_stream_adaptor adaptor{&conn, &st};
 
     while (true)
@@ -199,23 +204,30 @@ inline boost::capy::task<boost::capy::results<>> run_copy(
             co_return co_await conn.write_copy_fail(st, "aborted by the client after a server error");
 
         // Get more data
-        auto [pull_ec, buffs] = co_await source.pull(pull_storage);
-        if (pull_ec == boost::capy::cond::eof)
-            co_return co_await conn.write_copy_done(st);
-        if (pull_ec)
+        auto [read_ec, bytes] = co_await input_data.read_some(boost::capy::make_buffer(buffer));
+        if (read_ec && read_ec != boost::capy::cond::eof)
         {
-            copy_ec = pull_ec;
-            co_return co_await conn.write_copy_fail(st, pull_ec.message());
+            // The stream reported a transport error
+            copy_ec = read_ec;
+            co_return co_await conn.write_copy_fail(st, read_ec.message());
         }
 
-        // Write it. Writing it completely guarantees that we
-        // leave the connection in a clean state upon success (no partial frames)
-        auto [ec, bytes_written] = co_await boost::capy::write(adaptor, buffs);
-        if (ec)
-            co_return {ec};  // Errors are fatal
+        // We got some bytes. Note that bytes + EOF is legal
+        if (bytes > 0u)
+        {
+            // Write them. Writing them completely guarantees that we
+            // leave the connection in a clean state upon success (no partial frames)
+            auto [ec, bytes_written] = co_await boost::capy::write(
+                adaptor,
+                boost::capy::make_buffer(buffer, bytes)
+            );
+            if (ec)
+                co_return {ec};  // Errors are fatal
+        }
 
-        // We've fully written the bytes
-        source.consume(bytes_written);
+        // Did we get an EOF?
+        if (read_ec == boost::capy::cond::eof)
+            co_return co_await conn.write_copy_done(st);
     }
 }
 
@@ -224,7 +236,7 @@ inline boost::capy::task<boost::capy::results<>> run_copy(
 inline boost::capy::task<boost::capy::results<>> copy_in_writer(
     connection& conn,
     exec_state& st,
-    boost::capy::any_buffer_source& source,
+    boost::capy::any_read_stream& input_data,
     const copy_in_handler& handler,
     copy_in_channel& channel,
     std::error_code& copy_ec
@@ -245,7 +257,7 @@ inline boost::capy::task<boost::capy::results<>> copy_in_writer(
         {
             case copy_in_action::start_copy:
                 // Send data to the server
-                if (auto [ec] = co_await run_copy(conn, st, source, handler, copy_ec); ec)
+                if (auto [ec] = co_await run_copy(conn, st, input_data, handler, copy_ec); ec)
                     co_return {ec};
                 break;
             case copy_in_action::reject_copy:
@@ -282,7 +294,7 @@ inline boost::capy::task<boost::capy::results<std::uint64_t>> copy_in(
     connection& conn,
     op_counter& pending_ops,
     const request& req,
-    boost::capy::any_buffer_source source,
+    boost::capy::any_read_stream input_data,
     diagnostics* diag
 )
 {
@@ -308,7 +320,7 @@ inline boost::capy::task<boost::capy::results<std::uint64_t>> copy_in(
     // response is what keeps the connection usable
     std::error_code copy_ec;
     auto [final_ec, writer_dummy, reader_dummy] = co_await boost::capy::when_all(
-        copy_in_writer(conn, st, source, handler, channel, copy_ec),
+        copy_in_writer(conn, st, input_data, handler, channel, copy_ec),
         copy_in_reader(conn, st, channel)
     );
 

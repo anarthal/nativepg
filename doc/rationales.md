@@ -416,28 +416,16 @@ transitions to `write_status::copy_data`; otherwise, to `write_status::done`:
 
 ![write_status.svg](./write_status.svg)
 
-## In `connection`, `copy_in()` takes a `BufferSource`, but `copy_out()` takes a `WriteSink`. Why the asymmetry?
+## Why does `connection` own the read buffer, but not any write buffers?
 
-There is a general asymmetry between read and write operations regarding who owns buffer space.
-For write operations, the user owns the buffer (e.g. `request` owns a buffer, `write_some_copy_data`
-operates on a user-supplied buffer). On the other hand, the connection owns the read buffer,
-and read operations get views into it (e.g. all types passed to response handlers are views).
+Data to be written to the server (`request` and data for Copy-in mode)
+is owned by the user. Data read from the server is owned by the connection,
+which hands views to the user (via messages passed to `response_handler`).
+Why the asymmetry? Why not read Copy-out data into buffers provided by the user?
 
-`copy_in()` and `copy_out()` try to minimize copying. Whoever owns the data passes views to the
-consumer. With this in mind, we arrive at the design we have today:
-
-- If `copy_in()` had taken a `ReadSource`, it would need to allocate internal buffer
-  space, read from the source into this space, and then write the data to the server.
-  In many cases, this forces a copy. A `BufferSource` moves the buffering responsibility to the user,
-  potentially saving this copy.
-- If `copy_out()` had taken a `BufferSink`, it would need to copy the received bytes
-  into the buffer space provided by the sink. With the current architecture, this forces a copy.
-  A `WriteSink` acknowledges that we own the read buffer and allows zero-copy.
-
-_And why does the connection own the read buffer?_ Why not read `CopyData` messages
-into the buffer space provided by a `BufferSink`?
-
-This is viable, but it complicates the implementation a lot because:
+This is the simplest way to interact with the protocol.
+Reading into user-supplied buffers is possible,
+but complicates the implementation a lot because:
 
 - All messages sent by the server have headers containing their length and type.
   These are not part of the data stream and must be removed.

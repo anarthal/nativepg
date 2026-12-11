@@ -15,12 +15,21 @@
 
 namespace nativepg::detail {
 
-inline constexpr std::size_t buffers_first_max_size = 10u;
+inline constexpr std::size_t buffers_first_max_size = 13u;
 using buffers_first_type = boost::container::static_vector<boost::capy::const_buffer, buffers_first_max_size>;
 
-// TODO: implement
+// Returns the first buffers_first_max_size buffers in the given sequence,
+// or all of them, if the sequence contains less.
 template <boost::capy::ConstBufferSequence Buffers>
-buffers_first_type buffers_first(Buffers&& buffs);
+buffers_first_type buffers_first(Buffers&& buffs)
+{
+    buffers_first_type res;
+    auto it = boost::capy::begin(buffs);
+    const auto last = boost::capy::end(buffs);
+    for (; it != last && res.size() < buffers_first_max_size; ++it)
+        res.push_back(boost::capy::const_buffer(*it));
+    return res;
+}
 
 }  // namespace nativepg::detail
 

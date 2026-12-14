@@ -6,7 +6,6 @@
 //
 
 #include <boost/assert/source_location.hpp>
-#include <boost/capy/buffers/buffer_slice.hpp>
 #include <boost/capy/buffers/make_buffer.hpp>
 #include <boost/capy/cond.hpp>
 #include <boost/capy/error.hpp>
@@ -397,7 +396,21 @@ capy::task<> test_success_buffer_sequence()
     // Transfer all data
     for (std::size_t transferred = 0u; transferred < total_size;)
     {
-        auto slc = capy::buffer_slice(seq, transferred);
+        // Build the remaining sequence, skipping what was already transferred
+        std::vector<capy::const_buffer> slc;
+
+        std::size_t to_skip = transferred;
+        for (capy::const_buffer b : seq)
+        {
+            if (to_skip >= b.size())
+            {
+                to_skip -= b.size();
+                continue;
+            }
+            b += to_skip;
+            to_skip = 0u;
+            slc.push_back(b);
+        }
         auto [ec, bytes] = co_await conn.write_some_copy_data(st, slc);
         if (!BOOST_TEST_EQ(ec, std::error_code()))
             co_return;

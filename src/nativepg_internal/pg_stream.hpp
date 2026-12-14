@@ -57,7 +57,16 @@ public:
         // Disable Nagle's algorithm.
         // Must be done after async_connect because it re-opens the socket
         // for every candidate endpoint, discarding options.
-        co_return {sock_.set_option(boost::corosio::socket_option::no_delay(true))};
+        if (auto ec = sock_.set_option(boost::corosio::socket_option::no_delay(true)))
+        {
+            // Something went very wrong. Close the socket so an error
+            // here always means 'session not established'
+            sock_.close();
+            co_return {ec};
+        }
+
+        // Done
+        co_return {};
     }
 
     void close()

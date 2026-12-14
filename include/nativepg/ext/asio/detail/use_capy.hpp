@@ -172,8 +172,6 @@ private:
     }
 };
 
-}  // namespace nativepg::detail
-
 //----------------------------------------------------------
 //
 // use_capy_t - Completion token for Asio operations
@@ -209,6 +207,8 @@ struct use_capy_t
 /// Completion token instance for use with Asio async operations.
 inline constexpr use_capy_t use_capy;
 
+}  // namespace nativepg::detail
+
 //----------------------------------------------------------
 //
 // async_result specialization for use_capy_t
@@ -216,11 +216,11 @@ inline constexpr use_capy_t use_capy;
 //----------------------------------------------------------
 
 template <typename R, typename... Args>
-class boost::asio::async_result<use_capy_t, R(Args...)>
+class boost::asio::async_result<nativepg::detail::use_capy_t, R(Args...)>
 {
 public:
     template <typename Initiation, typename... InitArgs>
-    static auto initiate(Initiation&& initiation, use_capy_t, InitArgs&&... args)
+    static auto initiate(Initiation&& initiation, nativepg::detail::use_capy_t, InitArgs&&... args)
     {
         // Create a deferred_async_operation that stores initiation + args
         auto deferred_op = deferred_async_operation<

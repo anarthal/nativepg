@@ -58,7 +58,7 @@ public:
     // Waits until all operations have finished.
     boost::capy::task<boost::capy::results<>> wait()
     {
-        return boost::capy::wait_until(done_, [this]() { return count_ > 0u; });
+        return boost::capy::wait_until(done_, [this]() { return count_ == 0u; });
     }
 
     // Returns the number of operations that are in-flight

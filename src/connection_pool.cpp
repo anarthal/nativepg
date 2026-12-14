@@ -14,15 +14,18 @@
 
 #include "nativepg/connection.hpp"
 #include "nativepg/connection_pool.hpp"
+#include "nativepg/io_backend.hpp"
 #include "nativepg_internal/connection_pool/check_pool_params.hpp"
 #include "nativepg_internal/connection_pool/dedicated_pool.hpp"
 #include "nativepg_internal/connection_pool/multiplexed_pool.hpp"
+#include "nativepg_internal/corosio_io_backend.hpp"
 
 using namespace nativepg;
 
 struct nativepg::connection_pool::impl
 {
     pool_params params;
+    bound_io_backend backend;
     detail::dedicated_pool dedicated;
     detail::multiplexed_pool multiplexed;
 
@@ -33,8 +36,11 @@ struct nativepg::connection_pool::impl
         return std::move(params);
     }
 
-    impl(boost::capy::execution_context& ctx, pool_params&& in_params)
-        : params(check_and_return(std::move(in_params))), dedicated(ctx, &params), multiplexed(ctx, &params)
+    impl(bound_io_backend&& back, pool_params&& in_params)
+        : params(check_and_return(std::move(in_params))),
+          backend(std::move(back)),
+          dedicated(&backend, &params),
+          multiplexed(&backend, &params)
     {
     }
 
@@ -45,8 +51,13 @@ struct nativepg::connection_pool::impl
     }
 };
 
+connection_pool::connection_pool(bound_io_backend&& back, pool_params&& params)
+    : impl_(std::make_unique<impl>(std::move(back), std::move(params)))
+{
+}
+
 connection_pool::connection_pool(boost::capy::execution_context& ctx, pool_params&& params, int)
-    : impl_(std::make_unique<impl>(ctx, std::move(params)))
+    : connection_pool(bound_io_backend(detail::corosio_io_backend{}, ctx), std::move(params))
 {
 }
 

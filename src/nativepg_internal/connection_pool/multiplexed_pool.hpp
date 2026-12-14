@@ -27,6 +27,7 @@
 #include "nativepg/connection.hpp"
 #include "nativepg/connection_pool.hpp"
 #include "nativepg/extended_error.hpp"
+#include "nativepg/io_backend.hpp"
 #include "nativepg/notification_vector.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/response_handler.hpp"
@@ -46,20 +47,21 @@ class multiplexed_pool_node
     const pool_params* params_;
     connection conn_;
     multiplexed_pool_shared_state* st_;
+    const bound_io_backend* backend_;
 
     // TODO: duplicated
     auto do_connect()
     {
-        return run_with_timeout(conn_.connect(params_->transport), params_->connect_timeout);
+        return run_with_timeout(*backend_, conn_.connect(params_->transport), params_->connect_timeout);
     }
 
 public:
     multiplexed_pool_node(
-        boost::capy::execution_context& ctx,
+        const bound_io_backend* back,
         const pool_params* params,
         multiplexed_pool_shared_state& st
     )
-        : params_(params), conn_(ctx), st_(&st)
+        : params_(params), conn_(back->make_transport()), st_(&st), backend_(back)
     {
     }
 
@@ -134,7 +136,7 @@ public:
 
 class multiplexed_pool
 {
-    boost::capy::execution_context& ctx_;
+    const bound_io_backend* backend_;
     const pool_params& params_;
     pool_status status_{pool_status::initial};
     std::vector<multiplexed_pool_node> all_nodes_;  // code relies on this not re-allocating
@@ -147,7 +149,7 @@ class multiplexed_pool
         BOOST_ASSERT(all_nodes_.empty());
         all_nodes_.reserve(num_nodes);
         for (std::size_t i = 0u; i < num_nodes; ++i)
-            all_nodes_.emplace_back(ctx_, &params_, shared_st_);
+            all_nodes_.emplace_back(backend_, &params_, shared_st_);
     }
 
     std::vector<boost::capy::task<boost::capy::results<>>> make_node_tasks()
@@ -194,8 +196,8 @@ class multiplexed_pool
     }
 
 public:
-    multiplexed_pool(boost::capy::execution_context& ctx, const pool_params* params)
-        : ctx_(ctx), params_(*params)
+    multiplexed_pool(const bound_io_backend* back, const pool_params* params)
+        : backend_(back), params_(*params)
     {
     }
 

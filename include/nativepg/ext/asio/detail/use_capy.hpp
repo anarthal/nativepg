@@ -20,17 +20,13 @@
 #include <boost/capy/results.hpp>
 
 #include <coroutine>
-#include <cstddef>
 #include <memory>
 #include <optional>
 #include <stop_token>
 #include <type_traits>
 #include <utility>
 
-namespace net = boost::asio;
-namespace capy = boost::capy;
-
-namespace detail {
+namespace nativepg::detail {
 
 //----------------------------------------------------------
 //
@@ -40,12 +36,12 @@ namespace detail {
 
 struct cancel_bridge
 {
-    net::cancellation_signal signal;
+    boost::asio::cancellation_signal signal;
 
     struct handler
     {
-        net::cancellation_signal* sig;
-        void operator()() const noexcept { sig->emit(net::cancellation_type::terminal); }
+        boost::asio::cancellation_signal* sig;
+        void operator()() const noexcept { sig->emit(boost::asio::cancellation_type::terminal); }
     };
 
     std::optional<std::stop_callback<handler>> stop_cb;
@@ -69,25 +65,25 @@ struct result_type_for;
 template <>
 struct result_type_for<boost::system::error_code>
 {
-    using type = capy::results<>;
+    using type = boost::capy::results<>;
 };
 
 template <typename T1>
 struct result_type_for<boost::system::error_code, T1>
 {
-    using type = capy::results<std::decay_t<T1>>;
+    using type = boost::capy::results<std::decay_t<T1>>;
 };
 
 template <typename T1, typename T2>
 struct result_type_for<boost::system::error_code, T1, T2>
 {
-    using type = capy::results<std::decay_t<T1>, std::decay_t<T2>>;
+    using type = boost::capy::results<std::decay_t<T1>, std::decay_t<T2>>;
 };
 
 template <typename T1, typename T2, typename T3>
 struct result_type_for<boost::system::error_code, T1, T2, T3>
 {
-    using type = capy::results<std::decay_t<T1>, std::decay_t<T2>, std::decay_t<T3>>;
+    using type = boost::capy::results<std::decay_t<T1>, std::decay_t<T2>, std::decay_t<T3>>;
 };
 
 template <typename... Args>
@@ -114,7 +110,7 @@ public:
     bool await_ready() const noexcept { return false; }
 
     // tag::await_suspend[]
-    std::coroutine_handle<> await_suspend(std::coroutine_handle<> h, capy::await_context const* env)
+    std::coroutine_handle<> await_suspend(std::coroutine_handle<> h, boost::capy::await_context const* env)
     {
         cancel_ = std::make_shared<cancel_bridge>(env->stop_token);
 
@@ -131,7 +127,7 @@ public:
 
         try
         {
-            std::move(op_)(net::bind_cancellation_slot(cancel_->signal.slot(), std::move(handler)));
+            std::move(op_)(boost::asio::bind_cancellation_slot(cancel_->signal.slot(), std::move(handler)));
         }
         catch (...)
         {
@@ -176,7 +172,7 @@ private:
     }
 };
 
-}  // namespace detail
+}  // namespace nativepg::detail
 
 //----------------------------------------------------------
 //
@@ -196,11 +192,11 @@ private:
 
     @par Example
     @code
-    capy::task<> example(net::ip::tcp::socket& sock)
+    boost::capy::task<> example(boost::asio::ip::tcp::socket& sock)
     {
         char buf[1024];
         auto [ec, n] = co_await sock.async_read_some(
-            net::buffer(buf), use_capy);
+            boost::asio::buffer(buf), use_capy);
         if (ec) { ... }
     }
     @endcode
@@ -219,11 +215,8 @@ inline constexpr use_capy_t use_capy;
 //
 //----------------------------------------------------------
 
-namespace boost {
-namespace asio {
-
 template <typename R, typename... Args>
-class async_result<use_capy_t, R(Args...)>
+class boost::asio::async_result<use_capy_t, R(Args...)>
 {
 public:
     template <typename Initiation, typename... InitArgs>
@@ -239,11 +232,10 @@ public:
             std::forward<InitArgs>(args)...
         );
 
-        return ::detail::capy_awaitable<decltype(deferred_op), std::decay_t<Args>...>(std::move(deferred_op));
+        return ::nativepg::detail::capy_awaitable<decltype(deferred_op), std::decay_t<Args>...>(
+            std::move(deferred_op)
+        );
     }
 };
-
-}  // namespace asio
-}  // namespace boost
 
 #endif

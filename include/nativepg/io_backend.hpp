@@ -179,115 +179,62 @@ concept io_backend = requires {
  */
 class bound_io_backend
 {
-    using make_transport_fn = any_transport (*)(void* arg);
-    using delay_fn = boost::capy::task<boost::capy::results<>> (*)(
-        void* arg,
-        std::chrono::steady_clock::time_point deadline
-    );
-    using delete_fn = void (*)(void*);
-
-    struct vtable
+    struct impl_base
     {
-        make_transport_fn make_transport;
-        delay_fn delay;
-    };
-
-    // The context argument may be a reference (e.g. capy::execution_context&)
-    // or a value (e.g. asio::any_io_executor). References are stored as pointers.
-    template <io_backend T>
-    struct arg_traits
-    {
-        using arg_type = typename T::context_arg;
-        static constexpr bool is_ref = std::is_reference_v<arg_type>;
-        using stored_type = std::conditional_t<
-            is_ref,
-            std::add_pointer_t<std::remove_reference_t<arg_type>>,
-            std::remove_cv_t<arg_type>>;
-
-        static stored_type* create(arg_type arg)
-        {
-            if constexpr (is_ref)
-                return new stored_type(std::addressof(arg));
-            else
-                return new stored_type(std::move(arg));
-        }
-
-        static arg_type get(void* arg)
-        {
-            if constexpr (is_ref)
-                return **static_cast<stored_type*>(arg);
-            else
-                return *static_cast<stored_type*>(arg);
-        }
+        virtual ~impl_base() {}
+        virtual any_transport make_transport() = 0;
+        virtual boost::capy::task<boost::capy::results<>> delay(
+            std::chrono::steady_clock::time_point deadline
+        ) = 0;
     };
 
     template <io_backend T>
-    struct vtable_for
+    struct impl final : impl_base
     {
-        using traits = arg_traits<T>;
+        T::context_arg arg_;
 
-        static constexpr vtable value{
-            +[](void* arg) -> any_transport { return T::make_transport(traits::get(arg)); },
-            +[](void* arg, std::chrono::steady_clock::time_point deadline)
-                -> boost::capy::task<boost::capy::results<>> { return T::delay(traits::get(arg), deadline); },
-        };
+        // TODO: this is going to copy asio executors
+        explicit impl(T::context_arg arg) : arg_(arg) {}
+
+        any_transport make_transport() override final { return T::make_transport(arg_); }
+        boost::capy::task<boost::capy::results<>> delay(
+            std::chrono::steady_clock::time_point deadline
+        ) override final
+        {
+            return T::delay(arg_, deadline);
+        }
     };
 
-    struct impl
-    {
-        void* arg{};  // The stored context argument, always owned by us
-        const vtable* vt{};
-        delete_fn deleter{};
-    } impl_{};
-
-    void destroy_arg() noexcept
-    {
-        if (impl_.deleter != nullptr)
-            impl_.deleter(impl_.arg);
-    }
+    std::unique_ptr<impl_base> impl_;
 
 public:
     bound_io_backend() = default;
 
-    bound_io_backend(bound_io_backend&& rhs) noexcept : impl_(std::exchange(rhs.impl_, impl{})) {}
+    bound_io_backend(bound_io_backend&& rhs) noexcept = default;
 
     bound_io_backend(const bound_io_backend&) = delete;
     bound_io_backend& operator=(const bound_io_backend&) = delete;
 
-    bound_io_backend& operator=(bound_io_backend&& rhs) noexcept
-    {
-        if (this != &rhs)
-        {
-            destroy_arg();
-            impl_ = std::exchange(rhs.impl_, impl{});
-        }
-        return *this;
-    }
+    bound_io_backend& operator=(bound_io_backend&& rhs) noexcept = default;
 
-    ~bound_io_backend() { destroy_arg(); }
+    ~bound_io_backend() = default;
 
     /// Constructs a backend running on the context identified by `arg`.
     template <io_backend T>
-    bound_io_backend(T, typename T::context_arg arg)
+    bound_io_backend(T, typename T::context_arg arg) : impl_(std::make_unique<impl<T>>(arg))
     {
-        using stored_type = typename arg_traits<T>::stored_type;
-        impl_ = {
-            .arg = arg_traits<T>::create(std::forward<typename T::context_arg>(arg)),
-            .vt = &vtable_for<T>::value,
-            .deleter = +[](void* p) noexcept { delete static_cast<stored_type*>(p); }
-        };
     }
 
     /// True if `*this` holds a backend.
-    bool has_value() const noexcept { return impl_.vt != nullptr; }
+    bool has_value() const noexcept { return impl_ != nullptr; }
 
     explicit operator bool() const noexcept { return has_value(); }
 
-    any_transport make_transport() const { return impl_.vt->make_transport(impl_.arg); }
+    any_transport make_transport() const { return impl_->make_transport(); }
 
     boost::capy::task<boost::capy::results<>> delay(std::chrono::steady_clock::time_point deadline) const
     {
-        return impl_.vt->delay(impl_.arg, deadline);
+        return impl_->delay(deadline);
     }
 };
 

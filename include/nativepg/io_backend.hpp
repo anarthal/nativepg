@@ -46,6 +46,8 @@ concept transport =
  * Like `any_stream`, this class supports two construction modes: owning (pass the
  * transport by value) and non-owning (pass a pointer to it, which must outlive
  * this object).
+ *
+ * TODO: can we state 'UB if destroyed with outstanding operations' and get rid of some bits?
  */
 class any_transport : public boost::capy::any_stream
 {

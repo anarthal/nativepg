@@ -41,11 +41,7 @@ concept transport =
 // clang-format on
 
 /**
- * A type-erased transport, following the same approach as `boost::capy::any_stream`.
- *
- * `read_some` and `write_some` are inherited from `boost::capy::any_stream`, which
- * dispatches them through its own vtables. `connect` and `close` are dispatched through
- * an additional vtable owned by this class.
+ * A type-erased transport, akin to `capy::any_stream`, plus connect and close functions.
  *
  * Like `any_stream`, this class supports two construction modes: owning (pass the
  * transport by value) and non-owning (pass a pointer to it, which must outlive
@@ -53,14 +49,15 @@ concept transport =
  */
 class any_transport : public boost::capy::any_stream
 {
+    using connect_fn =
+        boost::capy::task<boost::capy::results<>> (*)(void* obj, std::string_view host, unsigned short port);
+    using close_fn = void (*)(void* obj);
+    using delete_fn = void (*)(void*);
+
     struct vtable
     {
-        boost::capy::task<boost::capy::results<>> (*connect)(
-            void* obj,
-            std::string_view host,
-            unsigned short port
-        );
-        void (*close)(void* obj);
+        connect_fn connect;
+        close_fn close;
     };
 
     template <transport T>
@@ -76,10 +73,10 @@ class any_transport : public boost::capy::any_stream
         };
     };
 
-    // The wrapped object. Owned by us iff deleter_ != nullptr
+    // The wrapped object. Owned by us if deleter_ != nullptr
     void* obj_{};
     const vtable* vt_{};
-    void (*deleter_)(void*) noexcept {};
+    delete_fn deleter_{};
 
     // Ends any operation in flight and releases the resources held by
     // the base class. Must happen before destroying the wrapped object,

@@ -57,9 +57,7 @@ public:
         // Disable Nagle's algorithm.
         // Must be done after async_connect because it re-opens the socket
         // for every candidate endpoint, discarding options.
-        sock_.set_option(boost::corosio::socket_option::no_delay(true));
-
-        co_return {};
+        co_return {sock_.set_option(boost::corosio::socket_option::no_delay(true))};
     }
 
     void close()

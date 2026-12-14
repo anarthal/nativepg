@@ -71,7 +71,7 @@ public:
     boost::capy::task<boost::capy::results<copy_in_action>> receive()
     {
         // Wait for a value to be present
-        while (!buff_.empty())
+        while (buff_.empty())
         {
             if (auto [ec] = co_await cv_.wait(); ec)
                 co_return {ec, copy_in_action::finish};

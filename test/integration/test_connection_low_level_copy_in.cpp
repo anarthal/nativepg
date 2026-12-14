@@ -6,7 +6,6 @@
 //
 
 #include <boost/assert/source_location.hpp>
-#include <boost/capy/buffers/buffer_slice.hpp>
 #include <boost/capy/buffers/make_buffer.hpp>
 #include <boost/capy/cond.hpp>
 #include <boost/capy/error.hpp>
@@ -386,18 +385,31 @@ capy::task<> test_success_buffer_sequence()
     constexpr auto part0 = "1\tone\n2\tt"sv;
     constexpr auto part1 = "wo\n3\tthr"sv;
     constexpr auto part2 = "ee\n"sv;
-    const std::array<capy::const_buffer, 4u> seq{
-        capy::make_buffer(part0),
-        capy::make_buffer(part1),
-        capy::const_buffer(),
-        capy::make_buffer(part2),
-    };
+    const auto l0 = part0.size();
+    const auto l1 = part1.size();
     const auto total_size = part0.size() + part1.size() + part2.size();
 
     // Transfer all data
     for (std::size_t transferred = 0u; transferred < total_size;)
     {
-        auto slc = capy::buffer_slice(seq, transferred);
+        // Build the remaining sequence, skipping what was already transferred
+        std::vector<capy::const_buffer> slc;
+        if (transferred < l0)
+        {
+            slc.push_back(capy::make_buffer(part0.substr(transferred)));
+            slc.push_back(capy::make_buffer(part1));
+            slc.push_back(capy::make_buffer(part2));
+        }
+        else if (transferred < l0 + l1)
+        {
+            slc.push_back(capy::make_buffer(part1.substr(transferred - l0)));
+            slc.push_back(capy::make_buffer(part2));
+        }
+        else
+        {
+            slc.push_back(capy::make_buffer(part2.substr(transferred - l0 - l1)));
+        }
+
         auto [ec, bytes] = co_await conn.write_some_copy_data(st, slc);
         if (!BOOST_TEST_EQ(ec, std::error_code()))
             co_return;

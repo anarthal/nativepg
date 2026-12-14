@@ -7,15 +7,16 @@
 
 #include <boost/assert.hpp>
 #include <boost/capy/buffers.hpp>
-#include <boost/capy/buffers/buffer_slice.hpp>
 #include <boost/capy/buffers/make_buffer.hpp>
 #include <boost/capy/cond.hpp>
 #include <boost/capy/error.hpp>
 #include <boost/capy/ex/execution_context.hpp>
+#include <boost/capy/io/any_read_stream.hpp>
+#include <boost/capy/io/any_write_stream.hpp>
+#include <boost/capy/io/write.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 #include <boost/capy/when_all.hpp>
-#include <boost/capy/write.hpp>
 #include <boost/container/static_vector.hpp>
 
 #include <algorithm>
@@ -29,10 +30,10 @@
 #include <system_error>
 #include <utility>
 
-#include "nativepg/capy-stub/io/any_buffer_source.hpp"
 #include "nativepg/client_errc.hpp"
-#include "nativepg/connection.hpp"
 #include "nativepg/connect_params.hpp"
+#include "nativepg/connection.hpp"
+#include "nativepg/detail/buffers_first.hpp"
 #include "nativepg/detail/exec_state_impl.hpp"
 #include "nativepg/encoding.hpp"
 #include "nativepg/exclusivity.hpp"
@@ -49,6 +50,7 @@
 #include "nativepg/request.hpp"
 #include "nativepg/responses/response_handler.hpp"
 #include "nativepg/write_status.hpp"
+#include "nativepg_internal/buffer_slice_to.hpp"
 #include "nativepg_internal/check_request.hpp"
 #include "nativepg_internal/copy_in.hpp"
 #include "nativepg_internal/copy_out.hpp"
@@ -481,12 +483,12 @@ struct detail::connection_impl
 
     capy::task<capy::results<std::size_t>> write_some_copy_data(
         detail::exec_state_impl& exec_st,
-        std::span<const capy::const_buffer> input_buffs
+        detail::buffers_first_type input_buffs
     )
     {
         // This has write_some semantics.
         // We clamp the input buffer sequence to this size.
-        constexpr std::size_t max_input_buffers = 13u;
+        constexpr std::size_t max_input_buffers = detail::buffers_first_max_size;
 
         // Buffer overhead is, at most, 3: 2 frame headers, and one
         // intermediate buffer split into two
@@ -508,10 +510,6 @@ struct detail::connection_impl
 
         // In-flight operation accounting
         auto in_flight_guard = pending_ops_.scoped_notify_start();
-
-        // Clamp the input sequence
-        if (input_buffs.size() > max_input_buffers)
-            input_buffs = input_buffs.first(max_input_buffers);
 
         // Empty buffers are a no-op.
         // Special case required because we might be in the middle of
@@ -553,16 +551,14 @@ struct detail::connection_impl
 
         if (prev_payload_size > 0u)
         {
-            auto prev_payload = capy::buffer_slice(input_buffs, 0u, prev_payload_size);
-            output_buffs.insert(output_buffs.end(), capy::begin(prev_payload), capy::end(prev_payload));
+            detail::buffer_slice_to(input_buffs, 0u, prev_payload_size, output_buffs);
         }
 
         if (payload_size > 0u)
         {
             frame_header = make_copy_data_header(payload_size);
             output_buffs.push_back(capy::make_buffer(frame_header));
-            auto payload = capy::buffer_slice(input_buffs, prev_payload_size, payload_size);
-            output_buffs.insert(output_buffs.end(), capy::begin(payload), capy::end(payload));
+            detail::buffer_slice_to(input_buffs, prev_payload_size, payload_size, output_buffs);
         }
 
         // Write the thing
@@ -864,8 +860,7 @@ struct detail::connection_impl
     }
 };
 
-connection::connection(capy::execution_context& ctx)
-    : impl_(std::make_unique<detail::connection_impl>(ctx))
+connection::connection(capy::execution_context& ctx) : impl_(std::make_unique<detail::connection_impl>(ctx))
 {
 }
 
@@ -951,25 +946,25 @@ capy::task<capy::results<>> connection::exec(
 
 capy::task<capy::results<std::uint64_t>> connection::copy_in(
     const request& req,
-    capy::any_buffer_source source,
+    capy::any_read_stream input_data,
     diagnostics* diag
 )
 {
-    return detail::copy_in(*this, impl_->pending_ops_, req, std::move(source), diag);
+    return detail::copy_in(*this, impl_->pending_ops_, req, std::move(input_data), diag);
 }
 
 capy::task<capy::results<std::uint64_t>> connection::copy_out(
     const request& req,
-    capy::any_write_sink sink,
+    capy::any_write_stream out_data,
     diagnostics* diag
 )
 {
-    return detail::copy_out(*this, impl_->pending_ops_, req, std::move(sink), diag);
+    return detail::copy_out(*this, impl_->pending_ops_, req, std::move(out_data), diag);
 }
 
 capy::task<capy::results<std::size_t>> connection::write_some_copy_data_impl(
     exec_state& st,
-    std::span<const capy::const_buffer> buffers
+    detail::buffers_first_type buffers
 )
 {
     return impl_->write_some_copy_data(detail::exec_state_access::get_impl(st), buffers);

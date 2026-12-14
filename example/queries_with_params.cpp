@@ -58,7 +58,7 @@ static capy::task<std::error_code> co_main(std::int64_t product_id)
         ec)
     {
         print_err("Error connecting", ec, diag);
-        co_return {ec};
+        co_return ec;
     }
 
     // tag::request[]
@@ -76,7 +76,7 @@ static capy::task<std::error_code> co_main(std::int64_t product_id)
     if (auto [ec] = co_await conn.exec(req, into(rows), &diag); ec)
     {
         print_err("Error executing", ec, diag);
-        co_return {ec};
+        co_return ec;
     }
 
     // Did we find the product?

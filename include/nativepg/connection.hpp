@@ -8,11 +8,12 @@
 #ifndef NATIVEPG_CONNECTION_HPP
 #define NATIVEPG_CONNECTION_HPP
 
-#include <boost/capy/buffers/buffer_param.hpp>
 #include <boost/capy/concept/const_buffer_sequence.hpp>
 #include <boost/capy/concept/executor.hpp>
 #include <boost/capy/ex/execution_context.hpp>
+#include <boost/capy/io/any_read_stream.hpp>
 #include <boost/capy/io/any_stream.hpp>
+#include <boost/capy/io/any_write_stream.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 
@@ -21,13 +22,11 @@
 #include <cstdint>
 #include <memory>
 #include <optional>
-#include <span>
 #include <string_view>
 #include <system_error>
 
-#include "nativepg/capy-stub/io/any_buffer_source.hpp"
-#include "nativepg/capy-stub/io/any_write_sink.hpp"
 #include "nativepg/connect_params.hpp"
+#include "nativepg/detail/buffers_first.hpp"
 #include "nativepg/encoding.hpp"
 #include "nativepg/exclusivity.hpp"
 #include "nativepg/extended_error.hpp"
@@ -136,16 +135,18 @@ public:
     boost::capy::task<boost::capy::results<>> receive(notification_vector& output);
 
     /// Runs a request containing a single COPY ... FROM STDIN, feeding the server
-    ///   with the data produced by source.
+    ///   with data read from input_data.
     /// The request is executed using exclusivity::exclusive. Requests issued while
     ///   the operation is in-flight will wait until it completes.
     /// The request must trigger copy-in exactly once. Otherwise, it
     ///   fails with client_errc::incompatible_response_type.
-    /// source is pulled until it reports EOF, and the obtained data is transferred
+    /// Data is read from the input_data stream to a temporary buffer until it reports EOF
+    ///   (by reporting an error that compares equal to capy::cond::eof),
+    ///   and the obtained data is transferred
     ///   to the server. Data is never inspected - you should make sure that its
     ///   format matches the one expected by the server.
     /// The request and diagnostics objects must be kept alive until the operation
-    ///   completes. If source is non-owning, the object pointed-to by it should
+    ///   completes. If input_data is non-owning, the object pointed-to by it should
     ///   be kept alive, too.
     /// On success, returns the number of rows that the server reports having copied.
     /// Failure modes:
@@ -153,8 +154,8 @@ public:
     ///     doesn't exist, or a row has an invalid format), the server's error is reported,
     ///     and diag is populated. Sending data stops as soon as the error is noticed.
     ///     The connection is left usable.
-    ///   - If source fails, the transfer is aborted by sending a CopyFail containing
-    ///     the error's message, and the error reported by source is returned.
+    ///   - If reading from input_data fails, the transfer is aborted by sending a CopyFail containing
+    ///     the error's message, and the error reported by the read is returned.
     ///     The connection is left usable.
     ///   - If the connection hasn't been established, fails with not_connected.
     ///   - If the transport fails, the relevant error is returned. The connection
@@ -163,30 +164,28 @@ public:
     ///   Close the connection if this happens.
     boost::capy::task<boost::capy::results<std::uint64_t>> copy_in(
         const request& req,
-        boost::capy::any_buffer_source source,
+        boost::capy::any_read_stream input_data,
         diagnostics* diag = nullptr
     );
 
-    /// Runs a request containing a single COPY ... TO STDOUT, transferring the data
-    ///   produced by the server to sink.
+    /// Runs a request containing a single COPY ... TO STDOUT, writing the data
+    ///   produced by the server to out_data.
     /// The request is executed using exclusivity::shared, since Copy-out requires no
     ///   messages from the client. It may run in parallel with other requests.
     /// The request must trigger copy-out exactly once. Otherwise, it
     ///   fails with client_errc::incompatible_response_type.
-    /// Data is written to sink as it arrives, and is never inspected - you should
-    ///   make sure that the format produced by the statement is the one sink expects.
+    /// Data is written to the stream as it arrives, and is never inspected - you should
+    ///   make sure that the format produced by the statement is the expected one.
     /// The request and diagnostics objects must be kept alive until the operation
-    ///   completes. If sink is non-owning, the object pointed-to by it should
+    ///   completes. If out_data is non-owning, the object pointed-to by it should
     ///   be kept alive, too.
-    /// On success, sink is finalized by calling write_eof(), and the number of rows
-    ///   that the server reports having copied is returned.
-    /// On error, sink is never finalized, and may have been handed
-    ///   part of the data.
+    /// On success, the number of rows that the server reports having copied is returned.
+    /// On error, part of the data may have been written to out_data.
     /// Failure modes:
     ///   - If the server rejects the request or fails while producing the data
     ///     (e.g. the source table doesn't exist), the server's error is reported,
     ///     and diag is populated. The connection is left usable.
-    ///   - If sink fails, the error it reported is returned, and reading stops
+    ///   - If writing to the stream fails, the error it reported is returned, and reading stops
     ///     immediately. The connection is left usable, but may experience delays,
     ///     as any data produced by the Copy-out operation needs to be discarded.
     ///     This is performed lazily, when the next operation is executed.
@@ -196,7 +195,7 @@ public:
     ///   - Cancelling this operation leaves the connection usable.
     boost::capy::task<boost::capy::results<std::uint64_t>> copy_out(
         const request& req,
-        boost::capy::any_write_sink sink,
+        boost::capy::any_write_stream out_data,
         diagnostics* diag = nullptr
     );
 
@@ -292,13 +291,10 @@ public:
     template <boost::capy::ConstBufferSequence ConstBufferSeq>
     boost::capy::task<boost::capy::results<std::size_t>> write_some_copy_data(
         exec_state& st,
-        ConstBufferSeq buffers
+        ConstBufferSeq&& buffers
     )
     {
-        // A plain forwarder doesn't work because param needs to be kept alive
-        // and is a template
-        boost::capy::const_buffer_param<ConstBufferSeq> param{buffers};
-        co_return co_await write_some_copy_data_impl(st, param.data());
+        return write_some_copy_data_impl(st, detail::buffers_first(std::forward<ConstBufferSeq>(buffers)));
     }
 
     /// Tells the server that we finished sending copy data successfully (CopyDone).
@@ -430,7 +426,7 @@ public:
 private:
     boost::capy::task<boost::capy::results<std::size_t>> write_some_copy_data_impl(
         exec_state& st,
-        std::span<const boost::capy::const_buffer> buffers
+        detail::buffers_first_type buffers
     );
 };
 

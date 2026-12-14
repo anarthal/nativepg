@@ -39,6 +39,7 @@
 #include "nativepg/exclusivity.hpp"
 #include "nativepg/exec_state.hpp"
 #include "nativepg/extended_error.hpp"
+#include "nativepg/io_backend.hpp"
 #include "nativepg/notification_vector.hpp"
 #include "nativepg/protocol/connection_state.hpp"
 #include "nativepg/protocol/copy.hpp"
@@ -54,9 +55,9 @@
 #include "nativepg_internal/check_request.hpp"
 #include "nativepg_internal/copy_in.hpp"
 #include "nativepg_internal/copy_out.hpp"
+#include "nativepg_internal/corosio_io_backend.hpp"
 #include "nativepg_internal/multiplexer.hpp"
 #include "nativepg_internal/op_counter.hpp"
-#include "nativepg_internal/pg_stream.hpp"
 
 namespace capy = boost::capy;
 namespace container = boost::container;
@@ -78,7 +79,7 @@ struct detail::connection_impl
         ~running_guard() { *running = false; }
     };
 
-    detail::pg_stream stream_;
+    any_transport transport_;
     detail::op_counter pending_ops_;
     protocol::connection_state st{};
     detail::multiplexer mpx_;
@@ -101,11 +102,11 @@ struct detail::connection_impl
             st.reset_tracked();
 
             mpx_.stop();
-            stream_.close();
+            transport_.close();
         }
     }
 
-    explicit connection_impl(capy::execution_context& ctx) : stream_(ctx) {}
+    explicit connection_impl(any_transport&& transp) : transport_(std::move(transp)) {}
 
     capy::task<capy::results<>> connect(connect_params params, diagnostics* diag)
     {
@@ -126,7 +127,7 @@ struct detail::connection_impl
         // Unblock anything currently outstanding.
         // These operations will complete immediately with an error after we yield.
         mpx_.stop();
-        stream_.close();
+        transport_.close();
 
         // Wait for pending operations to finish.
         // Avoids the risk of calling stream reads/writes concurrently,
@@ -156,25 +157,25 @@ struct detail::connection_impl
             {
                 case connect_fsm::result_type::write:
                 {
-                    auto [ec, bytes] = co_await capy::write(stream_, capy::make_buffer(res.write_data()));
+                    auto [ec, bytes] = co_await capy::write(transport_, capy::make_buffer(res.write_data()));
                     res = fsm_.resume(st, ec, bytes);
                     break;
                 }
                 case connect_fsm::result_type::read:
                 {
-                    auto [ec, bytes] = co_await stream_.read_some(capy::make_buffer(res.read_buffer()));
+                    auto [ec, bytes] = co_await transport_.read_some(capy::make_buffer(res.read_buffer()));
                     res = fsm_.resume(st, ec, bytes);
                     break;
                 }
                 case connect_fsm::result_type::connect:
                 {
-                    auto [ec] = co_await stream_.connect(params);
+                    auto [ec] = co_await transport_.connect(params.hostname, params.port);
                     res = fsm_.resume(st, ec, 0u);
                     break;
                 }
                 case connect_fsm::result_type::close:
                 {
-                    stream_.close();
+                    transport_.close();
                     res = fsm_.resume(st, {}, 0u);
                     break;
                 }
@@ -225,12 +226,12 @@ struct detail::connection_impl
             BOOST_ASSERT(!ec);
 
             // TODO: what do we do with write_ec?
-            auto [write_ec, bytes] = co_await capy::write(stream_, capy::make_buffer(st.write_buffer));
+            auto [write_ec, bytes] = co_await capy::write(transport_, capy::make_buffer(st.write_buffer));
             final_ec = write_ec;
         }
 
         // Close the underlying transport anyway
-        stream_.close();
+        transport_.close();
 
         // Wait for any pending operations to finish.
         // As with connect, this is required before clearing buffers.
@@ -307,7 +308,7 @@ struct detail::connection_impl
         // Most of the time, the 1st buffer is empty, and Corosio coalesces this to a
         // non-vectored write, for all backends.
         auto [ec, bytes_written] = co_await capy::write(
-            stream_,
+            transport_,
             std::array<capy::const_buffer, 2u>{
                 capy::make_buffer(mpx_.previous_write_bytes()),
                 capy::make_buffer(exec_st.remaining_payload())
@@ -562,7 +563,7 @@ struct detail::connection_impl
         }
 
         // Write the thing
-        auto [ec, bytes] = co_await stream_.write_some(std::span(output_buffs));
+        auto [ec, bytes] = co_await transport_.write_some(std::span(output_buffs));
         std::size_t retval = 0u;
 
         if (bytes <= prev_header_size)
@@ -651,7 +652,7 @@ struct detail::connection_impl
         }
 
         // Send this to the server
-        auto [ec, bytes] = co_await capy::write(stream_, capy::make_buffer(st.write_buffer));
+        auto [ec, bytes] = co_await capy::write(transport_, capy::make_buffer(st.write_buffer));
         if (ec)
         {
             // An incomplete transfer here is fatal
@@ -826,7 +827,9 @@ struct detail::connection_impl
             st.read_buffer.prepare(missing_bytes);
 
             // Read some data
-            auto [ec, bytes] = co_await stream_.read_some(capy::make_buffer(st.read_buffer.prepared_area()));
+            auto [ec, bytes] = co_await transport_.read_some(
+                capy::make_buffer(st.read_buffer.prepared_area())
+            );
 
             // Check for errors
             // TODO: we are discarding the read bytes unconditionally on error.
@@ -860,7 +863,13 @@ struct detail::connection_impl
     }
 };
 
-connection::connection(capy::execution_context& ctx) : impl_(std::make_unique<detail::connection_impl>(ctx))
+connection::connection(capy::execution_context& ctx)
+    : connection(detail::corosio_io_backend::make_transport(ctx))
+{
+}
+
+connection::connection(any_transport&& transp)
+    : impl_(std::make_unique<detail::connection_impl>(std::move(transp)))
 {
 }
 

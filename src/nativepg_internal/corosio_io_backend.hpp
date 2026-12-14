@@ -18,6 +18,7 @@
 #include <boost/corosio/tcp_socket.hpp>
 
 #include <chrono>
+#include <functional>
 #include <string_view>
 
 namespace nativepg::detail {
@@ -78,15 +79,15 @@ public:
 
 struct corosio_io_backend
 {
-    using context_arg = boost::capy::execution_context&;
+    using context_arg = std::reference_wrapper<boost::capy::execution_context>;
 
-    static corosio_transport make_transport(boost::capy::execution_context& ctx)
+    static corosio_transport make_transport(std::reference_wrapper<boost::capy::execution_context> ctx)
     {
         return corosio_transport{ctx};
     }
 
     static boost::capy::task<boost::capy::results<>> delay(
-        boost::capy::execution_context&,
+        std::reference_wrapper<boost::capy::execution_context>,
         std::chrono::steady_clock::time_point deadline
     )
     {

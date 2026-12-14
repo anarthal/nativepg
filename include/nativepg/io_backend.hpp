@@ -8,45 +8,86 @@
 #ifndef NATIVEPG_IO_BACKEND_HPP
 #define NATIVEPG_IO_BACKEND_HPP
 
+#include <boost/capy/concept/read_stream.hpp>
+#include <boost/capy/concept/write_stream.hpp>
 #include <boost/capy/io/any_stream.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 
 #include <chrono>
-#include <memory>
+#include <concepts>
 #include <string_view>
+#include <type_traits>
 
 /// The nativepg namespace (this comment is required by MrDocs).
 namespace nativepg {
 
-class transport
+// TODO: use a proper address type
+
+// clang-format off
+template <class T>
+concept transport =
+    boost::capy::ReadStream<T> &&
+    boost::capy::WriteStream<T> &&
+    requires(T& transp, std::string_view host, unsigned short port)
+    {
+        {
+            transp.connect(host, port)
+        } -> std::convertible_to<boost::capy::task<boost::capy::results<>>>;
+        transp.close();
+    };
+// clang-format on
+
+// TODO: implement this
+class any_transport : public boost::capy::any_stream
 {
 public:
-    virtual ~transport() {}
+    any_transport();
+    any_transport(any_transport&&);
+    any_transport(const any_transport&) = delete;
+    any_transport& operator=(const any_transport&) = delete;
+    any_transport& operator=(any_transport&&);
+    ~any_transport();
 
-    virtual boost::capy::any_stream as_stream() = 0;
+    template <transport T>
+        requires(!std::same_as<std::remove_cvref_t<T>, any_transport>)
+    any_transport(T&& obj);
 
-    // TODO: use a proper address type
-    virtual boost::capy::task<boost::capy::results<> > connect(
-        std::string_view host,
-        unsigned short port
-    ) = 0;
+    template <transport T>
+    any_transport(T* obj);
 
-    virtual void close() = 0;
+    boost::capy::task<boost::capy::results<>> connect(std::string_view host, unsigned short port);
+    void close();
 };
 
-class io_backend
+template <class T>
+concept io_backend = requires {
+    typename T::context_arg;
+    requires requires(T::context_arg arg) {
+        { T::make_transport(arg) } -> std::convertible_to<any_transport>;
+        // TODO: this is improvable. We should be able to return a type-erased awaitable, like any_stream does
+        {
+            T::delay(arg, std::chrono::steady_clock::time_point{})
+        } -> std::convertible_to<boost::capy::task<boost::capy::results<>>>;
+    };
+};
+
+// TODO: implement this
+class bound_io_backend
 {
 public:
-    virtual ~io_backend() {}
+    bound_io_backend();
+    bound_io_backend(bound_io_backend&&);
+    bound_io_backend(const bound_io_backend&) = delete;
+    bound_io_backend& operator=(const bound_io_backend&) = delete;
+    bound_io_backend& operator=(bound_io_backend&&);
+    ~bound_io_backend();
 
-    virtual std::unique_ptr<transport> make_transport() = 0;
+    template <io_backend T>
+    bound_io_backend(T, T::context_arg arg);
 
-    // TODO: can we make this not a task? How does any_stream do it?
-    // Also, the Asio backend will be creating timers like there was no tomorrow
-    virtual boost::capy::task<boost::capy::results<> > delay(
-        std::chrono::steady_clock::duration deadline
-    ) = 0;
+    any_transport make_transport();
+    boost::capy::task<boost::capy::results<>> delay(std::chrono::steady_clock::duration deadline);
 };
 
 }  // namespace nativepg

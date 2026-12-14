@@ -75,10 +75,12 @@ class any_transport : public boost::capy::any_stream
         };
     };
 
-    // The wrapped object. Owned by us if deleter_ != nullptr
-    void* obj_{};
-    const vtable* vt_{};
-    delete_fn deleter_{};
+    struct impl
+    {
+        void* obj{};  // The wrapped object. Owned by us if deleter_ != nullptr
+        const vtable* vt{};
+        delete_fn deleter{};
+    } impl_{};
 
     // Ends any operation in flight and releases the resources held by
     // the base class. Must happen before destroying the wrapped object,
@@ -87,8 +89,8 @@ class any_transport : public boost::capy::any_stream
 
     void destroy_obj() noexcept
     {
-        if (deleter_ != nullptr)
-            deleter_(obj_);
+        if (impl_.deleter != nullptr)
+            impl_.deleter(impl_.obj);
     }
 
 public:
@@ -96,9 +98,7 @@ public:
 
     any_transport(any_transport&& rhs) noexcept
         : boost::capy::any_stream(std::move(static_cast<boost::capy::any_stream&>(rhs))),
-          obj_(std::exchange(rhs.obj_, nullptr)),
-          vt_(std::exchange(rhs.vt_, nullptr)),
-          deleter_(std::exchange(rhs.deleter_, nullptr))
+          impl_(std::exchange(rhs.impl_, impl{}))
     {
     }
 
@@ -115,9 +115,7 @@ public:
                 static_cast<boost::capy::any_stream&>(rhs)
             );
             destroy_obj();
-            obj_ = std::exchange(rhs.obj_, nullptr);
-            vt_ = std::exchange(rhs.vt_, nullptr);
-            deleter_ = std::exchange(rhs.deleter_, nullptr);
+            impl_ = std::exchange(rhs.impl_, impl{});
         }
         return *this;
     }
@@ -136,28 +134,30 @@ public:
         using type = std::remove_cvref_t<T>;
         auto owner = std::make_unique<type>(std::forward<T>(obj));
         static_cast<boost::capy::any_stream&>(*this) = boost::capy::any_stream(owner.get());
-        obj_ = owner.release();
-        vt_ = &vtable_for<type>::value;
-        deleter_ = +[](void* obj) noexcept { delete static_cast<type*>(obj); };
+        impl_ = {
+            .obj_ = owner.release(),
+            .vt_ = &vtable_for<type>::value,
+            .deleter_ = +[](void* obj) noexcept { delete static_cast<type*>(obj); }
+        };
     }
 
     /// Constructs a transport referencing `obj`, which must outlive `*this`.
     template <transport T>
-    any_transport(T* obj) : boost::capy::any_stream(obj), obj_(obj), vt_(&vtable_for<T>::value)
+    any_transport(T* obj) : boost::capy::any_stream{obj}, impl_{.obj_ = obj, .vt_ = &vtable_for<T>::value}
     {
     }
 
     /// True if `*this` wraps a transport.
-    bool has_value() const noexcept { return obj_ != nullptr; }
+    bool has_value() const noexcept { return impl_.obj != nullptr; }
 
     explicit operator bool() const noexcept { return has_value(); }
 
     boost::capy::task<boost::capy::results<>> connect(std::string_view host, unsigned short port)
     {
-        return vt_->connect(obj_, host, port);
+        return impl_.vt->connect(impl_.obj, host, port);
     }
 
-    void close() { vt_->close(obj_); }
+    void close() { impl_.vt->close(impl_.obj); }
 };
 
 template <class T>

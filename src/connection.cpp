@@ -82,7 +82,6 @@ struct detail::connection_impl
     detail::op_counter pending_ops_;
     protocol::connection_state st{};
     detail::multiplexer mpx_;
-    notification_vector exec_notifications_;
     bool receiver_running_{};
     bool is_connected_{};
     bool connect_shutdown_running_{};
@@ -141,7 +140,7 @@ struct detail::connection_impl
         // We can forget about pending operations now - they don't need anything
         // from us anymore. Clean up the remaining data
         last_error_.clear();
-        exec_notifications_.clear();
+        mpx_.clear_notifications();
         st.reset_buffers();
         st.shared_diag = {};
         mpx_.restart();
@@ -247,7 +246,7 @@ struct detail::connection_impl
 
         // These are safe anyway
         last_error_.clear();
-        exec_notifications_.clear();
+        mpx_.clear_notifications();
 
         co_return {final_ec};
     }
@@ -409,8 +408,7 @@ struct detail::connection_impl
             // Store notifications so the receive loop can return them
             if (res.message.type() == protocol::any_backend_message::kind::notification_response)
             {
-                exec_notifications_.push_back(res.message.get_notification_response());
-                mpx_.notify_receiver();
+                mpx_.add_notification(res.message.get_notification_response());
                 continue;
             }
 
@@ -702,14 +700,9 @@ struct detail::connection_impl
             if (ec)
                 co_return {ec};
 
-            // Look for cached notifications first. Swapping hands the caller the
-            // buffer that exec() filled, and gives exec() our (empty) one back
-            if (!exec_notifications_.empty())
-            {
-                std::swap(exec_notifications_, output);
-                exec_notifications_.clear();
+            // Look for cached notifications first
+            if (mpx_.take_notifications(output))
                 co_return {};
-            }
 
             // Is it our turn to read? At this point, it probably is,
             // but race conditions with other exec()s could make it not the case
@@ -1005,7 +998,7 @@ void connection::reset_exec_states()
     impl_->mpx_.reset_exec_states();
 }
 
-void connection::clear_cached_notifications() { impl_->exec_notifications_.clear(); }
+void connection::clear_cached_notifications() { impl_->mpx_.clear_notifications(); }
 
 void detail::exec_state_impl::reset()
 {

@@ -9,12 +9,14 @@
 #define NATIVEPG_OP_COUNTER_HPP
 
 #include <boost/assert.hpp>
-#include <boost/capy/ex/async_event.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 
 #include <cstddef>
 #include <memory>
+
+#include "nativepg/capy-stub/ex/async_condition.hpp"
+#include "nativepg/capy-stub/ex/wait_until.hpp"
 
 namespace nativepg::detail {
 
@@ -23,7 +25,7 @@ namespace nativepg::detail {
 class op_counter
 {
     std::size_t count_{};
-    boost::capy::async_event done_{};
+    boost::capy::async_condition done_{};
 
     struct deleter
     {
@@ -31,17 +33,10 @@ class op_counter
     };
 
 public:
-    op_counter()
-    {
-        done_.set();  // counted starts at zero
-    }
+    op_counter() {}
 
     // Notifies that a new operation is now outstanding
-    void notify_start()
-    {
-        ++count_;
-        done_.clear();
-    }
+    void notify_start() { ++count_; }
 
     using guard = std::unique_ptr<op_counter, deleter>;
 
@@ -57,18 +52,13 @@ public:
     {
         BOOST_ASSERT(count_ > 0u);
         if (--count_ == 0u)
-            done_.set();
+            done_.notify_all();
     }
 
     // Waits until all operations have finished.
     boost::capy::task<boost::capy::results<>> wait()
     {
-        // async_event::set() posts, so the count might change
-        // while the event loop schedules us. This loop guards against this
-        while (count_ > 0u)
-            if (auto [ec] = co_await done_.wait(); ec)
-                co_return {ec};
-        co_return {};
+        return boost::capy::wait_until(done_, [this]() { return count_ == 0u; });
     }
 
     // Returns the number of operations that are in-flight

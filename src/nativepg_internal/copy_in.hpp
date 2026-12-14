@@ -11,7 +11,6 @@
 #include <boost/capy/buffers.hpp>
 #include <boost/capy/buffers/make_buffer.hpp>
 #include <boost/capy/cond.hpp>
-#include <boost/capy/ex/async_event.hpp>
 #include <boost/capy/io/any_read_stream.hpp>
 #include <boost/capy/io/write.hpp>
 #include <boost/capy/results.hpp>
@@ -27,6 +26,7 @@
 #include <system_error>
 #include <utility>
 
+#include "nativepg/capy-stub/ex/async_condition.hpp"
 #include "nativepg/client_errc.hpp"
 #include "nativepg/connection.hpp"
 #include "nativepg/exclusivity.hpp"
@@ -57,7 +57,7 @@ enum class copy_in_action
 class copy_in_channel
 {
     boost::container::small_vector<copy_in_action, 1u> buff_;
-    boost::capy::async_event evt_;
+    boost::capy::async_condition cv_;
 
 public:
     copy_in_channel() = default;
@@ -65,22 +65,21 @@ public:
     void send(copy_in_action act)
     {
         buff_.push_back(act);
-        evt_.set();
+        cv_.notify_all();
     }
 
     boost::capy::task<boost::capy::results<copy_in_action>> receive()
     {
         // Wait for a value to be present
-        if (auto [ec] = co_await evt_.wait(); ec)
-            co_return {ec, copy_in_action::finish};
-
-        BOOST_ASSERT(!buff_.empty());
+        while (buff_.empty())
+        {
+            if (auto [ec] = co_await cv_.wait(); ec)
+                co_return {ec, copy_in_action::finish};
+        }
 
         // Take the value
         auto res = buff_.front();
         buff_.erase(buff_.begin());
-        if (buff_.empty())
-            evt_.clear();
         co_return {std::error_code(), res};
     }
 };

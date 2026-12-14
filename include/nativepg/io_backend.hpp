@@ -86,8 +86,8 @@ public:
     template <io_backend T>
     bound_io_backend(T, T::context_arg arg);
 
-    any_transport make_transport();
-    boost::capy::task<boost::capy::results<>> delay(std::chrono::steady_clock::duration deadline);
+    any_transport make_transport() const;
+    boost::capy::task<boost::capy::results<>> delay(std::chrono::steady_clock::time_point deadline) const;
 };
 
 }  // namespace nativepg

@@ -62,7 +62,7 @@ static capy::task<std::error_code> co_main(
         ec)
     {
         print_err("Error connecting", ec, diag);
-        co_return {ec};
+        co_return ec;
     }
 
     // tag::request[]
@@ -81,7 +81,7 @@ static capy::task<std::error_code> co_main(
     if (auto [ec] = co_await conn.exec(req, check(), &diag); ec)
     {
         print_err("Error executing", ec, diag);
-        co_return {ec};
+        co_return ec;
     }
     // end::exec[]
 

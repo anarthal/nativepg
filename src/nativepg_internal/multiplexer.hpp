@@ -28,8 +28,12 @@
 #include <utility>
 #include <vector>
 
+#include "nativepg/capy-stub/ex/async_condition.hpp"
+#include "nativepg/capy-stub/ex/wait_until.hpp"
 #include "nativepg/detail/exec_state_impl.hpp"
 #include "nativepg/exclusivity.hpp"
+#include "nativepg/notification_vector.hpp"
+#include "nativepg/protocol/async.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/any_request_message.hpp"
 
@@ -41,10 +45,7 @@ namespace nativepg::detail {
 class multiplexer
 {
 public:
-    multiplexer()
-    {
-        receive_evt_.set();  // tasks start empty
-    }
+    multiplexer() = default;
 
     void stop()
     {
@@ -58,7 +59,7 @@ public:
         });
 
         // Wake the receiver, if any
-        receive_evt_.set();
+        receive_cv_.notify_one();
 
         // If anyone was holding the write mutex, unlock it.
         // Because we're stopped, successive enter() attempts will fail.
@@ -234,24 +235,49 @@ public:
     // TODO: do we want this as an awaitable instead?
     boost::capy::task<boost::capy::results<receive_guard>> enter_receive()
     {
-        // Wait for our turn
-        if (auto [ec] = co_await receive_evt_.wait(); ec)
-            co_return {ec, receive_guard{}};
-        if (stopped_)
-            co_return {boost::capy::error::canceled, receive_guard{}};
+        // Wait until there is something for us
+        while (true)
+        {
+            // Are we tearing down?
+            if (stopped_)
+                co_return {boost::capy::error::canceled, receive_guard{}};
 
-        // Reset the event, so further notifications aren't lost
-        receive_evt_.clear();
+            // Have we been notified because there are no more readers?
+            if (active_tasks_.empty())
+            {
+                receiver_reading_ = active_tasks_.empty();
+                co_return {std::error_code(), receive_guard{*this}};
+            }
 
-        // This event may be set because there are new cached notifications,
-        // or because it's our time to read. Try to distinguish it
-        receiver_reading_ = active_tasks_.empty();
+            // Have we been notified because there are cached notifications?
+            if (!exec_notifications_.empty())
+                co_return {std::error_code(), receive_guard{*this}};
 
-        // Done
-        co_return {std::error_code(), receive_guard{*this}};
+            // Nothing yet. Wait
+            if (auto [ec] = co_await receive_cv_.wait(); ec)
+                co_return {ec, receive_guard{}};
+        }
     }
 
-    void notify_receiver() { receive_evt_.set(); }
+    // Caches a notification read by an exec reader, so the receiver can pick it up
+    void add_notification(const protocol::notification_response& notif)
+    {
+        exec_notifications_.push_back(notif);
+        receive_cv_.notify_one();
+    }
+
+    // Hands over any cached notifications to output, returning true if there was any.
+    // Swapping gives the caller the buffer that exec() filled, and exec() the caller's one
+    bool take_notifications(notification_vector& output)
+    {
+        if (exec_notifications_.empty())
+            return false;
+        std::swap(exec_notifications_, output);
+        exec_notifications_.clear();
+        return true;
+    }
+
+    void clear_notifications() { exec_notifications_.clear(); }
 
     // Are there any exec readers waiting?
     bool has_exec_readers() const { return !active_tasks_.empty(); }
@@ -282,9 +308,12 @@ private:
     // Has the receiver acquired ownership of the reader?
     bool receiver_reading_{};
 
-    // Should be set when there are new notifications
-    // or the receiver can attempt to read
-    boost::capy::async_event receive_evt_;
+    // Notifications read by exec readers, waiting for a receiver to pick them up
+    notification_vector exec_notifications_;
+
+    // Notified when there are new cached notifications or the receiver
+    // can attempt to read. At most one receiver waits on this at a time
+    boost::capy::async_condition receive_cv_;
 
     // Are we stopped? Prevents further tasks from entering the multiplexer
     bool stopped_{};
@@ -346,7 +375,7 @@ private:
         if (!active_tasks_.empty())
             active_tasks_.front().evt.set();
         else
-            receive_evt_.set();
+            receive_cv_.notify_one();
     }
 };
 

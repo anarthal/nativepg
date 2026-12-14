@@ -6,6 +6,7 @@
 //
 
 #include <boost/capy/ex/run_async.hpp>
+#include <boost/capy/ex/this_coro.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 #include <boost/corosio/file_base.hpp>

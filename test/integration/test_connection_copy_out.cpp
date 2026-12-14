@@ -376,8 +376,6 @@ capy::task<> test_two_copies()
     BOOST_TEST_EQ(ec, std::error_code(client_errc::incompatible_response_type));
     BOOST_TEST_EQ(rows, 0u);
 
-    // The transfer never completed. How much of the first copy reached the stream is unspecified
-
     co_await check_connection_usable(conn);
 }
 

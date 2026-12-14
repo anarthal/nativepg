@@ -10,10 +10,10 @@
 #include <boost/capy/error.hpp>
 #include <boost/capy/ex/async_event.hpp>
 #include <boost/capy/ex/run_async.hpp>
+#include <boost/capy/io/write.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 #include <boost/capy/when_all.hpp>
-#include <boost/capy/write.hpp>
 #include <boost/corosio/io_context.hpp>
 #include <boost/describe/class.hpp>
 

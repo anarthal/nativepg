@@ -25,8 +25,8 @@ template <boost::capy::ConstBufferSequence Buffers>
 buffers_first_type buffers_first(Buffers&& buffs)
 {
     buffers_first_type res;
-    auto it = boost::capy::begin(buffs);
-    const auto last = boost::capy::end(buffs);
+    auto it = boost::capy::buffer_sequence_begin(buffs);
+    const auto last = boost::capy::buffer_sequence_end(buffs);
     for (; it != last && res.size() < buffers_first_max_size; ++it)
         res.push_back(boost::capy::const_buffer(*it));
     return res;

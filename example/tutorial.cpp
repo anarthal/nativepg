@@ -57,7 +57,7 @@ static capy::task<std::error_code> co_main()
         ec)
     {
         print_err("Error connecting", ec, diag);
-        co_return {ec};
+        co_return ec;
     }
     // end::connect[]
 
@@ -74,7 +74,7 @@ static capy::task<std::error_code> co_main()
     if (auto [ec] = co_await conn.exec(req, into(rows), &diag); ec)
     {
         print_err("Error executing", ec, diag);
-        co_return {ec};
+        co_return ec;
     }
 
     // Print the generated row

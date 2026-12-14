@@ -31,10 +31,10 @@
 
 #include <boost/capy/buffers/make_buffer.hpp>
 #include <boost/capy/ex/run_async.hpp>
-#include <boost/capy/read.hpp>
+#include <boost/capy/io/read.hpp>
+#include <boost/capy/io/write.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
-#include <boost/capy/write.hpp>
 #include <boost/corosio/endpoint.hpp>
 #include <boost/corosio/io_context.hpp>
 #include <boost/corosio/shutdown_type.hpp>
@@ -146,9 +146,7 @@ class session_worker final : public corosio::tcp_server::worker_base
     connection_pool* pool_;
 
 public:
-    session_worker(corosio::io_context& ctx, connection_pool& pool) : sock_(ctx), ctx_(&ctx), pool_(&pool)
-    {
-    }
+    session_worker(corosio::io_context& ctx, connection_pool& pool) : sock_(ctx), ctx_(&ctx), pool_(&pool) {}
 
     corosio::tcp_socket& socket() override { return sock_; }
 

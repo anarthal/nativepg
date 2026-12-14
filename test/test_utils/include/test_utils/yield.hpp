@@ -8,8 +8,6 @@
 #ifndef NATIVEPG_TEST_YIELD_HPP
 #define NATIVEPG_TEST_YIELD_HPP
 
-#include <boost/capy/concept/context_awaitable.hpp>
-#include <boost/capy/continuation.hpp>
 #include <boost/capy/ex/await_context.hpp>
 
 #include <coroutine>
@@ -23,19 +21,15 @@ namespace nativepg::test {
 // Never fails, and can't be cancelled.
 class yield
 {
-    boost::capy::continuation cont_{};
-
 public:
     yield() = default;
 
     // Always suspends: completing inline would defeat the purpose
     bool await_ready() const noexcept { return false; }
 
-    std::coroutine_handle<> await_suspend(std::coroutine_handle<> h, const boost::capy::await_context* env)
+    void await_suspend(std::coroutine_handle<> h, const boost::capy::await_context* env)
     {
-        cont_.h = h;
-        env->executor.post(cont_);
-        return std::noop_coroutine();
+        env->executor.post(env->park(h));
     }
 
     void await_resume() const noexcept {}

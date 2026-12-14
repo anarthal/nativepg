@@ -13,10 +13,10 @@
 #include <boost/capy/ex/execution_context.hpp>
 #include <boost/capy/io/any_read_stream.hpp>
 #include <boost/capy/io/any_write_stream.hpp>
+#include <boost/capy/io/write.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 #include <boost/capy/when_all.hpp>
-#include <boost/capy/write.hpp>
 #include <boost/container/static_vector.hpp>
 
 #include <algorithm>

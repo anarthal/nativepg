@@ -21,8 +21,8 @@ It installs into `~/boost`, and requires `wget` and `git`.
 [source,bash]
 ----
 export BOOST_VERSION=1.92.0
-export BOOST_CAPY_COMMIT=ef6386260446a29fe7111dbc8db67082c37a8ab4
-export BOOST_COROSIO_COMMIT=280074acf68b7212d0a2a844d27d070f3b401328
+export BOOST_CAPY_COMMIT=e889acc0639ac0628c516f9b86751877c79f8401
+export BOOST_COROSIO_COMMIT=07614437b17cc545a9b7c67b4731588b6f164d1a
 ./tools/setup-boost.sh
 ----
 

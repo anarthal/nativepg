@@ -134,16 +134,14 @@ public:
         using type = std::remove_cvref_t<T>;
         auto owner = std::make_unique<type>(std::forward<T>(obj));
         static_cast<boost::capy::any_stream&>(*this) = boost::capy::any_stream(owner.get());
-        impl_ = {
-            .obj_ = owner.release(),
-            .vt_ = &vtable_for<type>::value,
-            .deleter_ = +[](void* obj) noexcept { delete static_cast<type*>(obj); }
-        };
+        impl_ = {.obj = owner.release(), .vt = &vtable_for<type>::value, .deleter = +[](void* obj) noexcept {
+                     delete static_cast<type*>(obj);
+                 }};
     }
 
     /// Constructs a transport referencing `obj`, which must outlive `*this`.
     template <transport T>
-    any_transport(T* obj) : boost::capy::any_stream{obj}, impl_{.obj_ = obj, .vt_ = &vtable_for<T>::value}
+    any_transport(T* obj) : boost::capy::any_stream{obj}, impl_{.obj = obj, .vt = &vtable_for<T>::value}
     {
     }
 
@@ -172,22 +170,125 @@ concept io_backend = requires {
     };
 };
 
-// TODO: implement this
+/**
+ * A type-erased `io_backend`, bound to the context argument its operations require.
+ *
+ * The context argument is owned by `*this`. Note that it may be a reference
+ * (e.g. `capy::execution_context&`), in which case the referenced object must
+ * outlive `*this`.
+ */
 class bound_io_backend
 {
-public:
-    bound_io_backend();
-    bound_io_backend(bound_io_backend&&);
-    bound_io_backend(const bound_io_backend&) = delete;
-    bound_io_backend& operator=(const bound_io_backend&) = delete;
-    bound_io_backend& operator=(bound_io_backend&&);
-    ~bound_io_backend();
+    using make_transport_fn = any_transport (*)(void* arg);
+    using delay_fn = boost::capy::task<boost::capy::results<>> (*)(
+        void* arg,
+        std::chrono::steady_clock::time_point deadline
+    );
+    using delete_fn = void (*)(void*);
+
+    struct vtable
+    {
+        make_transport_fn make_transport;
+        delay_fn delay;
+    };
+
+    // The context argument may be a reference (e.g. capy::execution_context&)
+    // or a value (e.g. asio::any_io_executor). References are stored as pointers.
+    template <io_backend T>
+    struct arg_traits
+    {
+        using arg_type = typename T::context_arg;
+        static constexpr bool is_ref = std::is_reference_v<arg_type>;
+        using stored_type = std::conditional_t<
+            is_ref,
+            std::add_pointer_t<std::remove_reference_t<arg_type>>,
+            std::remove_cv_t<arg_type>>;
+
+        static stored_type* create(arg_type arg)
+        {
+            if constexpr (is_ref)
+                return new stored_type(std::addressof(arg));
+            else
+                return new stored_type(std::move(arg));
+        }
+
+        static arg_type get(void* arg)
+        {
+            if constexpr (is_ref)
+                return **static_cast<stored_type*>(arg);
+            else
+                return *static_cast<stored_type*>(arg);
+        }
+    };
 
     template <io_backend T>
-    bound_io_backend(T, T::context_arg arg);
+    struct vtable_for
+    {
+        using traits = arg_traits<T>;
 
-    any_transport make_transport() const;
-    boost::capy::task<boost::capy::results<>> delay(std::chrono::steady_clock::time_point deadline) const;
+        static constexpr vtable value{
+            +[](void* arg) -> any_transport { return T::make_transport(traits::get(arg)); },
+            +[](void* arg, std::chrono::steady_clock::time_point deadline)
+                -> boost::capy::task<boost::capy::results<>> { return T::delay(traits::get(arg), deadline); },
+        };
+    };
+
+    struct impl
+    {
+        void* arg{};  // The stored context argument, always owned by us
+        const vtable* vt{};
+        delete_fn deleter{};
+    } impl_{};
+
+    void destroy_arg() noexcept
+    {
+        if (impl_.deleter != nullptr)
+            impl_.deleter(impl_.arg);
+    }
+
+public:
+    bound_io_backend() = default;
+
+    bound_io_backend(bound_io_backend&& rhs) noexcept : impl_(std::exchange(rhs.impl_, impl{})) {}
+
+    bound_io_backend(const bound_io_backend&) = delete;
+    bound_io_backend& operator=(const bound_io_backend&) = delete;
+
+    bound_io_backend& operator=(bound_io_backend&& rhs) noexcept
+    {
+        if (this != &rhs)
+        {
+            destroy_arg();
+            impl_ = std::exchange(rhs.impl_, impl{});
+        }
+        return *this;
+    }
+
+    ~bound_io_backend() { destroy_arg(); }
+
+    /// Constructs a backend running on the context identified by `arg`.
+    template <io_backend T>
+    bound_io_backend(T, typename T::context_arg arg)
+    {
+        using stored_type = typename arg_traits<T>::stored_type;
+        impl_ = {
+            .arg = arg_traits<T>::create(std::forward<typename T::context_arg>(arg)),
+            .vt = &vtable_for<T>::value,
+            .deleter = +[](void* p) noexcept { delete static_cast<stored_type*>(p); }
+        };
+    }
+
+    /// True if `*this` holds a backend.
+    bool has_value() const noexcept { return impl_.vt != nullptr; }
+
+    explicit operator bool() const noexcept { return has_value(); }
+
+    any_transport make_transport() const { return impl_.vt->make_transport(impl_.arg); }
+
+    boost::capy::task<boost::capy::results<>> delay(std::chrono::steady_clock::time_point deadline) const
+    {
+        return impl_.vt->delay(impl_.arg, deadline);
+    }
 };
 
 }  // namespace nativepg

@@ -298,7 +298,7 @@ if (auto [ec] = co_await conn.connect(
     ec)
 {
     print_err("Error connecting", ec, diag);
-    co_return {ec};
+    co_return ec;
 }</code></pre>
 </div>
 </div>
@@ -345,7 +345,7 @@ std::vector&lt;std::tuple&lt;std::string&gt;&gt; rows;
 if (auto [ec] = co_await conn.exec(req, into(rows), &amp;diag); ec)
 {
     print_err("Error executing", ec, diag);
-    co_return {ec};
+    co_return ec;
 }
 
 // Print the generated row

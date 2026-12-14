@@ -252,7 +252,7 @@ An empty optional is sent to the server as a <code>NULL</code>.</p>
 if (auto [ec] = co_await conn.exec(req, check(), &amp;diag); ec)
 {
     print_err("Error executing", ec, diag);
-    co_return {ec};
+    co_return ec;
 }</code></pre>
 </div>
 </div>

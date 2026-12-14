@@ -291,7 +291,7 @@ std::vector&lt;product&gt; rows;
 if (auto [ec] = co_await conn.exec(req, into(rows), &amp;diag); ec)
 {
     print_err("Error executing", ec, diag);
-    co_return {ec};
+    co_return ec;
 }
 
 // Did we find the product?

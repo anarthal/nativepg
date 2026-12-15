@@ -10,6 +10,7 @@
 #ifndef NATIVEPG_ASIO_ASIO_EXECUTOR_HPP
 #define NATIVEPG_ASIO_ASIO_EXECUTOR_HPP
 
+#include <boost/asio/execution/executor.hpp>
 #include <boost/asio/execution_context.hpp>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/post.hpp>
@@ -39,42 +40,54 @@ public:
     context_service& operator=(context_service const&) = delete;
 };
 
+template <class T>
+concept has_running_in_this_thread = requires(const T& t) {
+    { t.running_in_this_thread() } -> std::convertible_to<bool>;
+};
+
+template <boost::asio::execution::executor Ex>
 class asio_executor
 {
-    boost::asio::io_context* ioc_;
+    Ex inner_;
+
+    boost::asio::execution_context& get_asio_context() const;
 
 public:
-    asio_executor(boost::asio::io_context* ioc) : ioc_(ioc)
+    asio_executor(Ex ex) : inner_(std::move(ex))
     {
-        boost::asio::use_service<context_service>(*ioc_);
+        boost::asio::use_service<context_service>(get_asio_context());
     }
 
-    bool operator==(const asio_executor& other) const noexcept { return ioc_ == other.ioc_; }
+    bool operator==(const asio_executor& other) const noexcept { return inner_ == other.inner_; }
 
-    context_service& context() const noexcept { return boost::asio::use_service<context_service>(*ioc_); }
+    context_service& context() const noexcept
+    {
+        return boost::asio::use_service<context_service>(get_asio_context());
+    }
 
     void on_work_started() const noexcept
     {
-        ioc_->get_executor().on_work_started();  // TODO: this won't work ifdef BOOST_ASIO_NO_TS_EXECUTORS
+        inner_.on_work_started();  // TODO: this won't work ifdef BOOST_ASIO_NO_TS_EXECUTORS
     }
-    void on_work_finished() const noexcept { ioc_->get_executor().on_work_finished(); }
+    void on_work_finished() const noexcept { inner_.on_work_finished(); }
 
     std::coroutine_handle<> dispatch(boost::capy::coro_chain&& c) const
     {
-        if (ioc_->get_executor().running_in_this_thread())
-            return c.release_handle();
-        else
+        if constexpr (has_running_in_this_thread<Ex>)
         {
-            post(std::move(c));
-            return std::noop_coroutine();
+            if (inner_.running_in_this_thread())
+                return c.release_handle();
         }
+
+        post(std::move(c));
+        return std::noop_coroutine();
     }
 
     void post(boost::capy::work_item&& c) const
     {
         try
         {
-            boost::asio::post(ioc_->get_executor(), std::move(c));
+            boost::asio::post(inner_, std::move(c));
         }
         catch (...)
         {

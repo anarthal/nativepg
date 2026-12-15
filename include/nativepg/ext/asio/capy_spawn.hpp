@@ -33,20 +33,20 @@ namespace nativepg {
 namespace detail {
 
 template <class T>
-struct asio_spawn_signature
+struct capy_spawn_signature
 {
     using type = void(std::exception_ptr, T);
 };
 
 template <>
-struct asio_spawn_signature<void>
+struct capy_spawn_signature<void>
 {
     using type = void(std::exception_ptr);
 };
 
 // The Asio completion signature produced by spawning `Task`.
 template <class Task>
-using asio_spawn_signature_t = typename asio_spawn_signature<
+using capy_spawn_signature_t = typename capy_spawn_signature<
     std::decay_t<boost::capy::awaitable_result_t<Task>>>::type;
 
 /* The `run_async` completion handler that completes the Asio token.
@@ -63,7 +63,7 @@ using asio_spawn_signature_t = typename asio_spawn_signature<
    work for the lifetime of the operation.
 */
 template <class Handler, class T>
-class asio_spawn_handler
+class capy_spawn_handler
 {
     static_assert(
         !std::is_same_v<T, std::exception_ptr>,
@@ -77,13 +77,10 @@ class asio_spawn_handler
         "exception_ptr"
     );
 
+public:
     using executor_type = boost::asio::associated_executor_t<Handler>;
 
-    Handler h_;
-    boost::asio::executor_work_guard<executor_type> work_;
-
-public:
-    explicit asio_spawn_handler(Handler h) : h_(std::move(h)), work_(boost::asio::get_associated_executor(h_))
+    explicit capy_spawn_handler(Handler h) : h_(std::move(h)), work_(boost::asio::get_associated_executor(h_))
     {
     }
 
@@ -92,7 +89,7 @@ public:
     // declare their move constructors noexcept even when the move cannot
     // throw, so the guarantee is asserted here: a completion handler whose
     // move throws calls `std::terminate`.
-    asio_spawn_handler(asio_spawn_handler&& other) noexcept
+    capy_spawn_handler(capy_spawn_handler&& other) noexcept
         : h_(std::move(other.h_)), work_(std::move(other.work_))
     {
     }
@@ -122,6 +119,9 @@ public:
     }
 
 private:
+    Handler h_;
+    boost::asio::executor_work_guard<executor_type> work_;
+
     template <class... Args>
     void complete(std::exception_ptr ep, Args&&... args)
     {
@@ -133,7 +133,7 @@ private:
 
 /* The initiation invoked by `asio::async_initiate`.
  */
-struct asio_spawn_initiate
+struct capy_spawn_initiate
 {
     template <class Handler, class Ex, class Task>
     void operator()(Handler handler, Ex ex, Task task) const
@@ -157,9 +157,10 @@ struct asio_spawn_initiate
         // The task frame is already allocated, so the two-call form of
         // run_async brings no allocator benefit here; nested frames still
         // come from the context's frame allocator.
-        run_async(std::move(ex), std::move(st), asio_spawn_handler<Handler, result_type>(std::move(handler)))(
-            std::move(task)
-        );
+        boost::capy::
+            run_async(std::move(ex), std::move(st), capy_spawn_handler<Handler, result_type>(std::move(handler)))(
+                std::move(task)
+            );
     }
 };
 
@@ -240,11 +241,11 @@ struct asio_spawn_initiate
 template <
     boost::capy::Executor Ex,
     boost::capy::ContextRunnable Task,
-    BOOST_ASIO_COMPLETION_TOKEN_FOR(detail::asio_spawn_signature_t<Task>) Token>
-auto asio_spawn(Ex ex, Task task, Token&& token)
+    BOOST_ASIO_COMPLETION_TOKEN_FOR(detail::capy_spawn_signature_t<Task>) Token>
+auto capy_spawn(Ex ex, Task task, Token&& token)
 {
-    return boost::asio::async_initiate<Token, detail::asio_spawn_signature_t<Task>>(
-        detail::asio_spawn_initiate{},
+    return boost::asio::async_initiate<Token, detail::capy_spawn_signature_t<Task>>(
+        detail::capy_spawn_initiate{},
         token,
         std::move(ex),
         std::move(task)
@@ -270,10 +271,10 @@ auto asio_spawn(Ex ex, Task task, Token&& token)
 template <
     boost::capy::ExecutionContext Ctx,
     boost::capy::ContextRunnable Task,
-    BOOST_ASIO_COMPLETION_TOKEN_FOR(detail::asio_spawn_signature_t<Task>) Token>
-auto asio_spawn(Ctx& ctx, Task task, Token&& token)
+    BOOST_ASIO_COMPLETION_TOKEN_FOR(detail::capy_spawn_signature_t<Task>) Token>
+auto capy_spawn(Ctx& ctx, Task task, Token&& token)
 {
-    return asio_spawn(ctx.get_executor(), std::move(task), std::forward<Token>(token));
+    return capy_spawn(ctx.get_executor(), std::move(task), std::forward<Token>(token));
 }
 
 }  // namespace nativepg

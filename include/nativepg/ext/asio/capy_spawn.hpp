@@ -7,8 +7,8 @@
 // Official repository: https://github.com/cppalliance/capy
 //
 
-#ifndef BOOST_CAPY_ASIO_SPAWN_HPP
-#define BOOST_CAPY_ASIO_SPAWN_HPP
+#ifndef NATIVEPG_ASIO_CAPY_SPAWN_HPP
+#define NATIVEPG_ASIO_CAPY_SPAWN_HPP
 
 #include <boost/asio/append.hpp>
 #include <boost/asio/associated_cancellation_slot.hpp>

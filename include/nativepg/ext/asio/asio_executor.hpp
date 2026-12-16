@@ -19,7 +19,8 @@
 namespace nativepg {
 
 // TODO: separate?
-class context_service : public boost::asio::execution_context::service, public boost::capy::execution_context
+class context_service final : public boost::asio::execution_context::service,
+                              public boost::capy::execution_context
 {
     struct impl;
     impl* impl_;
@@ -27,14 +28,19 @@ class context_service : public boost::asio::execution_context::service, public b
 public:
     static inline boost::asio::execution_context::id id{};
 
-    // TODO: this needs to be generic
-    explicit context_service(boost::asio::io_context& ioc)
-        : boost::asio::execution_context::service(ioc),
+    explicit context_service(boost::asio::execution_context& ctx)
+        : boost::asio::execution_context::service(ctx),
           boost::capy::execution_context(this)  // most-derived: target<T>() works
     {
     }
 
-    ~context_service();
+    void shutdown() override final
+    {
+        // TODO: will this cause trouble with abandonment?
+        boost::capy::execution_context::shutdown();
+    }
+
+    ~context_service() = default;
 
     context_service(context_service const&) = delete;
     context_service& operator=(context_service const&) = delete;

@@ -9,33 +9,32 @@
 #include <boost/asio/as_tuple.hpp>
 #include <boost/asio/awaitable.hpp>
 #include <boost/asio/buffer.hpp>
+#include <boost/asio/co_spawn.hpp>
 #include <boost/asio/deferred.hpp>
+#include <boost/asio/detached.hpp>
 #include <boost/asio/io_context.hpp>
+#include <boost/asio/ip/address_v4.hpp>
 #include <boost/asio/ip/tcp.hpp>
 #include <boost/asio/read_until.hpp>
+#include <boost/asio/signal_set.hpp>
+#include <boost/asio/socket_base.hpp>
 #include <boost/asio/this_coro.hpp>
 #include <boost/asio/write.hpp>
-#include <boost/capy/buffers.hpp>
-#include <boost/capy/buffers/make_buffer.hpp>
-#include <boost/capy/ex/run_async.hpp>
-#include <boost/capy/ex/this_coro.hpp>
-#include <boost/capy/io/write.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
-#include <boost/capy/when_any.hpp>
 #include <boost/describe/class.hpp>
-#include <boost/system/detail/error_code.hpp>
+#include <boost/system/error_code.hpp>
 
 #include <charconv>
 #include <csignal>
 #include <cstddef>
 #include <cstdint>
 #include <cstdlib>
+#include <exception>
 #include <iomanip>
 #include <iostream>
 #include <memory>
 #include <optional>
-#include <span>
 #include <sstream>
 #include <string>
 #include <string_view>
@@ -114,31 +113,6 @@ capy::task<capy::results<std::optional<product>>> get_product(connection_pool& p
 }
 // end::get-product[]
 
-// // Reads a line, terminated by '\n', from sock.
-// // On success, returns a view into buff holding the line, without the trailing '\n'.
-// capy::task<capy::results<std::string_view>> read_line(corosio::tcp_socket& sock, std::span<char> buff)
-// {
-//     std::size_t size = 0u;  // number of bytes read so far
-
-//     while (true)
-//     {
-//         // Did we read a complete line?
-//         std::string_view data(buff.data(), size);
-//         if (auto pos = data.find('\n'); pos != std::string_view::npos)
-//             co_return {std::error_code(), data.substr(0u, pos)};
-
-//         // Is there room for more data?
-//         if (size == buff.size())
-//             co_return {std::make_error_code(std::errc::value_too_large), {}};
-
-//         // Read more data. read_some transfers at least one byte.
-//         auto [ec, n] = co_await sock.read_some(capy::make_buffer(buff.subspan(size)));
-//         if (ec)
-//             co_return {ec, {}};
-//         size += n;
-//     }
-// }
-
 // Formats a product into a string response suitable to send back to a client
 std::string format_product(const product& prod)
 {
@@ -153,8 +127,8 @@ std::string format_product(const product& prod)
 }
 
 // tag::handle-session[]
-// Handles a session
-asio::awaitable<void> handle_session(asio::ip::tcp::socket& sock, connection_pool& pool)
+// Handles a session. Takes ownership of the client socket.
+asio::awaitable<void> handle_session(connection_pool& pool, asio::ip::tcp::socket sock)
 {
     // Read the request: the ID of the product to look up, terminated by a '\n'
     std::string line;
@@ -170,11 +144,12 @@ asio::awaitable<void> handle_session(asio::ip::tcp::socket& sock, connection_poo
         co_return;
     }
 
-    // Parse the received ID
+    // Parse the received ID. size includes the trailing '\n', which we strip.
+    std::string_view id_str(line.data(), size - 1u);
     std::string response_text;
     std::int64_t product_id{};
-    if (auto res = std::from_chars(line.data(), line.data() + line.size(), product_id);
-        res.ec != std::errc() || res.ptr != line.data() + line.size())
+    if (auto res = std::from_chars(id_str.data(), id_str.data() + id_str.size(), product_id);
+        res.ec != std::errc() || res.ptr != id_str.data() + id_str.size())
     {
         response_text = "ERROR: expected a numeric product ID\n";
     }
@@ -195,57 +170,85 @@ asio::awaitable<void> handle_session(asio::ip::tcp::socket& sock, connection_poo
             response_text = format_product(*prod);
     }
 
-    // Write the response back. capy::write writes the whole buffer or fails.
+    // Write the response back. async_write writes the whole buffer or fails.
     if (auto [ec, n] = co_await asio::async_write(sock, asio::buffer(response_text), asio::as_tuple); ec)
     {
         print_err("Error writing to the client: ", ec, {});
         co_return;
     }
 
-    // Cleanly close the connection. tcp_server will re-initialize the
-    // socket on the next accept dispatched to this worker.
-    boost::system::error_code close_ec;
-    close_ec = sock.close(close_ec);
-    co_return;
+    // The socket's destructor will close the client connection
 }
 // end::handle-session[]
 
-// // tag::worker[]
-// // One session worker, recycled by tcp_server across many connections.
-// // tcp_server holds the workers, accepts into worker.socket(), then calls
-// // worker.run(launcher); when the launched coroutine completes, the worker
-// // goes back to the idle pool.
-// class session_worker final : public corosio::tcp_server::worker_base
-// {
-//     corosio::tcp_socket sock_;
-//     corosio::io_context* ctx_;
-//     connection_pool* pool_;
+// tag::listener[]
+// Accepts incoming connections and launches a session for each one.
+asio::awaitable<void> listener(connection_pool& pool, std::uint16_t port)
+{
+    // An object that accepts incoming TCP connections.
+    asio::ip::tcp::acceptor acc(co_await asio::this_coro::executor);
 
-// public:
-//     session_worker(corosio::io_context& ctx, connection_pool& pool) : sock_(ctx), ctx_(&ctx), pool_(&pool)
-//     {}
+    // The endpoint where the server will listen.
+    asio::ip::tcp::endpoint listening_endpoint(asio::ip::address_v4::any(), port);
 
-//     corosio::tcp_socket& socket() override { return sock_; }
+    // Open the acceptor
+    acc.open(listening_endpoint.protocol());
 
-//     void run(corosio::tcp_server::launcher launch) override
-//     {
-//         launch(ctx_->get_executor(), [this]() -> capy::task<> { return handle_session(sock_, *pool_); }());
-//     }
-// };
+    // Allow reusing the local address, so we can restart our server
+    // without encountering errors in bind
+    acc.set_option(asio::socket_base::reuse_address(true));
 
-// std::vector<std::unique_ptr<corosio::tcp_server::worker_base>> make_workers(
-//     corosio::io_context& ctx,
-//     connection_pool& pool,
-//     std::size_t n
-// )
-// {
-//     std::vector<std::unique_ptr<corosio::tcp_server::worker_base>> v;
-//     v.reserve(n);
-//     for (std::size_t i = 0; i < n; ++i)
-//         v.push_back(std::make_unique<session_worker>(ctx, pool));
-//     return v;
-// }
-// // end::worker[]
+    // Bind to the local address and start listening for connections
+    acc.bind(listening_endpoint);
+    acc.listen();
+    std::cout << "Server listening at " << acc.local_endpoint() << std::endl;
+
+    // Start the accept loop
+    while (true)
+    {
+        // Accept a new connection
+        auto [ec, sock] = co_await acc.async_accept(asio::as_tuple);
+        if (ec)
+        {
+            print_err("Error accepting connection", ec, {});
+            co_return;
+        }
+
+        // Function implementing our session logic.
+        // Take ownership of the socket.
+        // Having this as a named variable workarounds a gcc bug
+        // (https://gcc.gnu.org/bugzilla/show_bug.cgi?id=107288)
+        auto session_logic = [&pool, s = std::move(sock)]() mutable {
+            return handle_session(pool, std::move(s));
+        };
+
+        // Launch a coroutine that runs our session logic.
+        // We don't co_await it, so we can keep accepting connections
+        // while the session is running.
+        asio::co_spawn(
+            co_await asio::this_coro::executor,
+            std::move(session_logic),
+            [](std::exception_ptr ptr) {
+                if (ptr)
+                {
+                    // For extra safety, log the exception but don't propagate it.
+                    // If we failed to anticipate an error condition that ends up raising
+                    // an exception, terminate only the affected session, instead of
+                    // crashing the server.
+                    try
+                    {
+                        std::rethrow_exception(ptr);
+                    }
+                    catch (const std::exception& exc)
+                    {
+                        std::cerr << "Uncaught error in a session: " << exc.what() << std::endl;
+                    }
+                }
+            }
+        );
+    }
+}
+// end::listener[]
 
 }  // namespace
 
@@ -281,40 +284,40 @@ int main(int argc, char** argv)
     // end::pool[]
     // clang-format on
 
-    // tag::server[]
-    // The TCP server. set_workers caps the number of concurrent sessions.
-    corosio::tcp_server srv(ctx, ex);
-    srv.set_workers(make_workers(ctx, pool, 256));
-    if (auto ec = srv.bind(corosio::endpoint(listener_port)))
-    {
-        print_err("Error in bind", ec, {});
-        return EXIT_FAILURE;
-    }
-    srv.start();
-    std::cout << "Server listening on port " << srv.local_endpoint().port() << '\n';
-    // end::server[]
-
     // tag::run-pool[]
     // connection_pool::run() must be called exactly once.
-    // This stop source will be signaled when the user hits Ctrl+C
-    std::stop_source pool_stop;
-    capy::run_async(ex, pool_stop.get_token())(pool.run());
+    // It's a capy task, so we use capy_spawn to launch it on the Asio context.
+    // The detached completion token means that we don't want to be notified
+    // when the operation ends.
+    nativepg::asio_executor<asio::io_context::executor_type> capy_ex{ex};
+    nativepg::capy_spawn(capy_ex, pool.run(), asio::detached);
     // end::run-pool[]
 
     // tag::signals[]
-    // Wait for SIGINT/SIGTERM and trigger a cooperative shutdown
-    corosio::signal_set signals(ctx, SIGINT, SIGTERM);
-    capy::run_async(ex)([&]() -> capy::task<> {
-        auto [ec, signum] = co_await signals.wait();
-        if (!ec)
-            std::cout << "Received signal " << signum << ", shutting down\n";
-        srv.stop();                // stop accepting new connections, drain active workers
-        pool_stop.request_stop();  // unblock pool.run() so connections shut down
-    }());
+    // signal_set is an I/O object that allows waiting for signals
+    asio::signal_set signals(ctx, SIGINT, SIGTERM);
+
+    // Wait for signals
+    signals.async_wait([&](boost::system::error_code, int) {
+        // Stop the execution context. This will cause io_context::run to return
+        ctx.stop();  // TODO: I don't love this
+    });
     // end::signals[]
 
-    // Run the application. Returns once the pool, the server's workers and
-    // accept loops, and the signal handler have all finished.
+    // tag::server[]
+    // Launch our listener
+    asio::co_spawn(
+        ctx,
+        [&pool, listener_port] { return listener(pool, listener_port); },
+        // If any exception is thrown in the coroutine body, rethrow it.
+        [](std::exception_ptr ptr) {
+            if (ptr)
+                std::rethrow_exception(ptr);
+        }
+    );
+    // end::server[]
+
+    // Run the application
     ctx.run();
 
     return EXIT_SUCCESS;

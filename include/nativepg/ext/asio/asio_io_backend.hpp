@@ -24,7 +24,7 @@
 
 #include "nativepg/ext/asio/detail/use_capy.hpp"
 
-namespace nativepg::detail {
+namespace nativepg {
 
 class asio_transport
 {
@@ -75,7 +75,7 @@ public:
     }
 };
 
-struct corosio_io_backend
+struct asio_io_backend
 {
     using context_arg = boost::asio::any_io_executor;
 
@@ -96,6 +96,6 @@ struct corosio_io_backend
     }
 };
 
-}  // namespace nativepg::detail
+}  // namespace nativepg
 
 #endif

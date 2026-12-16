@@ -10,10 +10,12 @@
 #ifndef NATIVEPG_ASIO_ASIO_EXECUTOR_HPP
 #define NATIVEPG_ASIO_ASIO_EXECUTOR_HPP
 
+#include <boost/asio/execution/context.hpp>
 #include <boost/asio/execution/executor.hpp>
 #include <boost/asio/execution_context.hpp>
 #include <boost/asio/io_context.hpp>
 #include <boost/asio/post.hpp>
+#include <boost/asio/query.hpp>
 #include <boost/capy/ex/execution_context.hpp>
 
 namespace nativepg {
@@ -56,7 +58,10 @@ class asio_executor
 {
     Ex inner_;
 
-    boost::asio::execution_context& get_asio_context() const;
+    boost::asio::execution_context& get_asio_context() const
+    {
+        return boost::asio::query(inner_, boost::asio::execution::context);
+    }
 
 public:
     asio_executor(Ex ex) : inner_(std::move(ex))

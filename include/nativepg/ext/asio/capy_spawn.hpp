@@ -18,6 +18,7 @@
 #include <boost/asio/default_completion_token.hpp>
 #include <boost/asio/deferred.hpp>
 #include <boost/asio/dispatch.hpp>
+#include <boost/asio/execution/executor.hpp>
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/capy/concept/context_awaitable.hpp>
 #include <boost/capy/concept/context_runnable.hpp>
@@ -31,6 +32,8 @@
 #include <stop_token>
 #include <type_traits>
 #include <utility>
+
+#include "nativepg/ext/asio/asio_executor.hpp"
 
 namespace nativepg {
 
@@ -378,6 +381,15 @@ template <boost::capy::ExecutionContext Ctx>
 {
     return capy_spawn(ctx.get_executor());
 }
+
+template <boost::asio::execution::executor Ex>
+    requires(!boost::capy::Executor<Ex>)
+[[nodiscard]] auto capy_spawn(Ex ex)
+{
+    return capy_spawn_wrapper<asio_executor<Ex>>(std::move(ex));
+}
+
+// TODO: asio execution context overload?
 
 }  // namespace nativepg
 

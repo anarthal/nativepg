@@ -154,8 +154,8 @@ asio::awaitable<void> handle_session(connection_pool& pool, asio::ip::tcp::socke
     else
     {
         // Look it up in the DB.
-        nativepg::asio_executor<asio::any_io_executor> some_ex{co_await asio::this_coro::executor};
-        auto [ec_db, prod] = co_await nativepg::capy_spawn(some_ex)(get_product(pool, product_id));
+        auto ex = co_await asio::this_coro::executor;
+        auto [ec_db, prod] = co_await nativepg::capy_spawn(std::move(ex))(get_product(pool, product_id));
         if (ec_db)
             response_text = "ERROR: the product could not be retrieved\n";
         else if (!prod.has_value())

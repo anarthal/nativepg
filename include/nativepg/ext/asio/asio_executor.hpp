@@ -24,9 +24,6 @@ namespace nativepg {
 class context_service final : public boost::asio::execution_context::service,
                               public boost::capy::execution_context
 {
-    struct impl;
-    impl* impl_;
-
 public:
     static inline boost::asio::execution_context::id id{};
 

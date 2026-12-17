@@ -16,6 +16,7 @@
 #include <boost/asio/async_result.hpp>
 #include <boost/asio/cancellation_type.hpp>
 #include <boost/asio/default_completion_token.hpp>
+#include <boost/asio/deferred.hpp>
 #include <boost/asio/dispatch.hpp>
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/capy/concept/context_awaitable.hpp>
@@ -204,11 +205,10 @@ struct capy_spawn_initiate
 
     @see @ref capy_spawn, @ref run_async_wrapper
 */
-template <boost::capy::Executor Ex, class Token>
+template <boost::capy::Executor Ex>
 class [[nodiscard]] capy_spawn_wrapper
 {
     Ex ex_;
-    Token token_;
     std::pmr::memory_resource* saved_tls_;
 
 public:
@@ -223,10 +223,7 @@ public:
         @param token The Asio completion token to complete when the task
             finishes.
     */
-    capy_spawn_wrapper(Ex ex, Token token)
-        : ex_(std::move(ex)),
-          token_(std::move(token)),
-          saved_tls_(boost::capy::get_current_frame_allocator())
+    capy_spawn_wrapper(Ex ex) : ex_(std::move(ex)), saved_tls_(boost::capy::get_current_frame_allocator())
     {
         boost::capy::set_current_frame_allocator(ex_.context().get_frame_allocator());
     }
@@ -266,13 +263,15 @@ public:
         @return Depends on the token, as usual for an Asio initiating
             function.
     */
-    template <boost::capy::ContextRunnable Task>
-        requires boost::asio::completion_token_for<Token, detail::capy_spawn_signature_t<Task>>
-    auto operator()(Task task) &&
+    template <
+        boost::capy::ContextRunnable Task,
+        boost::asio::completion_token_for<detail::capy_spawn_signature_t<Task>> CompletionToken =
+            boost::asio::deferred_t>
+    auto operator()(Task task, CompletionToken&& token = {}) &&
     {
-        return boost::asio::async_initiate<Token, detail::capy_spawn_signature_t<Task>>(
+        return boost::asio::async_initiate<CompletionToken, detail::capy_spawn_signature_t<Task>>(
             detail::capy_spawn_initiate{},
-            token_,
+            token,
             std::move(ex_),
             std::move(task)
         );
@@ -353,10 +352,10 @@ public:
 
     @see @ref capy_spawn_wrapper, @ref run_async, @ref ContextRunnable, @ref Executor
 */
-template <boost::capy::Executor Ex, class Token = boost::asio::default_completion_token_t<Ex>>
-[[nodiscard]] auto capy_spawn(Ex ex, Token token = Token{})
+template <boost::capy::Executor Ex>
+[[nodiscard]] auto capy_spawn(Ex ex)
 {
-    return capy_spawn_wrapper<Ex, Token>(std::move(ex), std::move(token));
+    return capy_spawn_wrapper<Ex>(std::move(ex));
 }
 
 /** Bind a context's executor to produce a launcher. Invoke the launcher with a task to spawn it.
@@ -374,12 +373,10 @@ template <boost::capy::Executor Ex, class Token = boost::asio::default_completio
 
     @see @ref capy_spawn
 */
-template <
-    boost::capy::ExecutionContext Ctx,
-    class Token = boost::asio::default_completion_token_t<typename Ctx::executor_type>>
-[[nodiscard]] auto capy_spawn(Ctx& ctx, Token token = Token{})
+template <boost::capy::ExecutionContext Ctx>
+[[nodiscard]] auto capy_spawn(Ctx& ctx)
 {
-    return capy_spawn(ctx.get_executor(), std::move(token));
+    return capy_spawn(ctx.get_executor());
 }
 
 }  // namespace nativepg

@@ -27,13 +27,11 @@
 
 #include <charconv>
 #include <csignal>
-#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <exception>
 #include <iomanip>
 #include <iostream>
-#include <memory>
 #include <optional>
 #include <sstream>
 #include <string>
@@ -286,7 +284,7 @@ int main(int argc, char** argv)
     // The detached completion token means that we don't want to be notified
     // when the operation ends.
     nativepg::asio_executor<asio::io_context::executor_type> capy_ex{ex};
-    nativepg::capy_spawn(capy_ex, asio::detached)(pool.run());
+    nativepg::capy_spawn(capy_ex)(pool.run(), asio::detached);
     // end::run-pool[]
 
     // tag::signals[]

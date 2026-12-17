@@ -157,11 +157,7 @@ asio::awaitable<void> handle_session(connection_pool& pool, asio::ip::tcp::socke
     {
         // Look it up in the DB.
         nativepg::asio_executor<asio::any_io_executor> some_ex{co_await asio::this_coro::executor};
-        auto [ec_db, prod] = co_await nativepg::capy_spawn(
-            some_ex,
-            get_product(pool, product_id),
-            asio::deferred
-        );
+        auto [ec_db, prod] = co_await nativepg::capy_spawn(some_ex)(get_product(pool, product_id));
         if (ec_db)
             response_text = "ERROR: the product could not be retrieved\n";
         else if (!prod.has_value())
@@ -290,7 +286,7 @@ int main(int argc, char** argv)
     // The detached completion token means that we don't want to be notified
     // when the operation ends.
     nativepg::asio_executor<asio::io_context::executor_type> capy_ex{ex};
-    nativepg::capy_spawn(capy_ex, pool.run(), asio::detached);
+    nativepg::capy_spawn(capy_ex, asio::detached)(pool.run());
     // end::run-pool[]
 
     // tag::signals[]

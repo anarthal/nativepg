@@ -15,15 +15,18 @@
 #include <boost/asio/associated_executor.hpp>
 #include <boost/asio/async_result.hpp>
 #include <boost/asio/cancellation_type.hpp>
+#include <boost/asio/default_completion_token.hpp>
 #include <boost/asio/dispatch.hpp>
 #include <boost/asio/executor_work_guard.hpp>
 #include <boost/capy/concept/context_awaitable.hpp>
 #include <boost/capy/concept/context_runnable.hpp>
 #include <boost/capy/concept/execution_context.hpp>
 #include <boost/capy/concept/executor.hpp>
+#include <boost/capy/ex/frame_allocator.hpp>
 #include <boost/capy/ex/run_async.hpp>
 
 #include <exception>
+#include <memory_resource>
 #include <stop_token>
 #include <type_traits>
 #include <utility>
@@ -67,12 +70,12 @@ class capy_spawn_handler
 {
     static_assert(
         !std::is_same_v<T, std::exception_ptr>,
-        "asio_spawn: the task result type must not be std::exception_ptr"
+        "capy_spawn: the task result type must not be std::exception_ptr"
     );
 
     static_assert(
         std::is_void_v<T> || std::is_default_constructible_v<T>,
-        "asio_spawn: the task result type must be default constructible, "
+        "capy_spawn: the task result type must be default constructible, "
         "because the completion signature carries a result alongside the "
         "exception_ptr"
     );
@@ -154,9 +157,11 @@ struct capy_spawn_initiate
             });
         }
 
-        // The task frame is already allocated, so the two-call form of
-        // run_async brings no allocator benefit here; nested frames still
-        // come from the context's frame allocator.
+        // The task frame was already allocated by `capy_spawn_wrapper`,
+        // from the same resource that this `run_async` call installs:
+        // the execution context's frame allocator. The two-call form of
+        // `run_async` therefore brings nothing extra here; nested frames
+        // come from the context's frame allocator either way.
         boost::capy::
             run_async(std::move(ex), std::move(st), capy_spawn_handler<Handler, result_type>(std::move(handler)))(
                 std::move(task)
@@ -166,11 +171,122 @@ struct capy_spawn_initiate
 
 }  // namespace detail
 
-/** Start a task on a capy executor and complete an Asio completion token.
+/** Installs the frame allocator, then spawns the task when called once.
+
+    This is the launcher returned by @ref capy_spawn. It holds the start
+    state of the spawn: the capy executor and the Asio completion token.
+    Its constructor installs the execution context's frame allocator as
+    the thread-local frame allocator, so that the task, constructed as
+    the argument of @ref operator(), allocates its coroutine frame from
+    that resource. The destructor restores the previously installed
+    allocator.
+
+    The rvalue ref-qualifier on @ref operator() ensures the launcher can
+    only be used as a temporary, which is what keeps the frame allocator
+    installed for exactly the evaluation of the task argument.
+
+    @warning **Always construct the task as the direct argument of the
+    two-call expression `capy_spawn(ex)(task)`.** The same splits that
+    defeat `run_async` defeat this launcher, silently and with no
+    compile error: a task constructed in an earlier statement, a task
+    forwarded through a helper function that performs the two-call
+    pattern internally, or a `co_await` evaluated inside the task
+    argument expression. In each case the coroutine frame is allocated
+    before, or under a different, frame allocator. The spawn is still
+    correct; the frame just does not come from the capy context.
+
+    @par Thread Safety
+    Distinct objects: Safe.
+    Shared objects: Unsafe.
+
+    @tparam Ex The capy executor type, satisfying @ref Executor.
+    @tparam Token A Boost.Asio completion token.
+
+    @see @ref capy_spawn, @ref run_async_wrapper
+*/
+template <boost::capy::Executor Ex, class Token>
+class [[nodiscard]] capy_spawn_wrapper
+{
+    Ex ex_;
+    Token token_;
+    std::pmr::memory_resource* saved_tls_;
+
+public:
+    /** Construct the launcher and install the frame allocator.
+
+        Saves the current thread-local frame allocator, then installs the
+        executor's execution context frame allocator in its place. The
+        task, evaluated as the argument to @ref operator(), is therefore
+        allocated from that resource.
+
+        @param ex The capy executor the task will run on.
+        @param token The Asio completion token to complete when the task
+            finishes.
+    */
+    capy_spawn_wrapper(Ex ex, Token token)
+        : ex_(std::move(ex)),
+          token_(std::move(token)),
+          saved_tls_(boost::capy::get_current_frame_allocator())
+    {
+        boost::capy::set_current_frame_allocator(ex_.context().get_frame_allocator());
+    }
+
+    /** Restore the previously installed frame allocator. */
+    ~capy_spawn_wrapper() { boost::capy::set_current_frame_allocator(saved_tls_); }
+
+    // Non-copyable, non-movable (must be used immediately)
+
+    capy_spawn_wrapper(capy_spawn_wrapper const&) = delete;
+    capy_spawn_wrapper(capy_spawn_wrapper&&) = delete;
+    capy_spawn_wrapper& operator=(capy_spawn_wrapper const&) = delete;
+    capy_spawn_wrapper& operator=(capy_spawn_wrapper&&) = delete;
+
+    /** Spawn the task and initiate the Asio operation.
+
+        The task runs on the capy executor bound at construction, and the
+        completion token is completed with the task's result when the
+        task finishes.
+
+        @par Completion Signature
+
+        The signature depends on the task's result type `T`:
+
+        @li `void(std::exception_ptr)` when `T` is `void`,
+        @li `void(std::exception_ptr, T)` otherwise.
+
+        When the task exits with an unhandled exception, the handler
+        receives that exception and a value-initialized `T`. A non-void
+        `T` must therefore be default constructible.
+
+        @tparam Task The task type, satisfying @ref ContextRunnable.
+
+        @param task The task to run. It must not have been started, and
+            it must be constructed as the direct argument of this call.
+
+        @return Depends on the token, as usual for an Asio initiating
+            function.
+    */
+    template <boost::capy::ContextRunnable Task>
+        requires boost::asio::completion_token_for<Token, detail::capy_spawn_signature_t<Task>>
+    auto operator()(Task task) &&
+    {
+        return boost::asio::async_initiate<Token, detail::capy_spawn_signature_t<Task>>(
+            detail::capy_spawn_initiate{},
+            token_,
+            std::move(ex_),
+            std::move(task)
+        );
+    }
+};
+
+/** Bind a capy executor to produce a launcher. Invoke the launcher with a task to spawn it.
 
     This is the bridge from Boost.Asio into capy: the task runs on the
     capy executor `ex`, and the Asio completion token is completed with
     the task's result when the task finishes.
+
+    Construct the task as the direct argument of the two-call expression
+    `capy_spawn(ex)(task)`; see @ref capy_spawn_wrapper.
 
     @par Completion Signature
 
@@ -199,82 +315,71 @@ struct capy_spawn_initiate
     the thread on which the task completed.
 
     If the task completes without ever suspending, and the capy executor
-    runs it inline, the handler may be invoked before `asio_spawn`
-    returns.
+    runs it inline, the handler may be invoked before the initiating
+    expression returns.
 
     @par Allocation
 
-    Unlike the two-call form of @ref run_async, `asio_spawn` receives a
-    task that is already constructed, so the task's own coroutine frame
-    comes from the frame allocator installed where the task was created.
-    The frames of everything the task awaits come from the execution
-    context's frame allocator, as they do under @ref run_async.
+    The launcher installs the execution context's frame allocator before
+    the task argument is evaluated, so the task's own coroutine frame
+    comes from that resource, as do the frames of everything it awaits.
 
     @par Example
     @code
     capy::task<int> compute();
 
-    asio_spawn(ex, compute(),
-        [](std::exception_ptr ep, int result)
-        {
-            if(! ep)
-                std::cout << result << "\n";
-        });
+    // With an explicit completion token:
+    capy_spawn(ex, [](std::exception_ptr ep, int result)
+    {
+        if(! ep)
+            std::cout << result << "\n";
+    })(compute());
+
+    // With the default token, inside an Asio coroutine:
+    auto [ep, result] = co_await capy_spawn(ex)(compute());
     @endcode
 
     @par Thread Safety
-    Distinct objects: Safe.
-    Shared objects: Unsafe.
+    The launcher itself should only be used from one thread.
 
     @tparam Ex The capy executor type, satisfying @ref Executor.
-    @tparam Task The task type, satisfying @ref ContextRunnable.
     @tparam Token A Boost.Asio completion token for the signature above.
 
     @param ex The capy executor the task runs on.
-    @param task The task to run. It must not have been started.
-    @param token The completion token.
+    @param token The completion token. Defaults to the executor's
+        default completion token, which is `asio::deferred`.
 
-    @return Depends on `token`, as usual for an Asio initiating function.
+    @return A launcher that accepts the task.
 
-    @see @ref run_async, @ref ContextRunnable, @ref Executor
+    @see @ref capy_spawn_wrapper, @ref run_async, @ref ContextRunnable, @ref Executor
 */
-template <
-    boost::capy::Executor Ex,
-    boost::capy::ContextRunnable Task,
-    BOOST_ASIO_COMPLETION_TOKEN_FOR(detail::capy_spawn_signature_t<Task>) Token>
-auto capy_spawn(Ex ex, Task task, Token&& token)
+template <boost::capy::Executor Ex, class Token = boost::asio::default_completion_token_t<Ex>>
+[[nodiscard]] auto capy_spawn(Ex ex, Token token = Token{})
 {
-    return boost::asio::async_initiate<Token, detail::capy_spawn_signature_t<Task>>(
-        detail::capy_spawn_initiate{},
-        token,
-        std::move(ex),
-        std::move(task)
-    );
+    return capy_spawn_wrapper<Ex, Token>(std::move(ex), std::move(token));
 }
 
-/** Start a task on a context's executor and complete an Asio completion token.
+/** Bind a context's executor to produce a launcher. Invoke the launcher with a task to spawn it.
 
-    Equivalent to calling @ref asio_spawn with `ctx.get_executor()`.
+    Equivalent to calling @ref capy_spawn with `ctx.get_executor()`.
 
     @tparam Ctx The execution context type, satisfying @ref ExecutionContext.
-    @tparam Task The task type, satisfying @ref ContextRunnable.
     @tparam Token A Boost.Asio completion token for the task's signature.
 
     @param ctx The execution context whose executor the task runs on.
-    @param task The task to run. It must not have been started.
-    @param token The completion token.
+    @param token The completion token. Defaults to the executor's
+        default completion token, which is `asio::deferred`.
 
-    @return Depends on `token`, as usual for an Asio initiating function.
+    @return A launcher that accepts the task.
 
-    @see @ref asio_spawn
+    @see @ref capy_spawn
 */
 template <
     boost::capy::ExecutionContext Ctx,
-    boost::capy::ContextRunnable Task,
-    BOOST_ASIO_COMPLETION_TOKEN_FOR(detail::capy_spawn_signature_t<Task>) Token>
-auto capy_spawn(Ctx& ctx, Task task, Token&& token)
+    class Token = boost::asio::default_completion_token_t<typename Ctx::executor_type>>
+[[nodiscard]] auto capy_spawn(Ctx& ctx, Token token = Token{})
 {
-    return capy_spawn(ctx.get_executor(), std::move(task), std::forward<Token>(token));
+    return capy_spawn(ctx.get_executor(), std::move(token));
 }
 
 }  // namespace nativepg

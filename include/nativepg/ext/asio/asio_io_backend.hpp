@@ -23,6 +23,7 @@
 #include <boost/system/error_code.hpp>
 
 #include "nativepg/ext/asio/detail/use_capy.hpp"
+#include "nativepg/io_backend.hpp"
 
 namespace nativepg {
 
@@ -95,6 +96,12 @@ struct asio_io_backend
         co_return co_await timer.async_wait(detail::use_capy);
     }
 };
+
+// Factory function
+inline bound_io_backend make_asio_backend(boost::asio::any_io_executor ex)
+{
+    return bound_io_backend{asio_io_backend(), std::move(ex)};
+}
 
 }  // namespace nativepg
 

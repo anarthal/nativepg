@@ -265,7 +265,7 @@ int main(int argc, char** argv)
     // clang-format off
     // tag::pool[]
     connection_pool pool(
-        nativepg::bound_io_backend{nativepg::asio_io_backend(), ex},
+        nativepg::make_asio_backend(ex),
         {
             .transport = {
                 .hostname = "localhost",

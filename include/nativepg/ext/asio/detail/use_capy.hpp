@@ -23,6 +23,7 @@
 #include <memory>
 #include <optional>
 #include <stop_token>
+#include <tuple>
 #include <type_traits>
 #include <utility>
 
@@ -53,37 +54,16 @@ struct cancel_bridge
     }
 };
 
-//----------------------------------------------------------
-//
 // result_type_for - Maps completion signature to `results`
-//
-//----------------------------------------------------------
+// We only support signatures of type (boost::system::error_code, Tn...)
 
 template <typename... Args>
 struct result_type_for;
 
-template <>
-struct result_type_for<boost::system::error_code>
+template <typename... Args>
+struct result_type_for<boost::system::error_code, Args...>
 {
-    using type = boost::capy::results<>;
-};
-
-template <typename T1>
-struct result_type_for<boost::system::error_code, T1>
-{
-    using type = boost::capy::results<std::decay_t<T1>>;
-};
-
-template <typename T1, typename T2>
-struct result_type_for<boost::system::error_code, T1, T2>
-{
-    using type = boost::capy::results<std::decay_t<T1>, std::decay_t<T2>>;
-};
-
-template <typename T1, typename T2, typename T3>
-struct result_type_for<boost::system::error_code, T1, T2, T3>
-{
-    using type = boost::capy::results<std::decay_t<T1>, std::decay_t<T2>, std::decay_t<T3>>;
+    using type = boost::capy::results<std::decay_t<Args>...>;
 };
 
 template <typename... Args>
@@ -121,7 +101,7 @@ public:
         // destroys the handler without running it, ~coro_chain() unwinds
         // the coroutine chain automatically.
         auto handler = [this, ex = env->executor, c = env->park(h)](Args... args) mutable {
-            store_result(std::move(args)...);
+            result_ = std::forward_as_tuple(std::move(args)...);
             ex.post(std::move(c));
         };
 
@@ -142,33 +122,6 @@ public:
     {
         cancel_.reset();
         return std::move(result_);
-    }
-
-private:
-    void store_result(boost::system::error_code ec) { std::get<0>(result_) = ec; }
-
-    template <typename T1>
-    void store_result(boost::system::error_code ec, T1&& t1)
-    {
-        std::get<0>(result_) = ec;
-        std::get<1>(result_) = std::forward<T1>(t1);
-    }
-
-    template <typename T1, typename T2>
-    void store_result(boost::system::error_code ec, T1&& t1, T2&& t2)
-    {
-        std::get<0>(result_) = ec;
-        std::get<1>(result_) = std::forward<T1>(t1);
-        std::get<2>(result_) = std::forward<T2>(t2);
-    }
-
-    template <typename T1, typename T2, typename T3>
-    void store_result(boost::system::error_code ec, T1&& t1, T2&& t2, T3&& t3)
-    {
-        std::get<0>(result_) = ec;
-        std::get<1>(result_) = std::forward<T1>(t1);
-        std::get<2>(result_) = std::forward<T2>(t2);
-        std::get<3>(result_) = std::forward<T3>(t3);
     }
 };
 

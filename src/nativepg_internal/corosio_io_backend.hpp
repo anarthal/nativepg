@@ -5,32 +5,31 @@
 // file LICENSE_1_0.txt or copy at http://www.boost.org/LICENSE_1_0.txt)
 //
 
-#ifndef NATIVEPG_PG_STREAM_HPP
-#define NATIVEPG_PG_STREAM_HPP
+#ifndef NATIVEPG_COROSIO_IO_BACKEND_HPP
+#define NATIVEPG_COROSIO_IO_BACKEND_HPP
 
-#include <boost/capy/buffers.hpp>
 #include <boost/capy/ex/execution_context.hpp>
 #include <boost/capy/results.hpp>
 #include <boost/capy/task.hpp>
 #include <boost/corosio/connect.hpp>
+#include <boost/corosio/delay.hpp>
 #include <boost/corosio/resolver.hpp>
 #include <boost/corosio/socket_option.hpp>
 #include <boost/corosio/tcp_socket.hpp>
 
-#include <string>
-#include <utility>
-
-#include "nativepg/connect_params.hpp"
+#include <chrono>
+#include <functional>
+#include <string_view>
 
 namespace nativepg::detail {
 
-class pg_stream
+class corosio_transport
 {
     boost::corosio::tcp_socket sock_;
     boost::corosio::resolver resolv_;
 
 public:
-    explicit pg_stream(boost::capy::execution_context& ctx) : sock_(ctx), resolv_(ctx) {}
+    explicit corosio_transport(boost::capy::execution_context& ctx) : sock_(ctx), resolv_(ctx) {}
 
     template <boost::capy::ConstBufferSequence Buffers>
     auto write_some(Buffers&& buffs)
@@ -44,14 +43,13 @@ public:
         return sock_.read_some(std::forward<Buffers>(buffs));
     }
 
-    boost::capy::task<boost::capy::results<>> connect(const connect_params& params)
+    boost::capy::task<boost::capy::results<>> connect(std::string_view host, unsigned short port)
     {
-        auto [ec, endpoints] = co_await resolv_.resolve(params.hostname, std::to_string(params.port));
+        auto [ec, endpoints] = co_await resolv_.resolve(host, std::to_string(port));
         if (ec)
             co_return {ec};
 
-        auto [ec2, ep] = co_await boost::corosio::connect(sock_, endpoints);
-        if (ec2)
+        if (auto [ec2, ep] = co_await boost::corosio::connect(sock_, endpoints); ec2)
             co_return {ec2};
 
         // Disable Nagle's algorithm.
@@ -65,7 +63,6 @@ public:
             co_return {ec};
         }
 
-        // Done
         co_return {};
     }
 
@@ -77,6 +74,24 @@ public:
         // data in the read buffer (e.g. a pending NotificationResponse),
         // and a FIN otherwise. Should't be a big deal.
         sock_.close();
+    }
+};
+
+struct corosio_io_backend
+{
+    using context_arg = std::reference_wrapper<boost::capy::execution_context>;
+
+    static corosio_transport make_transport(std::reference_wrapper<boost::capy::execution_context> ctx)
+    {
+        return corosio_transport{ctx};
+    }
+
+    static boost::capy::task<boost::capy::results<>> delay(
+        std::reference_wrapper<boost::capy::execution_context>,
+        std::chrono::steady_clock::time_point deadline
+    )
+    {
+        co_return co_await boost::corosio::delay(deadline);
     }
 };
 

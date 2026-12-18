@@ -8,6 +8,7 @@
 # TODO: we should link against the optional Boost libraries in these examples
 
 find_package(boost_json REQUIRED)
+find_package(boost_asio REQUIRED)
 
 add_executable(nativepg_example_tutorial tutorial.cpp)
 target_link_libraries(nativepg_example_tutorial PRIVATE nativepg)
@@ -83,3 +84,6 @@ target_link_libraries(nativepg_resultsets PRIVATE nativepg)
 
 add_executable(nativepg_row_traits row_traits.cpp)
 target_link_libraries(nativepg_row_traits PRIVATE nativepg)
+
+add_executable(nativepg_example_asio asio.cpp)
+target_link_libraries(nativepg_example_asio PRIVATE nativepg Boost::asio)

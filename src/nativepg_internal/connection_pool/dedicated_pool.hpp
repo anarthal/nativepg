@@ -37,6 +37,7 @@
 #include "nativepg/capy-stub/ex/async_condition.hpp"
 #include "nativepg/connection.hpp"
 #include "nativepg/connection_pool.hpp"
+#include "nativepg/io_backend.hpp"
 #include "nativepg/protocol/ready_for_query.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/check.hpp"
@@ -108,6 +109,7 @@ class dedicated_pool_node : public boost::intrusive::list_base_hook<>
     dedicated_pool_shared_state* shared_st_;
     connection conn_;
     check check_handler;
+    const bound_io_backend* backend_;
 
     // A collection_state represents the possibility that a connection
     // that was in use was returned by the user
@@ -144,7 +146,11 @@ class dedicated_pool_node : public boost::intrusive::list_base_hook<>
     {
         while (true)
         {
-            auto [ec] = co_await run_with_timeout(collection_waker_.wait(), params_->ping_interval);
+            auto [ec] = co_await run_with_timeout(
+                *backend_,
+                collection_waker_.wait(),
+                params_->ping_interval
+            );
             if (ec == boost::capy::cond::timeout)
             {
                 if (is_idle())
@@ -194,13 +200,16 @@ class dedicated_pool_node : public boost::intrusive::list_base_hook<>
 
     auto do_connect()
     {
-        return run_with_timeout(conn_.connect(params_->transport), params_->connect_timeout);
+        return run_with_timeout(*backend_, conn_.connect(params_->transport), params_->connect_timeout);
     }
 
-    auto do_ping() { return run_with_timeout(conn_.exec(ping_req_, &check_handler), params_->ping_timeout); }
+    auto do_ping()
+    {
+        return run_with_timeout(*backend_, conn_.exec(ping_req_, &check_handler), params_->ping_timeout);
+    }
 
     // TODO: do we need another timeout?
-    auto do_reset() { return run_with_timeout(reset_connection(), params_->ping_timeout); }
+    auto do_reset() { return run_with_timeout(*backend_, reset_connection(), params_->ping_timeout); }
 
     boost::capy::task<boost::capy::results<>> reset_connection()
     {
@@ -217,11 +226,11 @@ class dedicated_pool_node : public boost::intrusive::list_base_hook<>
 
 public:
     dedicated_pool_node(
-        boost::capy::execution_context& ctx,
+        const bound_io_backend* back,
         const pool_params* params,
         dedicated_pool_shared_state& shared_st
     )
-        : params_(params), shared_st_(&shared_st), conn_(ctx)
+        : params_(params), shared_st_(&shared_st), conn_(back->make_transport()), backend_(back)
     {
         // There is no explicit PING command, but sending a sync will cause
         // the server to answer with ready_for_query
@@ -266,7 +275,9 @@ public:
             if (auto [ec] = co_await do_connect(); ec)
             {
                 // If we failed, sleep and try again
-                static_cast<void>(co_await boost::corosio::delay(params_->retry_interval));
+                static_cast<void>(
+                    co_await backend_->delay(std::chrono::steady_clock::now() + params_->retry_interval)
+                );
                 continue;
             }
 
@@ -335,7 +346,7 @@ public:
 
 class dedicated_pool
 {
-    boost::capy::execution_context& ctx_;
+    const bound_io_backend* backend_;
     const pool_params& params_;
     pool_status status_{pool_status::initial};
     std::list<dedicated_pool_node> all_conns_;
@@ -360,7 +371,7 @@ class dedicated_pool
     void create_connection(const boost::capy::await_context* env)
     {
         // Create the connection
-        all_conns_.emplace_back(ctx_, &params_, shared_st_);
+        all_conns_.emplace_back(backend_, &params_, shared_st_);
 
         // Record that we have a task running. Doing this here instead of in run_one()
         // prevents potential race conditions (op_counter::wait() running before the start notification)
@@ -422,8 +433,7 @@ class dedicated_pool
     }
 
 public:
-    dedicated_pool(boost::capy::execution_context& ctx, const pool_params* params)
-        : ctx_(ctx), params_(*params)
+    dedicated_pool(const bound_io_backend* back, const pool_params* params) : backend_(back), params_(*params)
     {
     }
 

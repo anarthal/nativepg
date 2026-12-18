@@ -40,6 +40,7 @@ namespace nativepg {
 
 class exec_state;
 class notification_vector;
+class any_transport;
 
 namespace detail {
 struct connection_impl;
@@ -51,6 +52,8 @@ class connection
     std::unique_ptr<detail::connection_impl> impl_;
 
 public:
+    explicit connection(any_transport&& transp);
+
     explicit connection(boost::capy::execution_context& ctx);
 
     template <class Ex>

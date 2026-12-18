@@ -19,8 +19,8 @@
 #include <memory>
 #include <utility>
 
-#include "nativepg/connection.hpp"
 #include "nativepg/connect_params.hpp"
+#include "nativepg/connection.hpp"
 #include "nativepg/extended_error.hpp"
 #include "nativepg/request.hpp"
 #include "nativepg/responses/response_handler.hpp"
@@ -159,6 +159,8 @@ public:
     }
 };
 
+class bound_io_backend;
+
 /// A pool of connections. Pools offer two modes:
 ///  - Dedicated connections: use get_connection(). Use them when
 ///    you need exclusive access to a connection for a period of time.
@@ -276,6 +278,8 @@ class connection_pool
     connection_pool(boost::capy::execution_context& ctx, pool_params&& params, int);
 
 public:
+    connection_pool(bound_io_backend&& backend, pool_params&& params);
+
     /// Throws if the params are invalid (e.g. negative timeouts).
     connection_pool(boost::capy::execution_context& ctx, pool_params params)
         : connection_pool(ctx, std::move(params), 0)
@@ -283,8 +287,7 @@ public:
     }
 
     template <boost::capy::Executor Ex>
-    connection_pool(const Ex& ex, pool_params params)
-        : connection_pool(ex.context(), std::move(params), 0)
+    connection_pool(const Ex& ex, pool_params params) : connection_pool(ex.context(), std::move(params), 0)
     {
     }
 

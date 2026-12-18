@@ -14,6 +14,7 @@
 #include <boost/asio/bind_cancellation_slot.hpp>
 #include <boost/asio/cancellation_signal.hpp>
 #include <boost/asio/deferred.hpp>
+#include <boost/capy/error.hpp>
 #include <boost/capy/ex/await_context.hpp>
 #include <boost/capy/ex/coro_chain.hpp>
 #include <boost/capy/ex/executor_ref.hpp>
@@ -41,6 +42,7 @@ struct cancel_bridge
 
     struct handler
     {
+        // TODO: I think this is a race
         boost::asio::cancellation_signal* sig;
         void operator()() const noexcept { sig->emit(boost::asio::cancellation_type::terminal); }
     };
@@ -82,6 +84,7 @@ class capy_awaitable
 
     DeferredOp op_;
     result_type result_;
+    bool canceled_{false};
     std::shared_ptr<cancel_bridge> cancel_;
 
 public:
@@ -92,6 +95,15 @@ public:
     // tag::await_suspend[]
     std::coroutine_handle<> await_suspend(std::coroutine_handle<> h, boost::capy::await_context const* env)
     {
+        // Asio has no 'memory' regarding cancellation. If we start
+        // the operation with a signaled stop_token, it will run it happily until completion.
+        // So we need to check
+        if (env->stop_token.stop_requested())
+        {
+            canceled_ = true;
+            return h;
+        }
+
         cancel_ = std::make_shared<cancel_bridge>(env->stop_token);
 
         // Resume the caller on its executor when the Asio operation
@@ -120,6 +132,8 @@ public:
 
     result_type await_resume()
     {
+        if (canceled_)
+            return result_type{boost::capy::error::canceled, Args{}...};
         cancel_.reset();
         return std::move(result_);
     }

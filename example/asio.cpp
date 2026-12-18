@@ -265,6 +265,8 @@ int main(int argc, char** argv)
     // clang-format off
     // tag::pool[]
     connection_pool pool(
+        // Tells nativepg to use Asio's native I/O objects.
+        // This saves us from having two event loops in our application.
         nativepg::make_asio_backend(ex),
         {
             .transport = {

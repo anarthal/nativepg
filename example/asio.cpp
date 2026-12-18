@@ -283,8 +283,7 @@ int main(int argc, char** argv)
     // It's a capy task, so we use capy_spawn to launch it on the Asio context.
     // The detached completion token means that we don't want to be notified
     // when the operation ends.
-    nativepg::asio_executor<asio::io_context::executor_type> capy_ex{ex};
-    nativepg::capy_spawn(capy_ex)(pool.run(), asio::detached);
+    nativepg::capy_spawn(ex)(pool.run(), asio::detached);
     // end::run-pool[]
 
     // tag::signals[]

@@ -133,7 +133,7 @@ public:
     result_type await_resume()
     {
         if (canceled_)
-            return result_type{boost::capy::error::canceled, Args{}...};
+            std::get<0>(result_) = boost::capy::error::canceled;
         cancel_.reset();
         return std::move(result_);
     }
